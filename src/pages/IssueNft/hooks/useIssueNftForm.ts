@@ -60,8 +60,8 @@ export const useIssueNftForm = () => {
       collection: object().nullable().required('Collection is required')
     }),
     onSubmit: async (values) => {
-      const transaction = factory.createTransactionForCreatingNFT(
-        new Address(address),
+      const transaction = await factory.createTransactionForCreatingNFT(
+        new Address(address) as any,
         {
           name: values.name,
           tokenIdentifier: values.collection.value,

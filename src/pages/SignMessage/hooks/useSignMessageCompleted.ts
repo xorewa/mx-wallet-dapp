@@ -1,5 +1,7 @@
 import { useCallback } from 'react';
-import { SignedSessionType } from '@multiversx/sdk-dapp/reduxStore/slices';
+// SignedSessionType — local definition (v5 store/slices is empty)
+// SignedSessionType — local definition (v5 removed it)
+type SignedSessionType = { [key: string]: any };
 import { useDispatch } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import { useReplyToDapp } from 'hooks';
@@ -28,7 +30,7 @@ export const useSignMessageCompleted = () => {
           ...(isSuccess
             ? { signature: signedMessageInfo.signature ?? '' }
             : {}),
-          status: SignMessageStatusEnum[signedMessageInfo.status]
+          status: (SignMessageStatusEnum as any)[signedMessageInfo.status]
         };
 
         const replyData: ExtendedReplyWithPostMessageType = {

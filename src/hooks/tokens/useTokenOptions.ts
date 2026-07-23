@@ -21,8 +21,8 @@ export const useTokenOptions = ({
     if (type === SendTypeEnum.nft) {
       return (
         nfts?.map((token) => ({
-          value: token.identifier,
-          label: token.name
+          value: token.identifier as string,
+          label: token.name || ''
         })) ?? []
       );
     }
@@ -30,8 +30,8 @@ export const useTokenOptions = ({
     return tokens
       .filter((token) => !skipAddEgld || token.identifier !== egldLabel)
       .map((token) => ({
-        value: token.identifier,
-        label: token.name
+        value: token.identifier as string,
+        label: token.name || ''
       }));
   };
 

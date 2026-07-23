@@ -3,7 +3,8 @@ import {
   UserSecretKey,
   UserSigner,
   getAddress,
-  MessageComputer
+  MessageComputer,
+  TransactionComputer
 } from 'lib';
 import { setKeystoreLogin } from 'redux/slices/account';
 import { store as reduxStore } from 'redux/store';
@@ -55,8 +56,11 @@ export const provider: IDappProvider = {
     }
 
     const signer = new UserSigner(UserSecretKey.fromString(privateKey));
-    const signature = await signer.sign(transaction.serializeForSigning());
-    transaction.applySignature(new Uint8Array(signature));
+    const transactionComputer = new TransactionComputer();
+    const signingBytes = transactionComputer.computeBytesForSigning(transaction);
+    const signature = await signer.sign(signingBytes);
+
+    transaction.signature = new Uint8Array(signature);
 
     return transaction;
   },
@@ -88,7 +92,9 @@ export const provider: IDappProvider = {
     const signer = new UserSigner(UserSecretKey.fromString(privateKey));
 
     for (const transaction of transactions) {
-      const signature = await signer.sign(transaction.serializeForSigning());
+      const transactionComputer = new TransactionComputer();
+      const signingBytes = transactionComputer.computeBytesForSigning(transaction);
+      const signature = await signer.sign(signingBytes);
 
       transaction.signature = new Uint8Array(signature);
       signedTransactions.push(transaction);

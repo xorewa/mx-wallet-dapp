@@ -105,7 +105,7 @@ export const PostMessageListener = () => {
 
       case WindowProviderRequestEnums.signTransactionsRequest: {
         const transactions = payload.map((plainTransactionObject) =>
-          Transaction.fromPlainObject(plainTransactionObject)
+          Transaction.newFromPlainObject(plainTransactionObject)
         );
 
         const payloadQueryString = buildTransactionsQueryString({

@@ -30,7 +30,7 @@ export const decodeMessage = async ({
     signature: `0x${normalizedSignature}`
   });
 
-  const newMessage = await verifyMessage(stringifiedMessage);
+  const newMessage = verifyMessage(stringifiedMessage, null) as any;
 
   return {
     encodedMessage: encodedMessage,

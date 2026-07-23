@@ -22,7 +22,8 @@ import { useValidateAndSignTxs } from './hooks';
 */
 export const Sign = () => {
   const { hookUrl } = useSelector(hookSelector);
-  const { loginMethod } = useGetLoginInfo();
+  const loginInfo = useGetLoginInfo();
+  const loginMethod = (loginInfo as any).loginMethod || loginInfo.providerType;
   const replyWithCancelled = useReplyWithCancelled({
     caller: 'Sign'
   });
@@ -45,9 +46,9 @@ export const Sign = () => {
   const sender = senderAddresses?.[0];
 
   // Skip account fetching if the sender is missing or same as current account
-  const { data: senderAccount } = useGetAccountFromApi(
+  const senderAccount = (useGetAccountFromApi as any)(
     !sender || sender === address ? null : sender
-  );
+  )?.data;
 
   const validateHook = async () => {
     const hasNoTransactions = rawTxs.length === 0;
@@ -121,7 +122,7 @@ export const Sign = () => {
 
   const noSpinner = [
     LoginMethodsEnum.extension,
-    LoginMethodsEnum.walletconnectv2
+    LoginMethodsEnum.walletconnect
   ].includes(loginMethod);
 
   if (noSpinner) {

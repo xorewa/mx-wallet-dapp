@@ -22,7 +22,7 @@ export const accessWallet = ({
       const deriveKey = mnemonicObj.deriveKey(index);
       const secretKeyHex = deriveKey.hex();
       const secretKey = UserSecretKey.fromString(secretKeyHex);
-      accountAddress = secretKey.generatePublicKey().toAddress().bech32();
+      accountAddress = secretKey.generatePublicKey().toAddress().toBech32();
       privateKey = secretKey.hex();
     } else {
       const decryptedSecretKey = UserWallet.decryptSecretKey(
@@ -38,7 +38,7 @@ export const accessWallet = ({
       const secretKey = new UserSecretKey(secretKeyUint8Array as Buffer);
       const address = secretKey.generatePublicKey().toAddress();
       privateKey = secretKey.hex();
-      accountAddress = address.bech32();
+      accountAddress = address.toBech32();
     }
 
     return {

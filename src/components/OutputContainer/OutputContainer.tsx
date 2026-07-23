@@ -6,6 +6,7 @@ import { WithClassnameType } from 'types';
 interface OutputContainerPropsType
   extends PropsWithChildren,
     WithClassnameType {
+  [key: string]: any;
   isLoading?: boolean;
 }
 

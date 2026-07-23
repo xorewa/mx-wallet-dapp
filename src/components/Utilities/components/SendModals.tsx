@@ -18,15 +18,15 @@ import { signTransactionsCancelMessageSelector } from 'redux/sdkDapp.selectors';
 import { sdkDappStore } from 'redux/sdkDapp.store';
 import {
   LoginMethodsEnum,
-  MultiSignTransactionType,
+  SignedTransactionType,
   SignModalPropsType
 } from 'types';
 
 const isUnderMaxAllowedTransactions = (
-  allTransactions: MultiSignTransactionType[]
+  allTransactions: SignedTransactionType[]
 ) => {
   const uniqNonces = uniq(
-    allTransactions.map(({ transaction }) => transaction.getNonce().valueOf())
+    allTransactions.map((item: any) => item.transaction?.getNonce?.()?.valueOf() ?? 0)
   );
   return uniqNonces.length <= MAX_ALLOWED_TRANSACTIONS_TO_SIGN;
 };
@@ -34,7 +34,7 @@ const isUnderMaxAllowedTransactions = (
 const CustomConfirmScreens = {
   Extra: (props: SignModalPropsType) => {
     const { onSignTransaction, allTransactions, currentTransaction } =
-      useSignTransactionsWithDevice({
+      (useSignTransactionsWithDevice as any)({
         onCancel: props.handleClose
       });
 
@@ -55,7 +55,7 @@ const CustomConfirmScreens = {
   },
   Ledger: (props: SignModalPropsType) => {
     const { onSignTransaction, currentTransaction, allTransactions } =
-      useSignTransactionsWithLedger({
+      (useSignTransactionsWithLedger as any)({
         onCancel: props.handleClose
       });
 

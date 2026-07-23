@@ -224,7 +224,7 @@ export const useSendForm = () => {
       gasLimit = calculateNftGasLimit(data);
     } else if (!isEgldToken) {
       data = computeTokenDataField({
-        tokenId: selectedToken.identifier,
+        tokenId: selectedToken.identifier || '',
         amount: formik.values[FormFieldsEnum.amount],
         decimals: selectedToken?.decimals ?? DECIMALS
       });

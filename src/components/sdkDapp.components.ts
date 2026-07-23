@@ -1,31 +1,39 @@
 /**
  * components get re-exported because it makes the build size smaller
  * and allows testing with Jest (see `moduleNameMapper` in package.json)
+ *
+ * NOTE: sdk-dapp v5 removed the entire `@multiversx/sdk-dapp/UI/*` and
+ * `@multiversx/sdk-dapp/wrappers/*` surfaces. The React components below are
+ * now provided by local stubs in `Externals/sdkDappComponentsStubs.tsx`.
+ * Only `ACCOUNTS_ENDPOINT` still comes from the real v5 package.
  */
-export { CopyButton } from '@multiversx/sdk-dapp/UI/CopyButton/CopyButton';
-export { ExtensionLoginButton } from '@multiversx/sdk-dapp/UI/extension/ExtensionLoginButton/ExtensionLoginButton';
-export { FormatAmount } from '@multiversx/sdk-dapp/UI/FormatAmount/FormatAmount';
-export { LedgerLoginButton } from '@multiversx/sdk-dapp/UI/ledger/LedgerLoginButton/LedgerLoginButton';
-export { Loader } from '@multiversx/sdk-dapp/UI/Loader/Loader';
-export { NotificationModal } from '@multiversx/sdk-dapp/UI/NotificationModal/NotificationModal';
-export { OperaWalletLoginButton } from '@multiversx/sdk-dapp/UI/operaWallet/OperaWalletLoginButton/OperaWalletLoginButton';
-export { PageState } from '@multiversx/sdk-dapp/UI/PageState/PageState';
-export { SignTransactionsModals } from '@multiversx/sdk-dapp/UI/SignTransactionsModals/SignTransactionsModals';
-export { TransactionsTable } from '@multiversx/sdk-dapp/UI/TransactionsTable/TransactionsTable';
-export { TransactionsToastList } from '@multiversx/sdk-dapp/UI/TransactionsToastList/TransactionsToastList';
-export { WalletConnectLoginButton } from '@multiversx/sdk-dapp/UI/walletConnect/WalletConnectLoginButton/WalletConnectLoginButton';
-export { WebWalletLoginButton } from '@multiversx/sdk-dapp/UI/webWallet/WebWalletLoginButton/WebWalletLoginButton';
-export { CrossWindowLoginButton } from '@multiversx/sdk-dapp/UI/webWallet/CrossWindowLoginButton/CrossWindowLoginButton';
-export { XaliasLoginButton } from '@multiversx/sdk-dapp/UI/webWallet/XaliasLoginButton/XaliasLoginButton';
-export { AuthenticatedRoutesWrapper } from '@multiversx/sdk-dapp/wrappers/AuthenticatedRoutesWrapper/AuthenticatedRoutesWrapper';
-export { AxiosInterceptorContext } from '@multiversx/sdk-dapp/wrappers/AxiosInterceptorContext/AxiosInterceptorContext';
-export { DappProvider } from '@multiversx/sdk-dapp/wrappers/DappProvider/DappProvider';
-export { TransactionRow } from '@multiversx/sdk-dapp/UI/TransactionsTable/components/TransactionRow';
-export { ACCOUNTS_ENDPOINT } from '@multiversx/sdk-dapp/apiCalls/endpoints';
-export { ExplorerLink } from '@multiversx/sdk-dapp/UI/ExplorerLink';
-export { AddressTable } from '@multiversx/sdk-dapp/UI/ledger/LedgerLoginContainer/AddressTable';
-export { Trim } from '@multiversx/sdk-dapp/UI/Trim/Trim';
-export { ModalContainer } from '@multiversx/sdk-dapp/UI/ModalContainer/ModalContainer';
-export { SignWithDeviceModal } from '@multiversx/sdk-dapp/UI/SignTransactionsModals/SignWithDeviceModal/SignWithDeviceModal';
-export { SignWithExtensionModal } from '@multiversx/sdk-dapp/UI/SignTransactionsModals/SignWithExtensionModal/SignWithExtensionModal';
-export { SignWithLedgerModal } from '@multiversx/sdk-dapp/UI/SignTransactionsModals/SignWithLedgerModal/SignWithLedgerModal';
+export { ACCOUNTS_ENDPOINT } from '@multiversx/sdk-dapp/out/apiCalls/endpoints';
+
+export {
+  CopyButton,
+  ExtensionLoginButton,
+  FormatAmount,
+  LedgerLoginButton,
+  Loader,
+  NotificationModal,
+  OperaWalletLoginButton,
+  PageState,
+  SignTransactionsModals,
+  TransactionsTable,
+  TransactionsToastList,
+  WalletConnectLoginButton,
+  WebWalletLoginButton,
+  CrossWindowLoginButton,
+  XaliasLoginButton,
+  AuthenticatedRoutesWrapper,
+  AxiosInterceptorContext,
+  DappProvider,
+  TransactionRow,
+  ExplorerLink,
+  AddressTable,
+  Trim,
+  ModalContainer,
+  SignWithDeviceModal,
+  SignWithExtensionModal,
+  SignWithLedgerModal
+} from './Externals/sdkDappComponentsStubs';

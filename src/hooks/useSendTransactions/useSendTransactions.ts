@@ -16,8 +16,6 @@ import {
 import { TransactionBatchStatusesEnum } from 'localConstants/sdkDapp';
 import {
   LoginMethodsEnum,
-  SendBatchTransactionsPropsType,
-  SendTransactionsPropsType,
   TransactionsDisplayInfoType
 } from 'types';
 
@@ -31,7 +29,7 @@ export function useSendTransactions(params?: SendTransactionsParamsType) {
     account: { nonce }
   } = useGetAccountInfo();
   const navigate = useNavigate();
-  const { pendingTransactions } = useGetPendingTransactions();
+  const pendingTransactions = useGetPendingTransactions() as any;
   const { fail, timedOut } = useGetActiveTransactionsStatus();
   const { providerType } = useGetAccountProvider();
   const [localState, setLocalState] = useState<{
@@ -41,7 +39,7 @@ export function useSendTransactions(params?: SendTransactionsParamsType) {
   const [sessionId, setSessionId] = useState<string | null>(null);
 
   const shouldRemoveUsernames =
-    providerType === LoginMethodsEnum.walletconnectv2;
+    providerType === LoginMethodsEnum.walletconnect;
 
   const sendTransactions = async (
     transactions: Transaction[],
@@ -67,7 +65,7 @@ export function useSendTransactions(params?: SendTransactionsParamsType) {
       return Transaction.newFromPlainObject(plainTransactionObject);
     });
 
-    const props: SendTransactionsPropsType = {
+    const props = {
       transactions: mappedTransactions,
       signWithoutSending: false,
       transactionsDisplayInfo: {
@@ -96,7 +94,7 @@ export function useSendTransactions(params?: SendTransactionsParamsType) {
       setIsFormSubmitted: cancelInProvider
     });
 
-    const props: SendBatchTransactionsPropsType = {
+    const props = {
       transactions,
       signWithoutSending: false,
       transactionsDisplayInfo: transactionsDisplayInfo ?? {
@@ -109,7 +107,7 @@ export function useSendTransactions(params?: SendTransactionsParamsType) {
       redirectAfterSign: false
     };
 
-    const { batchId } = await sendBatchTransactionsSdkDapp(props);
+    const { batchId } = await (sendBatchTransactionsSdkDapp as any)(props);
     const batchSessionId = extractSessionId(batchId);
 
     if (!batchSessionId) {

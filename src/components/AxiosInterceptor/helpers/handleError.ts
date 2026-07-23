@@ -5,7 +5,7 @@ import {
   IS_DEVELOPMENT,
   IS_TEST
 } from 'localConstants';
-import { CustomToastType } from 'types';
+
 import { hash } from '../../../../version.json';
 
 const IGNORED_LIST = [
@@ -25,18 +25,18 @@ const createNotification = () => {
 
   isToastVisible = true;
 
-  const newToast: CustomToastType = {
+  const newToast = {
     toastId: 'axiosError' + Date.now(),
     type: 'custom',
     message: 'Your funds are safe.',
     duration: CUSTOM_TOAST_DEFAULT_DURATION,
     title: 'Failed to display some information.',
     status: 'Please try again later.',
-    icon: faWarning,
+    icon: faWarning as any,
     iconClassName: 'bg-warning'
   };
 
-  addNewCustomToast(newToast);
+  addNewCustomToast(newToast as any);
 
   setTimeout(() => {
     isToastVisible = false;

@@ -17,7 +17,7 @@ export const NFTRow = ({ nft }: { nft: PartialNftType }) => {
 
     navigate(
       sendRouteBuilder({
-        [SearchParamsEnum.tokenId]: nft.identifier,
+        [SearchParamsEnum.tokenId]: ((nft.identifier as string) || ''),
         [SearchParamsEnum.isNFT]: 'true'
       })
     );
@@ -26,8 +26,8 @@ export const NFTRow = ({ nft }: { nft: PartialNftType }) => {
   return (
     <div className='bg-black rounded-lg w-48'>
       <img
-        src={nft.media?.[0]?.thumbnailUrl}
-        alt={`${nft.identifier} ${nftType} Image`}
+        src={(nft as any).media?.[0]?.thumbnailUrl}
+        alt={`${((nft.identifier as string) || '')} ${nftType} Image`}
         className='w-full h-48 object-cover rounded-lg'
       />
       <div className='mt-2 p-4'>
@@ -41,7 +41,7 @@ export const NFTRow = ({ nft }: { nft: PartialNftType }) => {
           <div className='text-xs text-gray-400'>{nft.collection}</div>
           <button
             className='text-white rounded bg-blue-600 px-2 py-1'
-            data-testid={`send-${nft.identifier}`}
+            data-testid={`send-${((nft.identifier as string) || '')}`}
             onClick={handleSend}
           >
             <FontAwesomeIcon icon={faArrowUp} />

@@ -53,7 +53,7 @@ export const useIssueCollectionForm = () => {
     onSubmit: async (values) => {
       const transaction =
         factory.createTransactionForRegisteringAndSettingRoles(
-          new Address(address),
+          new Address(address) as any,
           {
             tokenName: values.tokenName,
             tokenTicker: values.tokenTicker.toUpperCase(),
@@ -62,7 +62,7 @@ export const useIssueCollectionForm = () => {
           }
         );
 
-      await sendTransactions([transaction]);
+      await sendTransactions([transaction as any]);
       formik.resetForm();
     }
   });

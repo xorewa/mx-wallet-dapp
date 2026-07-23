@@ -54,7 +54,7 @@ export const useLogout = () => {
   options.shouldBroadcastLogoutAcrossTabs = hook !== HooksEnum.logout;
 
   return () =>
-    logout(
+    (logout as any)(
       routeNames.unlock,
       /*
        * following are optional params. Feel free to edit them in your implementation

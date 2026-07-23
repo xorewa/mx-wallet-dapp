@@ -9,6 +9,7 @@ export {
   Address,
   Transaction,
   MessageComputer,
+  TransactionComputer,
   TransactionOptions,
   TransactionVersion,
   TokenManagementTransactionsFactory,

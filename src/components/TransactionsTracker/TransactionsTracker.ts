@@ -18,10 +18,10 @@ export const TransactionsTracker = () => {
   // Default tracker sends signedTransactions automatically and we don't want to do that
   // By doing this it will enable the tracker but without the sendTransactions logic
   useBatchTransactionsTracker({
-    onSuccess: (sessionId) => {
+    onSuccess: (sessionId: string) => {
       console.log(`Batch with session ${sessionId} successfully completed`);
     },
-    onFail: (sessionId, errorMessage) => {
+    onFail: (sessionId: string, errorMessage?: string) => {
       if (errorMessage) {
         console.log(`Batch with session ${sessionId} failed, ${errorMessage}`);
         return;

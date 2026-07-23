@@ -44,12 +44,12 @@
     "@fortawesome/fontawesome-svg-core": "6.5.1",
     "@fortawesome/free-solid-svg-icons": "6.5.1",
     "@fortawesome/react-fontawesome": "0.2.0",
-    "@multiversx/sdk-core": "14.0.1",
-    "@multiversx/sdk-dapp": "4.1.7",
-    "@multiversx/sdk-dapp-core": "0.0.0-alpha.17",
-    "@multiversx/sdk-dapp-form": "2.0.2",
-    "@multiversx/sdk-js-web-wallet-io": "2.0.5",
-    "@multiversx/sdk-web-wallet-cross-window-provider": "3.1.0",
+    "@multiversx/sdk-core": "15.4.1",
+    "@multiversx/sdk-dapp": "5.6.23",
+    "@multiversx/sdk-dapp-ui": "0.1.24",
+    "@multiversx/sdk-dapp-utils": "3.1.0",
+    "@multiversx/sdk-js-web-wallet-io": "^3.2.0",
+    "@multiversx/sdk-web-wallet-cross-window-provider": "3.2.2",
     "@reduxjs/toolkit": "1.9.1",
     "axios": "1.6.5",
     "bignumber.js": "9.0.2",
@@ -58,6 +58,7 @@
     "formik": "2.4.6",
     "json-duplicate-key-handle": "1.0.0",
     "moment": "2.29.4",
+    "protobufjs": "7.6.5",
     "react": "18.2.0",
     "react-dom": "18.2.0",
     "react-draggable-tags": "1.0.6",
@@ -135,7 +136,8 @@
     "vite-tsconfig-paths": "4.2.1"
   },
   "resolutions": {
-    "**/*/nth-check": "2.0.1"
+    "**/*/nth-check": "2.0.1",
+    "@ledgerhq/devices": "8.0.3"
   },
   "msw": {
     "workerDirectory": "public"

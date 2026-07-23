@@ -26,7 +26,8 @@ export const HookValidationOutcome = ({
   validUrl
 }: HookValidationOutcomePropsType) => {
   const { search } = useLocation();
-  const { loginMethod } = useGetLoginInfo();
+  const loginInfo = useGetLoginInfo();
+  const loginMethod = (loginInfo as any).loginMethod || loginInfo.providerType;
   const isWalletConnectV2Initializing = useGetIsWalletConnectV2Initialized();
   const { type: registeredHook } = useSelector(hookSelector);
   const { pathname: redirectPathname } = useRedirectPathname();

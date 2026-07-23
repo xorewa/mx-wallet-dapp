@@ -11,7 +11,6 @@ import {
 } from 'lib/sdkDapp';
 
 import { MultiSignTransactionType, TransactionsDataTokensType } from 'types';
-import { SendBatchTransactionsPropsType } from 'types';
 import { createNewTransactionsFromRaw } from '../helpers/createNewTransactionsFromRaw';
 
 interface ValidatedTxsStateType {
@@ -92,14 +91,14 @@ export const useSignHookTransactions = () => {
 
     const partialState = {
       executeAfterSign,
-      multiSignTxs: txData.parsedTransactions,
+      multiSignTxs: (txData as any).parsedTransactions,
       rawTxs,
       txErrors: txData.errors,
-      txsDataTokens: txData.txsDataTokens
+      txsDataTokens: (txData as any).txsDataTokens
     };
 
     if (executeAfterSign === 'true') {
-      const props: SendBatchTransactionsPropsType = {
+      const props: any = {
         transactions: [rawTxs],
         signWithoutSending: false,
         transactionsDisplayInfo: transactionsDisplayInfo ?? {

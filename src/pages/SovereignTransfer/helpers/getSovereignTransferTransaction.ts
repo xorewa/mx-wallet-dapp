@@ -54,8 +54,7 @@ export const getSovereignTransferTransaction = ({
 
       return new TokenTransfer({
         token: new Token({
-          identifier:
-            realToken.identifier === egldLabel ? WEGLDid : realToken.identifier,
+          identifier: (realToken.identifier === egldLabel ? WEGLDid : realToken.identifier) as string,
           nonce: nonce ? BigInt(nonce) : undefined
         }),
         amount: BigInt(

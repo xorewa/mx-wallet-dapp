@@ -114,7 +114,7 @@ export const useSovereignTransferForm = () => {
         values
       });
 
-      await sendTransactions([transaction]);
+      await sendTransactions([transaction as any]);
 
       formik.resetForm();
     }

@@ -10,11 +10,11 @@ export const PrivateKeyCheckWrapper = ({ children }: PropsWithChildren) => {
   const { type: hook } = useSelector(hookSelector);
   const { fileLogin } = useSelector(accountSelector);
   const [show, setShow] = useState(
-    !provider.isInitialized() && Boolean(fileLogin)
+    !provider?.isInitialized?.() && Boolean(fileLogin)
   );
 
   const handleModalClose = () => {
-    setShow(!provider.isInitialized() && Boolean(fileLogin));
+    setShow(!provider?.isInitialized?.() && Boolean(fileLogin));
   };
 
   const hideChildren = show && hook;

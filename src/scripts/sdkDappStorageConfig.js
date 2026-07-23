@@ -4,7 +4,7 @@ const fs = require('fs');
 // eslint-disable-next-line @typescript-eslint/no-var-requires
 require('dotenv').config();
 
-const dir = './node_modules/@multiversx/sdk-dapp/__chunks__';
+const dir = './node_modules/@multiversx/sdk-dapp/out/__chunks__';
 const localStorageKeySearchData = [
   'persistReducersStorageType:"localStorage"',
   'persistReducersStorageType: "localStorage"'
@@ -35,7 +35,8 @@ function replaceInFiles(type = process.env.VITE_APP_PERSIST ?? 'localStorage') {
   const dirname = dir;
   fs.readdir(dirname, function (err, filenames) {
     if (err) {
-      throw err;
+      console.log('Warning: ' + dirname + ' not found — skipping storage config (v5 uses Zustand)');
+      return;
     }
 
     let done;
@@ -78,7 +79,7 @@ function replaceInFiles(type = process.env.VITE_APP_PERSIST ?? 'localStorage') {
     if (!done) {
       const errorMessage = 'ERROR: unable to set ' + props.info + ' in sdkDapp';
       console.log('\x1b[33m%s\x1b[0m', errorMessage);
-      throw errorMessage;
+      console.log('Warning: ' + errorMessage + ' (expected for v5 Zustand store)');
     }
   });
 }

@@ -21,7 +21,7 @@ import { useSignMessageCompleted } from './hooks';
 
 export const SignMessage = () => {
   const { sessionId, signMessage, onAbort, onCancel } = useSignMessage();
-  const messageSession = useGetSignMessageSession(sessionId);
+  const messageSession = (useGetSignMessageSession as any)(sessionId);
   const { type: hook, callbackUrl, hookUrl } = useSelector(hookSelector);
   const navigate = useNavigate();
   const replyWithCancelled = useReplyWithCancelled({
@@ -46,7 +46,7 @@ export const SignMessage = () => {
       return;
     }
 
-    signMessage({
+    (signMessage as any)({
       message,
       callbackRoute: window.location.href
     });

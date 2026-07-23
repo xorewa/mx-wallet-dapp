@@ -35,7 +35,7 @@ export const getRegisterTokenTransaction = ({
   const isNft = Boolean(nft.nonce);
   const tokenIdentifier =
     'identifier' in token ? token.identifier : token.ticker;
-  const tokenType = TokenTypeMap[nft.type] || 0;
+  const tokenType = TokenTypeMap[nft.type || ''] || 0 || 0;
   const tokenName = token.name;
   const tokenTicker = token.ticker?.split('-')[1];
   const tokenDecimals = token.decimals || 0;

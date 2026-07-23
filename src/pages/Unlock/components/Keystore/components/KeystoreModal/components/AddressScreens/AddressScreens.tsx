@@ -50,7 +50,7 @@ export const AddressScreens = ({
     });
   };
 
-  const onSelectAddress: typeof handleSelectAddress = (address) => {
+  const onSelectAddress: typeof handleSelectAddress = (address: any) => {
     if (address) {
       dispatch(setAddressIndex({ addressIndex: address.index }));
     }

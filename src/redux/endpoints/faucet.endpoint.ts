@@ -1,4 +1,5 @@
-import { PartialTokenType } from '@multiversx/sdk-dapp-form';
+import { TokenType } from 'types';
+type PartialTokenType = Partial<TokenType>;
 import { FetchBaseQueryError } from '@reduxjs/toolkit/dist/query';
 import { faucetSettingEndpoint, faucetEndpoint } from 'config';
 import { getAxiosConfig, getExtrasApi } from 'helpers';

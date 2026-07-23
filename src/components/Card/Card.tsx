@@ -4,6 +4,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { WithClassnameType } from 'types';
 
 interface CardType extends PropsWithChildren, WithClassnameType {
+  [key: string]: any;
   title: string;
   description?: string;
   reference: string;

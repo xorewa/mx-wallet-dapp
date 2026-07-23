@@ -67,8 +67,8 @@ export const useIssueTokenForm = () => {
         )
     }),
     onSubmit: async (values) => {
-      const transaction = factory.createTransactionForIssuingFungible(
-        new Address(address),
+      const transaction = await factory.createTransactionForIssuingFungible(
+        new Address(address) as any,
         {
           tokenName: values.tokenName,
           tokenTicker: values.tokenTicker.toUpperCase(),
