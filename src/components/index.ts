@@ -15,3 +15,5 @@ export * from './Dropdown';
 export * from './NetworkSwitcher';
 export * from './Utilities';
 export * from './sdkDapp.components';
+export { MetaMaskLoginButton } from './Externals/MetaMaskLoginButton';
+export { PasskeyLoginButton } from './Externals/PasskeyLoginButton';

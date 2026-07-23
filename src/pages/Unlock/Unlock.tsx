@@ -15,6 +15,7 @@ import {
   WalletConnectLoginButtonPropsType
 } from 'types';
 import { AuthRedirectWrapper } from 'wrappers';
+import { MetaMaskLoginButton, PasskeyLoginButton } from 'components';
 import { Keystore, Pem } from './components';
 import { useUnlockRedirect } from './hooks';
 import { CreateRecoverRoutesEnum } from '../CreateRecover/routes';
@@ -60,6 +61,11 @@ export const Unlock = () => {
               loginButtonText='Opera Crypto Wallet - Beta'
               {...commonProps}
             />
+            <MetaMaskLoginButton
+              loginButtonText='MetaMask'
+              {...commonProps}
+              data-testid='metaMaskLoginBtn'
+            />
 
             <XaliasLoginButton
               loginButtonText='xAlias'
@@ -69,6 +75,11 @@ export const Unlock = () => {
 
             <Pem />
             <Keystore />
+            <PasskeyLoginButton
+              loginButtonText='Passkey'
+              {...commonProps}
+              data-testid='passkeyLoginBtn'
+            />
           </div>
           <div className='flex flex-col items-center justify-center mt-1 gap-1'>
             <p className='text-center text-gray-400'>Don't have a wallet?</p>
