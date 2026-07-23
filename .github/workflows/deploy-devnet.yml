@@ -2,9 +2,7 @@ name: deploy-devnet
 
 on:
   push:
-    branches: [main]
-  repository_dispatch:
-    types: deploy-devnet
+    branches: [NewArc]
   workflow_dispatch:
 
 jobs:
@@ -14,7 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@v2
         with:
-          ref: main
+          ref: NewArc
       - name: Use Node.js
         uses: actions/setup-node@v1
         with:
