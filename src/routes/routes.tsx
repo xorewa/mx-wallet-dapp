@@ -20,7 +20,12 @@ import {
   Receive,
   Transactions,
   Tokens,
-  Buy
+  Buy,
+  Swap,
+  Stake,
+  StakingOverview,
+  StakingProvider,
+  Guardian
 } from 'pages';
 import { RouteType } from 'types/sdkDapp.types';
 import {
@@ -159,6 +164,36 @@ const routesObject: Record<
     path: RouteNamesEnum.buy,
     title: 'Buy',
     component: Buy,
+    authenticatedRoute: true
+  },
+  [RouteNamesEnum.swap]: {
+    path: RouteNamesEnum.swap,
+    title: 'Swap',
+    component: Swap,
+    authenticatedRoute: true
+  },
+  [RouteNamesEnum.stake]: {
+    path: RouteNamesEnum.stake,
+    title: 'Stake',
+    component: Stake,
+    authenticatedRoute: true
+  },
+  [RouteNamesEnum.staking]: {
+    path: RouteNamesEnum.staking,
+    title: 'Staking',
+    component: StakingOverview,
+    authenticatedRoute: true
+  },
+  [RouteNamesEnum.stakingProvider]: {
+    path: RouteNamesEnum.stakingProvider,
+    title: 'Staking Provider',
+    component: StakingProvider,
+    authenticatedRoute: true
+  },
+  [RouteNamesEnum.guardian]: {
+    path: RouteNamesEnum.guardian,
+    title: 'Guardian',
+    component: Guardian,
     authenticatedRoute: true
   },
   [RouteNamesEnum.faucet]: {

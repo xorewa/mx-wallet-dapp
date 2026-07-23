@@ -18,3 +18,7 @@ export * from './Receive';
 export * from './Transactions';
 export * from './Tokens';
 export * from './Buy';
+export * from './Swap';
+export * from './Stake';
+export * from './StakingProvider';
+export * from './Guardian';

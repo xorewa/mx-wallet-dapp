@@ -16,6 +16,8 @@ export interface NetworkType {
   sovereignContractAddress: string;
   walletAddress: string;
   hrp?: string;
+  delegationApi?: string;
+  [key: string]: any;
 }
 
 interface NetworkSliceType {

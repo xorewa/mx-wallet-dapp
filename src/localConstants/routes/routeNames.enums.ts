@@ -23,7 +23,12 @@ export enum RouteNamesEnum {
   receive = '/receive',
   transactions = '/transactions',
   tokens = '/tokens',
-  buy = '/buy'
+  buy = '/buy',
+  swap = '/swap',
+  stake = '/stake',
+  staking = '/staking',
+  stakingProvider = '/staking-provider/:provider',
+  guardian = '/guardian'
 }
 
 export enum HooksPageEnum {

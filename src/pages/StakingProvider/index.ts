@@ -1,0 +1,1 @@
+export { StakingProvider } from './StakingProvider';

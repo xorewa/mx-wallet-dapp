@@ -9,6 +9,7 @@ export const sharedNetorks: NetworkType[] = [
     apiAddress: 'https://devnet-api.multiversx.com',
     gatewayUrl: '',
     extrasApi: 'https://devnet-extras-api.multiversx.com',
+    delegationApi: 'https://devnet-delegation-api.multiversx.com',
     sampleAuthenticatedDomains: ['https://devnet-api.multiversx.com'],
     sovereignContractAddress: '',
     walletAddress: 'https://devnet-wallet.multiversx.com'
@@ -20,6 +21,7 @@ export const sharedNetorks: NetworkType[] = [
     apiAddress: 'https://api.multiversx.com',
     gatewayUrl: '',
     extrasApi: 'https://extras-api.multiversx.com',
+    delegationApi: 'https://delegation-api.multiversx.com',
     sampleAuthenticatedDomains: ['https://api.multiversx.com'],
     sovereignContractAddress: '',
     walletAddress: 'https://wallet.multiversx.com'
@@ -31,6 +33,7 @@ export const sharedNetorks: NetworkType[] = [
     apiAddress: 'https://testnet-api.multiversx.com',
     gatewayUrl: '',
     extrasApi: 'https://testnet-extras-api.multiversx.com',
+    delegationApi: 'https://testnet-delegation-api.multiversx.com',
     sampleAuthenticatedDomains: ['https://testnet-api.multiversx.com'],
     sovereignContractAddress: '',
     walletAddress: 'https://testnet-wallet.multiversx.com'
