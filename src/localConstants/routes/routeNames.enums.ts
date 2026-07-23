@@ -19,7 +19,11 @@ export enum RouteNamesEnum {
   issueCollection = '/issue-collection',
   createNft = '/create-nft',
   registerToken = '/register-token',
-  faucet = '/faucet'
+  faucet = '/faucet',
+  receive = '/receive',
+  transactions = '/transactions',
+  tokens = '/tokens',
+  buy = '/buy'
 }
 
 export enum HooksPageEnum {

@@ -16,7 +16,11 @@ import {
   SovereignTransfer,
   RegisterToken,
   IssueNft,
-  Faucet
+  Faucet,
+  Receive,
+  Transactions,
+  Tokens,
+  Buy
 } from 'pages';
 import { RouteType } from 'types/sdkDapp.types';
 import {
@@ -132,6 +136,30 @@ const routesObject: Record<
         <RegisterToken />
       </PrivateKeyCheckWrapper>
     )
+  },
+  [RouteNamesEnum.receive]: {
+    path: RouteNamesEnum.receive,
+    title: 'Receive',
+    component: Receive,
+    authenticatedRoute: true
+  },
+  [RouteNamesEnum.transactions]: {
+    path: RouteNamesEnum.transactions,
+    title: 'Transactions',
+    component: Transactions,
+    authenticatedRoute: true
+  },
+  [RouteNamesEnum.tokens]: {
+    path: RouteNamesEnum.tokens,
+    title: 'Tokens',
+    component: Tokens,
+    authenticatedRoute: true
+  },
+  [RouteNamesEnum.buy]: {
+    path: RouteNamesEnum.buy,
+    title: 'Buy',
+    component: Buy,
+    authenticatedRoute: true
   },
   [RouteNamesEnum.faucet]: {
     path: RouteNamesEnum.faucet,

@@ -99,5 +99,8 @@ export enum DataTestIdsEnum {
   testnet = 'testnet',
   amountInput0 = 'amountInput0',
   sendNFtTypeInput0 = 'sendNFtTypeInput0',
-  transactionDetailsToastBody = 'transactionDetailsToastBody'
+  transactionDetailsToastBody = 'transactionDetailsToastBody',
+  receiveContainer = 'receiveContainer',
+  transactionsPage = 'transactionsPage',
+  tokensPage = 'tokensPage'
 }

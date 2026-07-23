@@ -14,3 +14,7 @@ export * from './Sign';
 export * from './SignMessage';
 export * from './Unlock';
 export * from './Faucet';
+export * from './Receive';
+export * from './Transactions';
+export * from './Tokens';
+export * from './Buy';
