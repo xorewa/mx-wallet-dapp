@@ -10,7 +10,7 @@ export const storageIgnoredSlices = ['hook'];
 const accountPersisted = {
   key: 'account',
   storage:
-    import.meta.env.VITE_APP_PERSIST === 'localStorage'
+    (typeof process !== 'undefined' ? process?.env?.VITE_APP_PERSIST : undefined) === 'localStorage'
       ? reduxLocalStorage
       : reduxSessionStorage,
   blacklist: ['tokenLogin', 'token']

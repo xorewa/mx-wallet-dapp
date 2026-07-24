@@ -1,3 +1,5 @@
+import { useEffect } from 'react';
+
 /**
  * Local compatibility shims for sdk-dapp APIs that were deleted in the v4 → v5
  * migration (sdk-dapp 4.1.7 → 5.6.23).
@@ -24,6 +26,10 @@ import {
 import type { StoreType } from '@multiversx/sdk-dapp/out/store/store.types';
 import { useSelector } from '@multiversx/sdk-dapp/out/react/store/useSelector';
 import { ProviderType } from '@multiversx/sdk-dapp/out/providers/types/providerFactory.types';
+// Real v5 transaction hooks for status tracking (W-C2 fix)
+import { useGetPendingTransactions as useGetPendingTransactionsV5 } from '@multiversx/sdk-dapp/out/react/transactions/useGetPendingTransactions';
+import { useGetFailedTransactions as useGetFailedTransactionsV5 } from '@multiversx/sdk-dapp/out/react/transactions/useGetFailedTransactions';
+import { useGetSuccessfulTransactions as useGetSuccessfulTransactionsV5 } from '@multiversx/sdk-dapp/out/react/transactions/useGetSuccessfulTransactions';
 
 /* -------------------------------------------------------------------------- */
 /*  Types                                                                     */
@@ -181,31 +187,52 @@ export { addCustomToast as addNewCustomToast } from '@multiversx/sdk-dapp/out/st
 export const sendTransactions = async ({
   transactions,
   transactionsDisplayInfo,
-  sessionInformation
+  sessionInformation,
+  signWithoutSending
 }: SendTransactionsPropsType): Promise<{ sessionId: string | null }> => {
   try {
-    const { createTransactionsSession } = await import(
-      '@multiversx/sdk-dapp/out/store/actions/transactions/transactionsActions'
+    // Real v5 path: get provider → sign → broadcast (or sign-only) → track
+    const { getAccountProvider } = await import(
+      '@multiversx/sdk-dapp/out/providers/helpers/accountProvider'
     );
-    const { TransactionBatchStatusesEnum } = await import(
-      '@multiversx/sdk-dapp/out/types/enums.types'
+    const { TransactionManager } = await import(
+      '@multiversx/sdk-dapp/out/managers/TransactionManager/TransactionManager'
     );
-    const signed: SignedTransactionType[] = transactions.map((tx) => ({
-      ...(tx as any).toPlainObject?.() ?? tx,
-      hash: '',
-      receiver: (tx as any).receiver ?? ''
-    })) as SignedTransactionType[];
 
-    const sessionId = createTransactionsSession({
-      transactions: signed,
+    const provider = getAccountProvider();
+
+    // Step 1: Sign transactions with the connected wallet provider
+    const signedTransactions = await provider.signTransactions(transactions);
+
+    // Step 2: If sign-only mode, create session without broadcasting
+    if (signWithoutSending) {
+      const { createTransactionsSession } = await import(
+        '@multiversx/sdk-dapp/out/store/actions/transactions/transactionsActions'
+      );
+      const sessionId = createTransactionsSession({
+        transactions: signedTransactions as any,
+        transactionsDisplayInfo,
+        status: 'signed' as any,
+        sessionInformation
+      });
+      return { sessionId };
+    }
+
+    // Step 3: Broadcast signed transactions to the network
+    const txManager = TransactionManager.getInstance();
+    const sentTransactions = await txManager.send(signedTransactions);
+
+    // Step 4: Track the transaction session and return real sessionId
+    const sessionId = await txManager.track(sentTransactions as any, {
       transactionsDisplayInfo,
-      status: TransactionBatchStatusesEnum.sent,
       sessionInformation
     });
+
     return { sessionId };
   } catch (error) {
-    console.error('sendTransactions failed', error);
-    return { sessionId: null };
+    console.error('sendTransactions failed:', error);
+    // Propagate error so callers can show it to the user (W-M5 fix)
+    throw error;
   }
 };
 
@@ -213,26 +240,24 @@ export const signTransactions = async ({
   transactions
 }: SignTransactionsPropsType): Promise<{ sessionId: string | null }> => {
   try {
+    const { getAccountProvider } = await import(
+      '@multiversx/sdk-dapp/out/providers/helpers/accountProvider'
+    );
     const { createTransactionsSession } = await import(
       '@multiversx/sdk-dapp/out/store/actions/transactions/transactionsActions'
     );
-    const { TransactionBatchStatusesEnum } = await import(
-      '@multiversx/sdk-dapp/out/types/enums.types'
-    );
-    const signed: SignedTransactionType[] = transactions.map((tx) => ({
-      ...(tx as any).toPlainObject?.() ?? tx,
-      hash: '',
-      receiver: (tx as any).receiver ?? ''
-    })) as SignedTransactionType[];
+
+    const provider = getAccountProvider();
+    const signedTransactions = await provider.signTransactions(transactions);
 
     const sessionId = createTransactionsSession({
-      transactions: signed,
-      status: TransactionBatchStatusesEnum.sent
+      transactions: signedTransactions as any,
+      status: 'signed' as any
     });
     return { sessionId };
   } catch (error) {
-    console.error('signTransactions failed', error);
-    return { sessionId: null };
+    console.error('signTransactions failed:', error);
+    throw error;
   }
 };
 
@@ -343,18 +368,19 @@ export const useGetAccountProvider = (): any => {
 
 // v5 exposes useGetPendingTransactions / useGetSuccessfulTransactions /
 // useGetFailedTransactions which flatten the sessions map into arrays.
-import {
-  useGetPendingTransactions as useGetPendingTransactionsV5
-} from '@multiversx/sdk-dapp/out/react/transactions/useGetPendingTransactions';
-
 export const useGetActiveTransactionsStatus = (): any => {
+  // Wire to REAL v5 selectors — not hardcoded constants
   const pendingTxs = useGetPendingTransactionsV5() ?? [];
+  const failedTxs = useGetFailedTransactionsV5() ?? [];
+  const successfulTxs = useGetSuccessfulTransactionsV5() ?? [];
+
   return {
     pending: pendingTxs,
-    fail: false,
-    timedOut: false,
-    success: true,
-    signed: Boolean(pendingTxs.length)
+    fail: Boolean(failedTxs.length),
+    timedOut: false, // v5 doesn't have a separate timedOut state
+    success: Boolean(successfulTxs.length),
+    signed: Boolean(pendingTxs.length),
+    hasTransactions: Boolean(pendingTxs.length || failedTxs.length || successfulTxs.length)
   };
 };
 
@@ -364,7 +390,19 @@ export const useGetSignedTransactions = (): any => {
 };
 
 export const useGetSignTransactionsError = (): any => {
-  return null;
+  // Check failed transactions sessions for error messages
+  try {
+    const state = getStoreState();
+    const sessions = state?.transactions;
+    if (!sessions) return null;
+    // Find any session with an error
+    for (const session of Object.values(sessions) as any[]) {
+      if ((session as any)?.errorMessage) return session.errorMessage;
+    }
+    return null;
+  } catch {
+    return null;
+  }
 };
 
 export const useGetLastPendingTransactionHash = (): string | null => {
@@ -414,14 +452,68 @@ export const useTransactionsTracker = (_props?: {
   onSuccess?: (sessionId: string) => void;
   onFail?: (sessionId: string, errorMessage?: string) => void;
 }): void => {
-  /* no-op stub */
+  // Real v5: start transaction status tracking via websocket/polling
+  useEffect(() => {
+    let stopFn: (() => void) | null = null;
+    let mounted = true;
+
+    const startTracking = async () => {
+      try {
+        const { trackTransactions } = await import(
+          '@multiversx/sdk-dapp/out/methods/trackTransactions/trackTransactions'
+        );
+        const { stopTransactionsTracking } = await trackTransactions();
+        if (mounted) {
+          stopFn = stopTransactionsTracking;
+        } else {
+          stopTransactionsTracking();
+        }
+      } catch {
+        // tracking not available — transactions will still be sent, just not auto-tracked
+      }
+    };
+
+    startTracking();
+
+    return () => {
+      mounted = false;
+      stopFn?.();
+    };
+  }, []);
 };
 
 export const useBatchTransactionsTracker = (_props?: {
   onSuccess?: (sessionId: string) => void;
   onFail?: (sessionId: string, errorMessage?: string) => void;
 }): void => {
-  /* no-op stub */
+  // Batch tracking uses the same trackTransactions infrastructure
+  useEffect(() => {
+    let stopFn: (() => void) | null = null;
+    let mounted = true;
+
+    const startTracking = async () => {
+      try {
+        const { trackTransactions } = await import(
+          '@multiversx/sdk-dapp/out/methods/trackTransactions/trackTransactions'
+        );
+        const { stopTransactionsTracking } = await trackTransactions();
+        if (mounted) {
+          stopFn = stopTransactionsTracking;
+        } else {
+          stopTransactionsTracking();
+        }
+      } catch {
+        // no-op
+      }
+    };
+
+    startTracking();
+
+    return () => {
+      mounted = false;
+      stopFn?.();
+    };
+  }, []);
 };
 
 export const useCheckBatch = (): void => {

@@ -5,7 +5,7 @@ import { getEgldLabel } from 'lib';
 import { DataTestIdsEnum } from 'localConstants';
 import { FaucetSettingsReturnType } from 'redux/endpoints';
 
-const sitekey = import.meta.env.VITE_APP_GOOGLE_RECAPTCHA_KEY;
+const sitekey = (typeof process !== 'undefined' ? process?.env?.VITE_APP_GOOGLE_RECAPTCHA_KEY : undefined) || (typeof window !== 'undefined' ? (window as any).__VITE_ENV__?.VITE_APP_GOOGLE_RECAPTCHA_KEY : undefined);
 
 export interface FaucetScreenPropsType {
   settings: FaucetSettingsReturnType;

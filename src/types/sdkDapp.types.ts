@@ -21,7 +21,19 @@ export type {
   MultiSignTransactionType
 } from '@multiversx/sdk-dapp/out/types/transactions.types';
 export type { TokenType, CollectionType } from '@multiversx/sdk-dapp/out/types/tokens.types';
-export { NftEnumType, EsdtEnumType } from '@multiversx/sdk-dapp/out/types/tokens.types';
+// NFT/ESDT enum types — local definitions (v5 moved these)
+export enum NftEnumType {
+  SemiFungibleESDT = 'SemiFungibleESDT',
+  NonFungibleESDT = 'NonFungibleESDT',
+  MetaESDT = 'MetaESDT'
+}
+
+export enum EsdtEnumType {
+  FungibleESDT = 'FungibleESDT',
+  SemiFungibleESDT = 'SemiFungibleESDT',
+  NonFungibleESDT = 'NonFungibleESDT',
+  MetaESDT = 'MetaESDT'
+}
 export type { TokenLoginType, OnProviderLoginType } from '@multiversx/sdk-dapp/out/types/login.types';
 export type { NetworkType } from '@multiversx/sdk-dapp/out/types/network.types';
 export { matchPath } from '@multiversx/sdk-dapp/out/utils/window/matchPath';

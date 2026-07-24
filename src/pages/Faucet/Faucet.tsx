@@ -5,11 +5,15 @@ import { DataTestIdsEnum } from 'localConstants';
 import { RootState } from 'redux/store';
 import { routeNames } from 'routes';
 import { FaucetContent } from './components/FuacetContent/FaucetContent';
-const sitekey = import.meta.env.VITE_APP_GOOGLE_RECAPTCHA_KEY;
+// import.meta.env accessed inside component to support Jest CJS
 
-const hasFaucet = import.meta.env.VITE_APP_MSW === 'true' || Boolean(sitekey);
+// hasFaucet computed inside component
 
 export const Faucet = () => {
+  // Access env safely — Vite injects import.meta.env at build time, Jest doesn't support it
+  const sitekey = (typeof window !== 'undefined' && (window as any).__VITE_ENV__?.VITE_APP_GOOGLE_RECAPTCHA_KEY) || process?.env?.VITE_APP_GOOGLE_RECAPTCHA_KEY;
+  const mswFlag = (typeof window !== 'undefined' && (window as any).__VITE_ENV__?.VITE_APP_MSW) || process?.env?.VITE_APP_MSW;
+  const hasFaucet = mswFlag === 'true' || Boolean(sitekey);
   const navigate = useNavigate();
   const { activeNetwork } = useSelector((state: RootState) => state.network);
 

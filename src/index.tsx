@@ -4,7 +4,7 @@ import { App } from './App';
 import 'utils/adapter/gatewayAdapter';
 
 async function start() {
-  if (import.meta.env.VITE_APP_MSW === 'true') {
+  if ((typeof process !== 'undefined' ? process?.env?.VITE_APP_MSW : undefined) === 'true') {
     // Dynamically import the module
     const { worker } = await import('./__mocks__/server');
 
