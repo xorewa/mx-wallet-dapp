@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { MetamaskProvider } from '@multiversx/sdk-metamask-provider';
+// Lazy-loaded to avoid @noble/hashes resolution issues in Vite build
+// Provider is loaded dynamically when the user clicks the login button
 
 interface MetaMaskLoginButtonPropsType {
   loginButtonText?: string;
@@ -23,6 +24,8 @@ export const MetaMaskLoginButton = ({
   const [error, setError] = useState<string | null>(null);
 
   const handleLogin = async () => {
+    const { MetamaskProvider } = await import('@multiversx/sdk-metamask-provider');
+
     if (!MetamaskProvider.isMetamaskInstalled()) {
       setError('MetaMask extension not detected');
       window.open('https://metamask.io/download/', '_blank');

@@ -30,12 +30,23 @@ export default defineConfig({
     basicSsl(),
     tsconfigPaths(),
     svgrPlugin(),
-    nodePolyfills({
-      globals: { Buffer: true, global: true, process: true }
-    })
+// nodePolyfills temporarily disabled — causes @noble/hashes resolution errors
+    // nodePolyfills({ globals: { Buffer: true, global: true, process: true } })
   ],
+  optimizeDeps: {
+    exclude: [
+      '@multiversx/sdk-passkey-provider',
+      '@multiversx/sdk-metamask-provider',
+      '@noble/hashes',
+      '@noble/ed25519',
+      '@noble/curves'
+    ]
+  },
   build: {
-    outDir: 'build'
+    outDir: 'build',
+    rollupOptions: {
+      external: (id) => id.includes('@ledgerhq')
+    }
   },
   preview: {
     port: 3002,

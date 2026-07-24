@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { PasskeyProvider } from '@multiversx/sdk-passkey-provider';
+// Lazy-loaded to avoid @noble/hashes resolution issues in Vite build
 
 interface PasskeyLoginButtonPropsType {
   loginButtonText?: string;
@@ -39,6 +39,7 @@ export const PasskeyLoginButton = ({
     setError(null);
 
     try {
+      const { PasskeyProvider } = await import('@multiversx/sdk-passkey-provider');
       const provider = PasskeyProvider.getInstance();
       if (passkeyServiceUrl) {
         provider.setPasskeyServiceUrl(passkeyServiceUrl);
