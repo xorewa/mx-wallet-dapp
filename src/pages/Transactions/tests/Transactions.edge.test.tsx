@@ -1,6 +1,9 @@
 // Test Transactions page edge case: loading state
-jest.mock('components', () => ({
-  OutputContainer: ({ children, isLoading }: any) => isLoading ? 'Loading...' : children,
+jest.mock('components/OutputContainer', () => ({
+  OutputContainer: ({ children, isLoading }: any) => isLoading ? 'Loading...' : children
+}));
+
+jest.mock('components/sdkDapp.components', () => ({
   TransactionRow: () => null
 }));
 
@@ -13,6 +16,10 @@ jest.mock('lib', () => ({
     network: { explorerAddress: 'https://devnet-explorer.multiversx.com' }
   }),
   getInterpretedTransaction: (tx: any) => tx
+}));
+
+jest.mock('components/sdkDapp.components', () => ({
+  TransactionRow: () => null
 }));
 
 jest.mock('redux/endpoints', () => ({
