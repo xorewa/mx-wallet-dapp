@@ -11,7 +11,10 @@ export const sharedNetorks: NetworkType[] = [
     extrasApi: 'https://devnet-extras-api.multiversx.com',
     sampleAuthenticatedDomains: ['https://devnet-api.multiversx.com'],
     sovereignContractAddress: '',
-    walletAddress: 'https://devnet-wallet.multiversx.com'
+    walletAddress: 'https://devnet-wallet.multiversx.com',
+    // Devnet extras-api serves a live faucet (/faucet/settings -> 5 EGLD, verified).
+    // Enable the dashboard "Request Funds" button (gated on activeNetwork.faucet).
+    faucet: true
   },
   {
     default: false,
