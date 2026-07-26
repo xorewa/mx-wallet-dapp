@@ -53,14 +53,12 @@ export const useLogout = () => {
 
   options.shouldBroadcastLogoutAcrossTabs = hook !== HooksEnum.logout;
 
-  return () =>
-    logout(
-      routeNames.unlock,
-      /*
-       * following are optional params. Feel free to edit them in your implementation
-       */
-      onRedirect,
+  return async () => {
+    await logout({
       shouldAttemptReLogin,
-      options
-    );
+      shouldBroadcastLogoutAcrossTabs: options.shouldBroadcastLogoutAcrossTabs,
+      hasConsentPopup: options.hasConsentPopup
+    });
+    onRedirect();
+  };
 };

@@ -4,7 +4,7 @@ import { WithClassnameType } from 'types';
 interface ButtonType extends WithClassnameType, PropsWithChildren {
   onClick?: (e: MouseEvent) => void;
   disabled?: boolean;
-  dataTestId?: string;
+  'data-testid'?: string;
   dataCy?: string;
   id?: string;
   type?: 'button' | 'submit' | 'reset';

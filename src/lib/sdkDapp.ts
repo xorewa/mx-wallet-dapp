@@ -68,12 +68,22 @@ export { stringIsInteger } from '@multiversx/sdk-dapp-utils/out/helpers/stringIs
 
 export { maxDecimals } from '@multiversx/sdk-dapp/out/utils/validation/maxDecimals';
 
-// --- logout: v5 via the active provider ---
-export const logout = async () => {
+// --- logout: v5 via the active provider, honoring v5 options ---
+export const logout = async (options?: {
+  shouldAttemptReLogin?: boolean;
+  shouldBroadcastLogoutAcrossTabs?: boolean;
+  hasConsentPopup?: boolean;
+}) => {
   const { getAccountProvider } = await import(
     '@multiversx/sdk-dapp/out/providers/helpers/accountProvider'
   );
-  return getAccountProvider().logout();
+  const { logout: sdkLogout } = await import(
+    '@multiversx/sdk-dapp/out/providers/DappProvider/helpers/logout/logout'
+  );
+  return sdkLogout({
+    provider: getAccountProvider().getProvider(),
+    options
+  });
 };
 
 // NOTE: removed v4 exports (no v5 equivalent) — rewritten at call sites in M2.3/M2.4:

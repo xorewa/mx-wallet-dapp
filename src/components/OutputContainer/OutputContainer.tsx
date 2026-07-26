@@ -7,6 +7,7 @@ interface OutputContainerPropsType
   extends PropsWithChildren,
     WithClassnameType {
   isLoading?: boolean;
+  'data-testid'?: string;
 }
 
 export const OutputContainer = (props: OutputContainerPropsType) => {

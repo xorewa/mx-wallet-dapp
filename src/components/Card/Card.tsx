@@ -8,6 +8,7 @@ interface CardType extends PropsWithChildren, WithClassnameType {
   description?: string;
   reference: string;
   anchor?: string;
+  'data-testid'?: string;
 }
 
 export const Card = (props: CardType) => {
