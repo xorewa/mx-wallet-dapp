@@ -1,35 +1,53 @@
-import { useBatchTransactionsTracker, useTransactionsTracker } from 'lib';
+import { useEffect, useRef } from 'react';
+import {
+  failedTransactionsSessionsSelector,
+  successfulTransactionsSessionsSelector
+} from '@multiversx/sdk-dapp/out/store/selectors/transactionsSelector';
+import { useSdkDappSelector } from 'redux/sdkDapp.store';
 
+/**
+ * Local `TransactionsTracker` — v5-native replacement for the v4
+ * `useTransactionsTracker`/`useBatchTransactionsTracker` hooks (removed in sdk-dapp
+ * v5). Watches the v5 transactions store's successful/failed session maps and fires
+ * the wallet's logging callbacks when a session transitions. v5's
+ * `TransactionManager.track` already drives the session lifecycle; this component
+ * only surfaces completion/failure for logging.
+ */
 export const TransactionsTracker = () => {
-  useTransactionsTracker({
-    onSuccess: (sessionId: string) => {
+  const successfulSessions = useSdkDappSelector(
+    successfulTransactionsSessionsSelector
+  );
+  const failedSessions = useSdkDappSelector(failedTransactionsSessionsSelector);
+
+  // Track already-reported sessions so callbacks fire once per transition.
+  const reportedRef = useRef<Set<string>>(new Set());
+
+  useEffect(() => {
+    Object.keys(successfulSessions).forEach((sessionId) => {
+      if (reportedRef.current.has(`success:${sessionId}`)) {
+        return;
+      }
+      reportedRef.current.add(`success:${sessionId}`);
       console.log(`Session ${sessionId} successfully completed`);
-    },
-    onFail: (sessionId: string, errorMessage?: string) => {
-      if (errorMessage) {
-        console.log(`Session ${sessionId} failed, ${errorMessage}`);
-        return;
-      }
+    });
+  }, [successfulSessions]);
 
-      console.log(`Session ${sessionId} failed`);
-    }
-  });
-  // We do this in order to have full control of the implementation
-  // Default tracker sends signedTransactions automatically and we don't want to do that
-  // By doing this it will enable the tracker but without the sendTransactions logic
-  useBatchTransactionsTracker({
-    onSuccess: (sessionId) => {
-      console.log(`Batch with session ${sessionId} successfully completed`);
-    },
-    onFail: (sessionId, errorMessage) => {
-      if (errorMessage) {
-        console.log(`Batch with session ${sessionId} failed, ${errorMessage}`);
-        return;
+  useEffect(() => {
+    Object.entries(failedSessions).forEach(
+      ([sessionId, session]: [string, { errorMessage?: string }]) => {
+        if (reportedRef.current.has(`fail:${sessionId}`)) {
+          return;
+        }
+        reportedRef.current.add(`fail:${sessionId}`);
+        const errorMessage = session?.errorMessage;
+        if (errorMessage) {
+          console.log(`Session ${sessionId} failed, ${errorMessage}`);
+          return;
+        }
+        console.log(`Session ${sessionId} failed`);
       }
-
-      console.log(`Batch with session ${sessionId} failed`);
-    }
-  });
+    );
+  }, [failedSessions]);
 
   return null;
 };
