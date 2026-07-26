@@ -2,11 +2,7 @@ import { useSelector } from 'react-redux';
 import { Navigate, useLocation } from 'react-router-dom';
 import { Loader } from 'components';
 import { useReplyToDapp, useRedirectPathname } from 'hooks';
-import {
-  useGetAccount,
-  useGetIsWalletConnectV2Initialized,
-  useGetLoginInfo
-} from 'lib';
+import { useGetAccount, useGetLoginInfo } from 'lib';
 import { HooksEnum } from 'localConstants';
 import { hookSelector } from 'redux/selectors';
 import { routeNames } from 'routes';
@@ -26,8 +22,10 @@ export const HookValidationOutcome = ({
   validUrl
 }: HookValidationOutcomePropsType) => {
   const { search } = useLocation();
-  const { loginMethod } = useGetLoginInfo();
-  const isWalletConnectV2Initializing = useGetIsWalletConnectV2Initialized();
+  const {
+    providerType: loginMethod,
+    isWalletConnectV2Initialized: isWalletConnectV2Initializing
+  } = useGetLoginInfo();
   const { type: registeredHook } = useSelector(hookSelector);
   const { pathname: redirectPathname } = useRedirectPathname();
   const { address } = useGetAccount();

@@ -12,8 +12,6 @@ import {
   getLoginHookData,
   getSignHookData,
   getSignMessageHookData,
-  removeAllTransactionsToSign,
-  removeAllSignedTransactions,
   Transaction,
   useGetLoginInfo
 } from 'lib';
@@ -105,7 +103,7 @@ export const PostMessageListener = () => {
 
       case WindowProviderRequestEnums.signTransactionsRequest: {
         const transactions = payload.map((plainTransactionObject) =>
-          Transaction.fromPlainObject(plainTransactionObject)
+          Transaction.newFromPlainObject(plainTransactionObject)
         );
 
         const payloadQueryString = buildTransactionsQueryString({
@@ -178,9 +176,11 @@ export const PostMessageListener = () => {
       case WindowProviderResponseEnums.cancelResponse:
       case WindowProviderRequestEnums.cancelAction: {
         if (isInWebview) {
-          removeAllTransactionsToSign();
-          removeAllSignedTransactions();
-
+          // v5: the pending sign-transaction state is owned by the v5
+          // SignTransactionsStateManager, not a redux store — there is no
+          // removeAllTransactionsToSign/removeAllSignedTransactions action. The
+          // cancel/reset of that panel state is part of the designed §5.1
+          // sign-modal migration; nothing to clear here.
           return;
         }
 
