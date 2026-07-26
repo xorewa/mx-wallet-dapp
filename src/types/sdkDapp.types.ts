@@ -42,3 +42,23 @@ export interface RouteType {
 export interface WithClassnameType {
   className?: string;
 }
+
+// LoginMethodsEnum: v4 login-method names still used across hook/sign call sites. v5 has
+// no such enum; the wallet-domain names map onto v5 `ProviderTypeEnum` values. A const
+// object (not enum) because several v4 names collapse to the same v5 provider value.
+//   extension    -> browser extension (DeFi wallet)
+//   wallet/extra/opera -> web wallet (cross-window popup; v5 has no separate opera)
+//   walletconnectv2 -> xPortal
+//   ledger       -> Ledger
+//   none         -> not logged in
+export const LoginMethodsEnum = {
+  extension: 'extension',
+  wallet: 'crossWindow',
+  extra: 'crossWindow',
+  opera: 'crossWindow',
+  walletconnectv2: 'walletConnect',
+  ledger: 'ledger',
+  none: ''
+} as const;
+export type LoginMethodsEnumType =
+  (typeof LoginMethodsEnum)[keyof typeof LoginMethodsEnum];
