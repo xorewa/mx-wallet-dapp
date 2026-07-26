@@ -1,4 +1,4 @@
-import { MouseEventHandler, useEffect } from 'react';
+import { MouseEventHandler, useEffect, useState } from 'react';
 import uniq from 'lodash/uniq';
 import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
@@ -6,34 +6,43 @@ import { useReplyWithCancelled } from 'hooks';
 import { useAbortAndRemoveAllTxs } from 'hooks/useAbortAndRemoveAllTx';
 import {
   useGetAccount,
-  useGetAccountFromApi,
   useGetLoginInfo,
+  useGetNetworkConfig,
+  getAccountFromApi,
   checkIsValidSender
 } from 'lib';
 import { hookSelector } from 'redux/selectors';
 import { resetHook } from 'redux/slices';
 import { routeNames } from 'routes';
 import { LoginMethodsEnum } from 'types';
+import { AccountType } from 'types/sdkDapp.types';
 import { useValidateAndSignTxs } from './hooks';
 
 /*
   The Sign page does not render any UI elements except for the error messages.
   The signing process takes place in sdk-dapp and sdk-dapp opens the necessary modals.
+
+  DEFERRED (§5.1): the v4 sign+send step is not yet rewired to v5's manager-driven
+  flow (useSignHookTransactions returns validation-only with a null sessionId), so
+  this page currently surfaces hook validation errors only.
 */
 export const Sign = () => {
   const { hookUrl } = useSelector(hookSelector);
-  const { loginMethod } = useGetLoginInfo();
+  const { providerType: loginMethod } = useGetLoginInfo();
   const replyWithCancelled = useReplyWithCancelled({
     caller: 'Sign'
   });
 
   const { address } = useGetAccount();
+  const {
+    network: { apiAddress }
+  } = useGetNetworkConfig();
   const removeAllTransactions = useAbortAndRemoveAllTxs();
   const navigate = useNavigate();
   const dispatch = useDispatch();
 
-  // The useValidateAndSignTxs hook is used to validate, sign, and reply with signed transactions
-  // but, since we only need to show errors in this page, if any, we just use the rawTxs and txErrors objects
+  // The useValidateAndSignTxs hook validates and (in v5, will) sign + reply; we use
+  // the rawTxs and txErrors objects to show errors on this page.
   const { rawTxs, txErrors } = useValidateAndSignTxs();
 
   const hasErrors = Object.keys(txErrors).length > 0;
@@ -44,10 +53,28 @@ export const Sign = () => {
 
   const sender = senderAddresses?.[0];
 
-  // Skip account fetching if the sender is missing or same as current account
-  const { data: senderAccount } = useGetAccountFromApi(
-    !sender || sender === address ? null : sender
-  );
+  // Fetch the sender account only if the sender differs from the current account.
+  const [senderAccount, setSenderAccount] = useState<AccountType | null>(null);
+
+  useEffect(() => {
+    if (!sender || sender === address) {
+      setSenderAccount(null);
+      return;
+    }
+
+    let isMounted = true;
+    getAccountFromApi({ address: sender, baseURL: apiAddress }).then(
+      (account) => {
+        if (isMounted) {
+          setSenderAccount(account);
+        }
+      }
+    );
+
+    return () => {
+      isMounted = false;
+    };
+  }, [sender, address, apiAddress]);
 
   const validateHook = async () => {
     const hasNoTransactions = rawTxs.length === 0;
@@ -119,10 +146,9 @@ export const Sign = () => {
     );
   }
 
-  const noSpinner = [
-    LoginMethodsEnum.extension,
-    LoginMethodsEnum.walletconnectv2
-  ].includes(loginMethod);
+  const noSpinner = (
+    [LoginMethodsEnum.extension, LoginMethodsEnum.walletconnectv2] as string[]
+  ).includes(String(loginMethod));
 
   if (noSpinner) {
     return null;

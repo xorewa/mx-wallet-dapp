@@ -1,8 +1,8 @@
 import { useCallback } from 'react';
-import { SignedSessionType } from '@multiversx/sdk-dapp/reduxStore/slices';
 import { useDispatch } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import { useReplyToDapp } from 'hooks';
+import { SignedSessionType } from 'lib';
 import { resetHook } from 'redux/slices';
 import { routeNames } from 'routes';
 import {
@@ -24,11 +24,14 @@ export const useSignMessageCompleted = () => {
   const signMessageCompleted = useCallback(
     ({ isSuccess, signedMessageInfo }: GetReplyDataPropsType) => {
       try {
+        const status = (signedMessageInfo.status ??
+          SignMessageStatusEnum.pending) as SignMessageStatusEnum;
+
         const data = {
           ...(isSuccess
             ? { signature: signedMessageInfo.signature ?? '' }
             : {}),
-          status: SignMessageStatusEnum[signedMessageInfo.status]
+          status
         };
 
         const replyData: ExtendedReplyWithPostMessageType = {

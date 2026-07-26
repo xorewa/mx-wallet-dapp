@@ -1,13 +1,16 @@
 import { useDispatch } from 'react-redux';
 import { useSetNativeAuthInterceptors } from 'components/AxiosInterceptor/helpers';
 import { networks } from 'config';
-import { useLoginService, Message } from 'lib';
-import { useGetNativeAuthConfig } from 'pages/Unlock/hooks';
+import { refreshNativeAuthTokenLogin, Message } from 'lib';
 import { changeNetwork } from 'redux/slices';
 
+/**
+ * Refreshes the nativeAuth token against a target network and switches to it. Uses
+ * the v5 `refreshNativeAuthTokenLogin` util (v4's `useLoginService` hook was removed;
+ * v5 exposes the same logic as a direct function). This is the multi-network
+ * switcher — out of scope for the single-network devnet gate but kept compiling.
+ */
 export const useRefreshNativeAuthTokenForNetwork = () => {
-  const nativeAuthConfig = useGetNativeAuthConfig();
-  const loginService = useLoginService(nativeAuthConfig);
   const dispatch = useDispatch();
   const { setNativeAuthTokenInterceptors } = useSetNativeAuthInterceptors();
 
@@ -20,7 +23,10 @@ export const useRefreshNativeAuthTokenForNetwork = () => {
     networkId: string;
     origin: string;
     preventPageReload?: boolean;
-    signMessageCallback: (messageToSign: Message) => Promise<Message>;
+    signMessageCallback: (
+      messageToSign: Message,
+      options: Record<string, unknown>
+    ) => Promise<Message>;
   }) => {
     const foundNetwork = networks.find(({ id }) => id === networkId);
 
@@ -29,7 +35,7 @@ export const useRefreshNativeAuthTokenForNetwork = () => {
     }
 
     try {
-      const nativeAuthToken = await loginService.refreshNativeAuthTokenLogin({
+      const nativeAuthToken = await refreshNativeAuthTokenLogin({
         signMessageCallback,
         nativeAuthClientConfig: {
           origin,
@@ -38,7 +44,7 @@ export const useRefreshNativeAuthTokenForNetwork = () => {
         }
       });
 
-      setNativeAuthTokenInterceptors(nativeAuthToken);
+      setNativeAuthTokenInterceptors(nativeAuthToken ?? undefined);
     } catch (error) {
       console.error('Could not refresh nativeAuth token', error);
     }

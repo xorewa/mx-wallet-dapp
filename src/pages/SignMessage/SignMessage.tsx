@@ -15,7 +15,7 @@ import {
 import { CANCELLED, DataTestIdsEnum, HooksEnum } from 'localConstants';
 import { hookSelector } from 'redux/selectors';
 import { routeNames } from 'routes';
-import { SignedMessageStatusesEnum } from 'types';
+import { SignMessageStatusEnum } from 'types';
 import { SignFailure, SignSuccess } from './components';
 import { useSignMessageCompleted } from './hooks';
 
@@ -54,7 +54,7 @@ export const SignMessage = () => {
 
   const isSuccess =
     messageSession?.message &&
-    messageSession?.status === SignedMessageStatusesEnum.signed;
+    messageSession?.status === SignMessageStatusEnum.signed;
 
   useEffect(() => {
     if (isSuccess && isSignMessageHook) {
@@ -88,9 +88,9 @@ export const SignMessage = () => {
   };
 
   const isError = messageSession
-    ? [
-        (SignedMessageStatusesEnum.cancelled, SignedMessageStatusesEnum.failed)
-      ].includes(messageSession.status) && messageSession?.message
+    ? [SignMessageStatusEnum.cancelled, SignMessageStatusEnum.failed].includes(
+        messageSession.status as SignMessageStatusEnum
+      ) && Boolean(messageSession?.message)
     : false;
 
   return (

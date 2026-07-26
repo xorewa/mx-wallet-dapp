@@ -4,15 +4,8 @@ import {
   parseSignUrl,
   validateSignTransactions
 } from 'lib';
-import {
-  extractSessionId,
-  sendBatchTransactionsSdkDapp,
-  sendTransactions
-} from 'lib/sdkDapp';
 
 import { MultiSignTransactionType, TransactionsDataTokensType } from 'types';
-import { SendBatchTransactionsPropsType } from 'types';
-import { createNewTransactionsFromRaw } from '../helpers/createNewTransactionsFromRaw';
 
 interface ValidatedTxsStateType {
   executeAfterSign?: string;
@@ -37,6 +30,14 @@ const emptyState: ValidatedTxsStateType & {
   sessionId: null
 };
 
+/**
+ * DEFERRED (§5.1): validates + parses the dapp hook transactions. The v4
+ * `sendTransactions`/`sendBatchTransactionsSdkDapp`/`extractSessionId` send step was
+ * removed in v5 (sending is driven by the auto-mounted SignTransactionsStateManager);
+ * the actual sign+send must be rewired to v5's provider-driven flow in the §5.1
+ * redesign. Until then this returns the validation result with a null sessionId so
+ * the Sign page can surface validation errors without sending.
+ */
 export const useSignHookTransactions = () => {
   const {
     network: { chainId, apiAddress, apiTimeout, egldLabel }
@@ -58,7 +59,7 @@ export const useSignHookTransactions = () => {
     const { txs: rawTxs, executeAfterSign } =
       parseSignUrl<IPlainTransactionObject>(hookUrl);
 
-    // Step 1. Validate the transactions
+    // 2. validate the transactions
     const txData = await validateSignTransactions({
       extractedTxs: rawTxs,
       address,
@@ -75,67 +76,14 @@ export const useSignHookTransactions = () => {
       };
     }
 
-    // Step 2. Send individual or batch transactions
-    const mappedTransactions = createNewTransactionsFromRaw({
-      address,
-      chainId,
-      transactions: rawTxs
-    });
-
-    const transactionsDisplayInfo = {
-      successMessage: 'Transactions successfully sent',
-      errorMessage: 'An error has occurred',
-      submittedMessage: 'Success',
-      processingMessage: 'Processing transactions',
-      transactionDuration: 10000
-    };
-
-    const partialState = {
+    // 3. (DEFERRED) sign + send via v5 manager — not yet rewired; sessionId null.
+    return {
       executeAfterSign,
       multiSignTxs: txData.parsedTransactions,
       rawTxs,
       txErrors: txData.errors,
-      txsDataTokens: txData.txsDataTokens
-    };
-
-    if (executeAfterSign === 'true') {
-      const props: SendBatchTransactionsPropsType = {
-        transactions: [rawTxs],
-        signWithoutSending: false,
-        transactionsDisplayInfo: transactionsDisplayInfo ?? {
-          successMessage: 'Transactions successful',
-          errorMessage: 'An error has occurred',
-          submittedMessage: 'Success',
-          processingMessage: 'Processing transactions',
-          transactionDuration: 10000
-        },
-        redirectAfterSign: false
-      };
-
-      const { batchId } = await sendBatchTransactionsSdkDapp(props);
-      const batchSessionId = extractSessionId(batchId);
-
-      if (!batchSessionId) {
-        console.error('Batch transactions session id is invalid');
-        return emptyState;
-      }
-
-      return {
-        ...partialState,
-        sessionId: batchSessionId.toString()
-      };
-    }
-
-    const { sessionId } = await sendTransactions({
-      transactions: mappedTransactions,
-      signWithoutSending: executeAfterSign !== 'true',
-      transactionsDisplayInfo,
-      redirectAfterSign: false
-    });
-
-    return {
-      ...partialState,
-      sessionId
+      txsDataTokens: txData.txsDataTokens,
+      sessionId: null
     };
   };
 

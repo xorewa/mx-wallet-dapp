@@ -1,5 +1,6 @@
 import basicSsl from '@vitejs/plugin-basic-ssl';
 import react from '@vitejs/plugin-react';
+import path from 'path';
 import { defineConfig } from 'vite';
 import { nodePolyfills } from 'vite-plugin-node-polyfills';
 import svgrPlugin from 'vite-plugin-svgr';
@@ -34,6 +35,16 @@ export default defineConfig({
       globals: { Buffer: true, global: true, process: true }
     })
   ],
+  resolve: {
+    // Pin @noble/hashes (and @noble/curves) to the hoisted root copies. sdk-core
+    // nests @noble/hashes@1.3.0 (which lacks the `./blake2` subpath export), while
+    // the hoisted 1.8.0 re-exports `./blake2` from its index — so bundlers resolve
+    // `blake2` against the wrong nested copy and fail. Aliasing to root fixes it.
+    alias: {
+      '@noble/hashes': path.resolve(__dirname, 'node_modules/@noble/hashes'),
+      '@noble/curves': path.resolve(__dirname, 'node_modules/@noble/curves')
+    }
+  },
   build: {
     outDir: 'build'
   },

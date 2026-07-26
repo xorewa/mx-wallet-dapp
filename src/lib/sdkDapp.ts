@@ -23,6 +23,9 @@ export { ProviderFactory } from '@multiversx/sdk-dapp/out/providers/ProviderFact
 export { UnlockPanelManager } from '@multiversx/sdk-dapp/out/managers/UnlockPanelManager';
 export { signMessage } from '@multiversx/sdk-dapp/out/providers/strategies/helpers/signMessage/signMessage';
 export { verifyMessage } from '@multiversx/sdk-dapp/out/providers/DappProvider/helpers/signMessage/verifyMessage';
+export { checkIsValidSender } from '@multiversx/sdk-dapp/out/providers/strategies/helpers/signTransactions/helpers/getCommonData/helpers/checkIsValidSender';
+export { getAccountFromApi } from '@multiversx/sdk-dapp/out/apiCalls/account/getAccountFromApi';
+export { refreshNativeAuthTokenLogin } from '@multiversx/sdk-dapp/out/utils/account/refreshNativeAuthTokenLogin';
 
 // --- network / account (non-React methods) ---
 export { getEgldLabel } from '@multiversx/sdk-dapp/out/methods/network/getEgldLabel';
