@@ -6,6 +6,8 @@ export * from './FormatAmount';
 export * from './Label';
 export * from './Layout';
 export * from './MissingNativeAuthError';
+export * from './ModalContainer';
+export * from './PageState';
 export * from './MxLink';
 export * from './OutputContainer';
 export * from './PasswordVisibilityToggle';
