@@ -4,6 +4,7 @@ import type { InitAppType } from '@multiversx/sdk-dapp/out/methods/initApp/initA
 import { EnvironmentsEnum } from '@multiversx/sdk-dapp/out/types/enums.types';
 import { createRoot } from 'react-dom/client';
 import { walletConnectV2ProjectId, apiTimeout } from 'config';
+import { fileLoginCustomProvider } from 'helpers/app/fileLoginProvider';
 import { App } from './App';
 import 'utils/adapter/gatewayAdapter';
 
@@ -34,7 +35,9 @@ async function start() {
           walletConnectV2ProjectId
         }
       }
-    }
+    },
+    // Keystore/PEM (file) login, wired as a v5 custom IProvider (M2.3).
+    customProviders: [fileLoginCustomProvider]
   };
 
   await initApp(config);

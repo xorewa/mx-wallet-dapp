@@ -1,36 +1,44 @@
+import { useEffect } from 'react';
+import { UnlockPanelManager } from '@multiversx/sdk-dapp/out/managers/UnlockPanelManager/UnlockPanelManager';
+import { ProviderFactory } from '@multiversx/sdk-dapp/out/providers/ProviderFactory';
+import { ProviderTypeEnum } from '@multiversx/sdk-dapp/out/providers/types/providerFactory.types';
 import { MxLink } from 'components';
-import {
-  ExtensionLoginButton,
-  LedgerLoginButton,
-  OperaWalletLoginButton,
-  WalletConnectLoginButton,
-  XaliasLoginButton
-} from 'components/sdkDapp.components';
-import { nativeAuth } from 'config';
 import { DataTestIdsEnum } from 'localConstants';
-import { routeNames } from 'routes';
-import {
-  LedgerLoginButtonPropsType,
-  OperaWalletLoginButtonPropsType,
-  WalletConnectLoginButtonPropsType
-} from 'types';
 import { AuthRedirectWrapper } from 'wrappers';
 import { Keystore, Pem } from './components';
 import { useUnlockRedirect } from './hooks';
 import { CreateRecoverRoutesEnum } from '../CreateRecover/routes';
 
-type CommonPropsType =
-  | OperaWalletLoginButtonPropsType
-  | LedgerLoginButtonPropsType
-  | WalletConnectLoginButtonPropsType;
-
 export const Unlock = () => {
   const onUnlockRedirect = useUnlockRedirect();
 
-  const commonProps: CommonPropsType = {
-    callbackRoute: routeNames.dashboard,
-    nativeAuth,
-    onLoginRedirect: () => onUnlockRedirect()
+  // v5 unlock panel (M2.3): one side-panel renders all social/wallet providers.
+  // The full login handler creates the provider via ProviderFactory and runs v5 login;
+  // the framework persists the session (nativeAuth token flow) from login()'s result.
+  useEffect(() => {
+    const unlockManager = UnlockPanelManager.init({
+      loginHandler: async ({ type, anchor }) => {
+        const provider = await ProviderFactory.create({ type, anchor });
+        await provider?.login();
+        onUnlockRedirect();
+      },
+      // Show all built-in providers; keystore/PEM (fileLogin) is a custom provider
+      // surfaced separately below (its modal collects the file before login).
+      allowedProviders: [
+        ProviderTypeEnum.extension,
+        ProviderTypeEnum.walletConnect,
+        ProviderTypeEnum.ledger,
+        ProviderTypeEnum.metamask,
+        ProviderTypeEnum.crossWindow
+      ],
+      onClose: async () => undefined
+    });
+
+    unlockManager.openUnlockPanel();
+  }, []);
+
+  const openUnlockPanel = async () => {
+    await UnlockPanelManager.getInstance().openUnlockPanel();
   };
 
   return (
@@ -47,25 +55,14 @@ export const Unlock = () => {
           </div>
 
           <div className='flex flex-col md:flex-row'>
-            <WalletConnectLoginButton
-              loginButtonText='xPortal App'
-              {...commonProps}
-            />
-            <LedgerLoginButton loginButtonText='Ledger' {...commonProps} />
-            <ExtensionLoginButton
-              loginButtonText='DeFi Wallet'
-              {...commonProps}
-            />
-            <OperaWalletLoginButton
-              loginButtonText='Opera Crypto Wallet - Beta'
-              {...commonProps}
-            />
-
-            <XaliasLoginButton
-              loginButtonText='xAlias'
-              data-testid='xAliasLoginBtn'
-              {...commonProps}
-            />
+            <button
+              type='button'
+              data-testid='unlockPanelBtn'
+              className='text-blue-400 underline decoration-dotted hover:decoration-solid'
+              onClick={openUnlockPanel}
+            >
+              Wallet Connect / Extension / Ledger
+            </button>
 
             <Pem />
             <Keystore />
