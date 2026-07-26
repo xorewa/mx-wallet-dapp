@@ -16,3 +16,4 @@ export {
 } from '@multiversx/sdk-core';
 
 export type { IPlainTransactionObject } from '@multiversx/sdk-core/out';
+export { TransactionComputer } from '@multiversx/sdk-core/out/core/transactionComputer';
