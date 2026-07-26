@@ -1,4 +1,7 @@
-export { DECIMALS, DIGITS } from '@multiversx/sdk-dapp-utils/out/constants/dappConstants';
+export {
+  DECIMALS,
+  DIGITS
+} from '@multiversx/sdk-dapp-utils/out/constants/dappConstants';
 export {
   GAS_PRICE,
   GAS_LIMIT,

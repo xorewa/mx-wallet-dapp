@@ -12,5 +12,6 @@ export { customToastsSelector } from '@multiversx/sdk-dapp/out/store/selectors/t
 // TODO(M2.4): v5 has no `signTransactionsCancelMessage` slice field — the v5
 // SignTransactionsStateManager owns sign-cancellation UI. Returning null keeps the type
 // stable until the Send/Sign flow is rewritten to the v5 manager pattern.
-export const signTransactionsCancelMessageSelector = (_state: unknown): string | null =>
-  null;
+export const signTransactionsCancelMessageSelector =
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  (_state: unknown): string | null => null;
