@@ -2,6 +2,7 @@ export * from './AxiosInterceptor';
 export * from './Button';
 export * from './Card';
 export * from './Copy';
+export * from './FormatAmount';
 export * from './Label';
 export * from './Layout';
 export * from './MissingNativeAuthError';

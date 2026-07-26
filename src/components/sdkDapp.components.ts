@@ -10,7 +10,6 @@
  */
 export {
   MvxCopyButton as CopyButton,
-  MvxFormatAmount as FormatAmount,
   MvxTrim as Trim,
   MvxExplorerLink as ExplorerLink,
   MvxTransactionsTable as TransactionsTable,

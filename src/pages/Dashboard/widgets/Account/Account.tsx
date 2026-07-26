@@ -1,7 +1,7 @@
 import QRCode from 'react-qr-code';
 import { useSelector } from 'react-redux';
 import { Copy, MxLink } from 'components';
-import { FormatAmount } from 'components/sdkDapp.components';
+import { FormatAmount } from 'components';
 import { useGetAccountInfo, useGetNetworkConfig } from 'lib';
 import { DataTestIdsEnum } from 'localConstants';
 import { FaucetButton } from 'pages/Faucet/components/FaucetButton/FaucetButton';
