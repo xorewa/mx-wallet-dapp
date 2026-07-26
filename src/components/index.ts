@@ -1,3 +1,4 @@
+export * from './AuthenticatedRoutesWrapper';
 export * from './AxiosInterceptor';
 export * from './Button';
 export * from './Card';
