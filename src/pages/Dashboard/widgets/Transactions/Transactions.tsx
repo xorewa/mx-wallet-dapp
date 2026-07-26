@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
+import { TransactionRow } from 'components';
 import { OutputContainer } from 'components/OutputContainer';
-import { TransactionRow } from 'components/sdkDapp.components';
 import {
   getInterpretedTransaction,
   useGetNetworkConfig,

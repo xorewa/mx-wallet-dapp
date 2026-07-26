@@ -13,6 +13,7 @@ export * from './OutputContainer';
 export * from './PasswordVisibilityToggle';
 export * from './PrivateKeyCheckWrapper';
 export * from './ProgressBar';
+export * from './TransactionRow';
 export * from './TransactionsTracker';
 export * from './Dropdown';
 export * from './NetworkSwitcher';
