@@ -16,7 +16,8 @@ const { getToken } = nativeAuth();
 export { getToken };
 
 // --- provider (sign / send) — v5 entry point ---
-export { getAccountProvider } from '@multiversx/sdk-dapp/out/providers/helpers/accountProvider';
+import { getAccountProvider } from '@multiversx/sdk-dapp/out/providers/helpers/accountProvider';
+export { getAccountProvider };
 export { TransactionManager } from '@multiversx/sdk-dapp/out/managers/TransactionManager';
 export { ProviderFactory } from '@multiversx/sdk-dapp/out/providers/ProviderFactory';
 export { UnlockPanelManager } from '@multiversx/sdk-dapp/out/managers/UnlockPanelManager';
@@ -85,6 +86,10 @@ export const logout = async (options?: {
     options
   });
 };
+
+// --- getAccountProviderType: v5 — the active provider's type (non-hook, sync) ---
+// getAccountProvider() returns the DappProvider wrapper; getType() is sync on it.
+export const getAccountProviderType = () => getAccountProvider().getType();
 
 // NOTE: removed v4 exports (no v5 equivalent) — rewritten at call sites in M2.3/M2.4:
 //   sendTransactions / sendBatchTransactions / signTransactions (→ getAccountProvider + TransactionManager)
