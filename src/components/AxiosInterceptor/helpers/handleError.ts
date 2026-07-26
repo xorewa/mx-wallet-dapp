@@ -1,5 +1,4 @@
-import { faWarning } from '@fortawesome/free-solid-svg-icons';
-import { addNewCustomToast } from 'lib';
+import { addCustomToast } from 'lib';
 import {
   CUSTOM_TOAST_DEFAULT_DURATION,
   IS_DEVELOPMENT,
@@ -27,16 +26,13 @@ const createNotification = () => {
 
   const newToast: CustomToastType = {
     toastId: 'axiosError' + Date.now(),
-    type: 'custom',
     message: 'Your funds are safe.',
     duration: CUSTOM_TOAST_DEFAULT_DURATION,
     title: 'Failed to display some information.',
-    status: 'Please try again later.',
-    icon: faWarning,
-    iconClassName: 'bg-warning'
+    subtitle: 'Please try again later.'
   };
 
-  addNewCustomToast(newToast);
+  addCustomToast(newToast);
 
   setTimeout(() => {
     isToastVisible = false;

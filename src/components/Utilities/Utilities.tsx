@@ -1,10 +1,4 @@
 import { useSelector } from 'react-redux';
-import {
-  TransactionsToastList,
-  NotificationModal,
-  AxiosInterceptorContext
-} from 'components';
-import { CUSTOM_TOAST_DEFAULT_DURATION } from 'localConstants';
 import { hookSelector } from 'redux/selectors';
 import {
   PostMessageListener,
@@ -13,6 +7,13 @@ import {
   RedirectWebviewLogin
 } from './components';
 
+/**
+ * App-wide utility overlays. The v4 `TransactionsToastList` / `NotificationModal` /
+ * `AxiosInterceptorContext.Listener` were removed — sdk-dapp v5 initializes the
+ * ToastManager / NotificationsFeedManager / axios interceptors in `initApp`
+ * (index.tsx), so no React mounts are needed for them here. Only the wallet's own
+ * sign/send modal + webview/hook listeners remain.
+ */
 export const Utilities = () => {
   const { type: hook } = useSelector(hookSelector);
 
@@ -20,15 +21,8 @@ export const Utilities = () => {
 
   return (
     <>
-      <TransactionsToastList
-        successfulToastLifetime={CUSTOM_TOAST_DEFAULT_DURATION}
-        customToastClassName='transaction-toast'
-        transactionToastClassName='transaction-toast'
-      />
-      <NotificationModal />
       <SignTransactionsModals />
       <PostMessageListener />
-      <AxiosInterceptorContext.Listener />
       <RedirectWebviewLogin />
     </>
   );
