@@ -13,7 +13,6 @@ export {
   MvxTrim as Trim,
   MvxExplorerLink as ExplorerLink,
   MvxTransactionsTable as TransactionsTable,
-  MvxAddressTable as AddressTable,
   MvxPreloader as Loader,
   MvxDataWithExplorerLink as DataWithExplorerLink
 } from '@multiversx/sdk-dapp-ui/react';
