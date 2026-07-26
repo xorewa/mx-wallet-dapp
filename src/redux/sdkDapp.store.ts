@@ -1,14 +1,14 @@
-export { store as sdkDappStore } from '@multiversx/sdk-dapp/reduxStore/store';
-export { useSelector as useSdkDappSelector } from '@multiversx/sdk-dapp/reduxStore/DappProviderContext';
-export { useDispatch as useDappDispatch } from '@multiversx/sdk-dapp/reduxStore/DappProviderContext';
-export { setLedgerLogin } from '@multiversx/sdk-dapp/reduxStore/slices/loginInfoSlice';
-export { loginAction } from '@multiversx/sdk-dapp/reduxStore/commonActions';
-export { setWalletConnectLogin } from '@multiversx/sdk-dapp/reduxStore/slices/loginInfoSlice';
-export { logoutAction as sdkDappLogoutAction } from '@multiversx/sdk-dapp/reduxStore/commonActions';
-export { explorerAddressSelector } from '@multiversx/sdk-dapp/reduxStore/selectors/networkConfigSelectors';
+// v5 sdk-dapp store surface (zustand, not v4 redux). Minimal — only what the wallet uses.
+// v4 `reduxStore/*` (slices/selectors/DappProviderContext) no longer exists.
+import { getStore } from '@multiversx/sdk-dapp/out/store/store';
+
+export { getStore };
+export { useSelector as useSdkDappSelector } from '@multiversx/sdk-dapp/out/react/store/useSelector';
 export {
-  setAccount as sdkDappSetAccount,
-  setAddress as sdkDappSetAddress
-} from '@multiversx/sdk-dapp/reduxStore/slices/accountInfoSlice';
-export { initializeNetworkConfig } from '@multiversx/sdk-dapp/reduxStore/slices';
-export { apiAddressSelector } from '@multiversx/sdk-dapp/reduxStore/selectors/networkConfigSelectors';
+  explorerAddressSelector,
+  apiAddressSelector
+} from '@multiversx/sdk-dapp/out/store/selectors/networkSelectors';
+export { accountSelector } from '@multiversx/sdk-dapp/out/store/selectors/accountSelectors';
+
+// v5 store exposes `.getState()` on the store api; v4 call sites used `sdkDappStore.getState()`.
+export const sdkDappStore = { getState: () => getStore().getState() };

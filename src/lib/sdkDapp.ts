@@ -1,89 +1,87 @@
-import { nativeAuth } from '@multiversx/sdk-dapp/services/nativeAuth/nativeAuth';
-import { replyToDapp as originalReplyToDapp } from '@multiversx/sdk-js-web-wallet-io/out/replyToDapp/replyToDapp';
-import { ExtendedReplyWithPostMessageType, ReplyWithRedirectType } from 'types';
+// v5 sdk-dapp runtime surface (NewArc fork), re-pointed from removed v4 paths per the
+// official sdk-dapp@5 migration guide. v5 is an architectural change, not a path rename:
+//  - sending/signing: `getAccountProvider().signTransactions/signMessage` + `TransactionManager.send/track`
+//  - React state:    `out/react/*` hooks
+//  - non-React state: `out/methods/*` getters
+//  - v4 login buttons / signing hooks / `newTransaction` are REMOVED (rewritten at call sites in M2.3/M2.4)
 
-export { getEgldLabel } from '@multiversx/sdk-dapp/utils/network/getEgldLabel';
-export { getTransactions } from '@multiversx/sdk-dapp/apiCalls/transactions/getTransactions';
-export { sendTransactions } from '@multiversx/sdk-dapp/services/transactions/sendTransactions';
-export { sendBatchTransactions as sendBatchTransactionsSdkDapp } from '@multiversx/sdk-dapp/services/transactions/sendBatchTransactions';
-export { refreshAccount } from '@multiversx/sdk-dapp/utils/account/refreshAccount';
-export { logout } from '@multiversx/sdk-dapp/utils/logout';
-export { signTransactions } from '@multiversx/sdk-dapp/services/transactions/signTransactions';
-export { trimUsernameDomain } from '@multiversx/sdk-dapp/hooks/account/helpers';
-export { getAccount } from '@multiversx/sdk-dapp/utils/account/getAccount';
-export { getAddress } from '@multiversx/sdk-dapp/utils/account/getAddress';
-export { newTransaction } from '@multiversx/sdk-dapp/models';
-export { useLoginService } from '@multiversx/sdk-dapp/hooks/login/useLoginService';
-export { decodeNativeAuthToken } from '@multiversx/sdk-dapp/services/nativeAuth/helpers/decodeNativeAuthToken';
-export { getIsNativeAuthSingingForbidden } from '@multiversx/sdk-dapp/services/nativeAuth/helpers/getIsNativeAuthSingingForbidden';
-export { decodeLoginToken } from '@multiversx/sdk-dapp/services/nativeAuth/helpers/decodeLoginToken';
-export { getWebviewToken } from '@multiversx/sdk-dapp/utils/account/getWebviewToken';
-export { getAccountProviderType } from '@multiversx/sdk-dapp/utils/account/getAccountProviderType';
+// --- nativeAuth ---
+import { nativeAuth } from '@multiversx/sdk-dapp/out/services/nativeAuth/nativeAuth';
+
+export { nativeAuth };
+export { decodeNativeAuthToken } from '@multiversx/sdk-dapp/out/services/nativeAuth/helpers/decodeNativeAuthToken';
+export { decodeLoginToken } from '@multiversx/sdk-dapp/out/services/nativeAuth/helpers/decodeLoginToken';
 
 const { getToken } = nativeAuth();
 export { getToken };
-export { loginWithExternalProvider } from '@multiversx/sdk-dapp/utils/account/loginWithExternalProvider';
-export { addressIsValid } from '@multiversx/sdk-dapp/utils/account/addressIsValid';
-export { getInterpretedTransaction } from '@multiversx/sdk-dapp/utils/transactions/getInterpretedTransaction';
-export { formatAmount } from '@multiversx/sdk-dapp/utils/operations/formatAmount';
-export { parseAmount } from '@multiversx/sdk-dapp/utils/operations/parseAmount';
-export { getIsProviderEqualTo } from '@multiversx/sdk-dapp/utils/account/getIsProviderEqualTo';
-export { removeTransactionsToSign } from '@multiversx/sdk-dapp/services/transactions/clearTransactions';
-export { extractSessionId } from '@multiversx/sdk-dapp/hooks/transactions/helpers/extractSessionId';
-export { checkIsValidSender } from '@multiversx/sdk-dapp/hooks/transactions/helpers/checkIsValidSender';
-export { useAddressScreens } from '@multiversx/sdk-dapp/hooks/login/useAddressScreens';
-export { useBatchTransactionsTracker } from '@multiversx/sdk-dapp/hooks/transactions/batch/tracker/useBatchTransactionsTracker';
-export { useCheckBatch } from '@multiversx/sdk-dapp/hooks/transactions/batch/tracker/useCheckBatch';
-export { useGetAccount } from '@multiversx/sdk-dapp/hooks/account/useGetAccount';
-export { useGetAccountInfo } from '@multiversx/sdk-dapp/hooks/account/useGetAccountInfo';
-export { useGetAccountProvider } from '@multiversx/sdk-dapp/hooks/account/useGetAccountProvider';
-export { useGetActiveTransactionsStatus } from '@multiversx/sdk-dapp/hooks/transactions/useGetActiveTransactionsStatus';
-export { useGetIsLoggedIn } from '@multiversx/sdk-dapp/hooks/account/useGetIsLoggedIn';
-export { useGetIsWalletConnectV2Initialized } from '@multiversx/sdk-dapp/hooks/account/useGetIsWalletConnectV2Initialized';
-export { useGetLastPendingTransactionHash } from '@multiversx/sdk-dapp/hooks/transactions/useGetLastPendingTransactionHash';
-export { useGetLastSignedMessageSession } from '@multiversx/sdk-dapp/hooks/signMessage/useGetLastSignedMessageSession';
-export { useGetSignMessageSession } from '@multiversx/sdk-dapp/hooks/signMessage/useGetSignMessageSession';
-export { useGetLoginInfo } from '@multiversx/sdk-dapp/hooks/account/useGetLoginInfo';
-export { useGetNetworkConfig } from '@multiversx/sdk-dapp/hooks/useGetNetworkConfig';
-export { useGetPendingTransactions } from '@multiversx/sdk-dapp/hooks/transactions/useGetPendingTransactions';
-export { useGetSignMessageInfoStatus } from '@multiversx/sdk-dapp/hooks/signMessage/useGetSignedMessageStatus';
-export { useGetSignTransactionsError } from '@multiversx/sdk-dapp/hooks/transactions/useGetSignTransactionsError';
-export { useGetSignedTransactions } from '@multiversx/sdk-dapp/hooks/transactions/useGetSignedTransactions';
-export { useSendBatchTransactions } from '@multiversx/sdk-dapp/hooks/transactions/batch/useSendBatchTransactions';
-export { useSignMessage } from '@multiversx/sdk-dapp/hooks/signMessage/useSignMessage';
-export { useSignTransactions } from '@multiversx/sdk-dapp/hooks/transactions/useSignTransactions';
-export { useSignTransactionsCommonData } from '@multiversx/sdk-dapp/hooks/transactions/useSignTransactionsCommonData';
-export { useSignTransactionsWithDevice } from '@multiversx/sdk-dapp/hooks/transactions/useSignTransactionsWithDevice';
-export { useSignTransactionsWithLedger } from '@multiversx/sdk-dapp/hooks/transactions/useSignTransactionsWithLedger';
-export { useTrackTransactionStatus } from '@multiversx/sdk-dapp/hooks/transactions/useTrackTransactionStatus';
-export { verifyMessage } from '@multiversx/sdk-dapp/hooks/signMessage/verifyMessage';
-export { useTransactionsTracker } from '@multiversx/sdk-dapp/hooks/transactions/useTransactionsTracker';
-export { useGetAccountFromApi } from '@multiversx/sdk-dapp/apiCalls/accounts/useGetAccountFromApi';
-export {
-  deleteTransactionToast,
-  removeAllSignedTransactions,
-  removeAllTransactionsToSign
-} from '@multiversx/sdk-dapp/services/transactions/clearTransactions';
-export {
-  setTransactionsDisplayInfoState,
-  setTransactionsToSignedState
-} from '@multiversx/sdk-dapp/services/transactions/updateSignedTransactions';
-export { sendBatchTransactions } from '@multiversx/sdk-dapp/services/transactions/sendBatchTransactions';
-export { useAxiosInterceptorContext } from '@multiversx/sdk-dapp/wrappers/AxiosInterceptorContext';
-export { storage } from '@multiversx/sdk-dapp/utils/storage';
-export { addNewCustomToast } from '@multiversx/sdk-dapp/utils/toasts';
-export {
-  maxDecimals,
-  stringIsFloat,
-  stringIsInteger
-} from '@multiversx/sdk-dapp/utils/validation';
 
-export const replyToDapp: (
-  props: {
-    callbackUrl: string;
-    webwiewApp?: HTMLIFrameElement | null;
-    postMessageData?: ExtendedReplyWithPostMessageType;
-    transactionData?: ReplyWithRedirectType['transactionData'];
-  },
-  extensionReplyToDapp?: (props: ExtendedReplyWithPostMessageType) => void
-) => void = originalReplyToDapp as any; // use as any to allow extending input params
+// --- provider (sign / send) — v5 entry point ---
+export { getAccountProvider } from '@multiversx/sdk-dapp/out/providers/helpers/accountProvider';
+export { TransactionManager } from '@multiversx/sdk-dapp/out/managers/TransactionManager';
+export { ProviderFactory } from '@multiversx/sdk-dapp/out/providers/ProviderFactory';
+export { UnlockPanelManager } from '@multiversx/sdk-dapp/out/managers/UnlockPanelManager';
+export { signMessage } from '@multiversx/sdk-dapp/out/providers/strategies/helpers/signMessage/signMessage';
+export { verifyMessage } from '@multiversx/sdk-dapp/out/providers/DappProvider/helpers/signMessage/verifyMessage';
+
+// --- network / account (non-React methods) ---
+export { getEgldLabel } from '@multiversx/sdk-dapp/out/methods/network/getEgldLabel';
+export { getNetworkConfig } from '@multiversx/sdk-dapp/out/methods/network/getNetworkConfig';
+export { getAccount } from '@multiversx/sdk-dapp/out/methods/account/getAccount';
+export { getAccountInfo } from '@multiversx/sdk-dapp/out/methods/account/getAccountInfo';
+export { getAddress } from '@multiversx/sdk-dapp/out/methods/account/getAddress';
+export { getIsLoggedIn } from '@multiversx/sdk-dapp/out/methods/account/getIsLoggedIn';
+export { getLatestNonce } from '@multiversx/sdk-dapp/out/methods/account/getLatestNonce';
+export { getLoginInfo } from '@multiversx/sdk-dapp/out/methods/loginInfo/getLoginInfo';
+
+// --- React hooks ---
+export { useGetAccount } from '@multiversx/sdk-dapp/out/react/account/useGetAccount';
+export { useGetAccountInfo } from '@multiversx/sdk-dapp/out/react/account/useGetAccountInfo';
+export { useGetIsLoggedIn } from '@multiversx/sdk-dapp/out/react/account/useGetIsLoggedIn';
+export { useGetLatestNonce } from '@multiversx/sdk-dapp/out/react/account/useGetLatestNonce';
+export { useGetNetworkConfig } from '@multiversx/sdk-dapp/out/react/network/useGetNetworkConfig';
+export { useGetLoginInfo } from '@multiversx/sdk-dapp/out/react/loginInfo/useGetLoginInfo';
+export { useGetPendingTransactions } from '@multiversx/sdk-dapp/out/react/transactions/useGetPendingTransactions';
+export { useGetTransactionSessions } from '@multiversx/sdk-dapp/out/react/transactions/useGetTransactionSessions';
+export { useSelector } from '@multiversx/sdk-dapp/out/react/store/useSelector';
+
+// --- account / transaction utils ---
+export { refreshAccount } from '@multiversx/sdk-dapp/out/utils/account/refreshAccount';
+export { trimUsernameDomain } from '@multiversx/sdk-dapp/out/utils/account/trimUsernameDomain';
+export { addressIsValid } from '@multiversx/sdk-dapp/out/utils/validation/addressIsValid';
+export { getInterpretedTransaction } from '@multiversx/sdk-dapp/out/utils/transactions/getInterpretedTransaction';
+export { getTransactions } from '@multiversx/sdk-dapp/out/apiCalls/transactions/getTransactions';
+export { trackTransactions } from '@multiversx/sdk-dapp/out/methods/trackTransactions/trackTransactions';
+export { setAxiosInterceptors } from '@multiversx/sdk-dapp/out/utils/network/setAxiosInterceptors';
+
+// --- store actions (toasts) ---
+export {
+  addCustomToast,
+  removeCustomToast,
+  removeTransactionToast
+} from '@multiversx/sdk-dapp/out/store/actions/toasts/toastsActions';
+
+// --- amounts / validation (sdk-dapp-utils v3) ---
+export { formatAmount } from '@multiversx/sdk-dapp-utils/out/helpers/formatAmount';
+export { parseAmount } from '@multiversx/sdk-dapp-utils/out/helpers/parseAmount';
+export { stringIsFloat } from '@multiversx/sdk-dapp-utils/out/helpers/stringIsFloat';
+export { stringIsInteger } from '@multiversx/sdk-dapp-utils/out/helpers/stringIsInteger';
+
+export { maxDecimals } from '@multiversx/sdk-dapp/out/utils/validation/maxDecimals';
+
+// --- logout: v5 via the active provider ---
+export const logout = async () => {
+  const { getAccountProvider } = await import(
+    '@multiversx/sdk-dapp/out/providers/helpers/accountProvider'
+  );
+  return getAccountProvider().logout();
+};
+
+// NOTE: removed v4 exports (no v5 equivalent) — rewritten at call sites in M2.3/M2.4:
+//   sendTransactions / sendBatchTransactions / signTransactions (→ getAccountProvider + TransactionManager)
+//   newTransaction (→ `new Transaction` from sdk-core)
+//   useSignTransactions* / useSendBatchTransactions / useTrackTransactionStatus / useBatchTransactionsTracker
+//   useSignMessage / useGetSignMessageSession / useGetSignMessageInfoStatus / useGetLastSignedMessageSession
+//   getWebviewToken / getAccountProviderType / getIsProviderEqualTo / loginWithExternalProvider
+//   useAddressScreens / useGetIsWalletConnectV2Initialized / extractSessionId / checkIsValidSender
+//   removeAllSignedTransactions / removeAllTransactionsToSign / deleteTransactionToast
+//   setTransactionsToSignedState / setTransactionsDisplayInfoState / getIsNativeAuthSingingForbidden

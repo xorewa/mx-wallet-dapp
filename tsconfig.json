@@ -19,7 +19,7 @@
     "skipLibCheck": true,
 
     /* Bundler mode */
-    "moduleResolution": "Node",
+    "moduleResolution": "Bundler",
     // "allowImportingTsExtensions": true,
     "resolveJsonModule": true,
     "isolatedModules": true,
@@ -28,6 +28,11 @@
 
     "allowJs": true,
     "esModuleInterop": true,
+    "paths": {
+      "@multiversx/sdk-dapp-ui/react": [
+        "./node_modules/@multiversx/sdk-dapp-ui/dist/react/components.ts"
+      ]
+    },
 
     /* Linting */
     "strict": true,

@@ -1,35 +1,44 @@
+// v5 sdk-dapp type surface (NewArc fork). Re-pointed from removed v4 paths per the
+// official sdk-dapp@5 migration guide. v4 types with no v5 equivalent are either
+// re-mapped below or defined locally and marked TODO(M2.3/M2.4) for the page rewrite.
 export {
-  SignedMessageStatusesEnum,
-  LoginMethodsEnum,
   EnvironmentsEnum,
   TransactionTypesEnum
-} from '@multiversx/sdk-dapp/types/enums.types';
-export type { AccountType } from '@multiversx/sdk-dapp/types';
-export type { RouteType } from '@multiversx/sdk-dapp/types/index';
-export { matchPath } from '@multiversx/sdk-dapp/wrappers/AuthenticatedRoutesWrapper/helpers/matchPath';
-export type { ServerTransactionType } from '@multiversx/sdk-dapp/types/serverTransactions.types';
-export type { WithClassnameType } from '@multiversx/sdk-dapp/UI/types';
+} from '@multiversx/sdk-dapp/out/types/enums.types';
+export { ProviderTypeEnum } from '@multiversx/sdk-dapp/out/providers/types/providerFactory.types';
+export type { IProvider } from '@multiversx/sdk-dapp/out/providers/types/providerFactory.types';
+export type { AccountType } from '@multiversx/sdk-dapp/out/types/account.types';
+export { matchPath } from '@multiversx/sdk-dapp/out/utils/window/matchPath';
+export type { ServerTransactionType } from '@multiversx/sdk-dapp/out/types/serverTransactions.types';
 export type {
   SignedTransactionType,
   TransactionsDisplayInfoType,
-  SendTransactionsPropsType,
-  RawTransactionType
-} from '@multiversx/sdk-dapp/types/transactions.types';
-export type { IDappProvider } from '@multiversx/sdk-dapp/types/dappProvider.types';
-export type { TokenLoginType } from '@multiversx/sdk-dapp/types';
-export type { OnProviderLoginType } from '@multiversx/sdk-dapp/types';
-export type { SignModalPropsType } from '@multiversx/sdk-dapp/types/transactions.types';
-export type { TokenType } from '@multiversx/sdk-dapp/types/tokens.types';
-export type { MultiSignTransactionType } from '@multiversx/sdk-dapp/types/transactions.types';
-export type { CollectionType } from '@multiversx/sdk-dapp/types/tokens.types';
-export { NftEnumType } from '@multiversx/sdk-dapp/types/tokens.types';
-export { EsdtEnumType } from '@multiversx/sdk-dapp/types/tokens.types';
+  MultiSignTransactionType,
+  TransactionsDataTokensType
+} from '@multiversx/sdk-dapp/out/types/transactions.types';
 export type {
-  OperaWalletLoginButtonPropsType,
-  LedgerLoginButtonPropsType,
-  WalletConnectLoginButtonPropsType
-} from '@multiversx/sdk-dapp/UI';
-export type { TransactionsDataTokensType } from '@multiversx/sdk-dapp/types/transactions.types';
-export type { SignedTransactionsType } from '@multiversx/sdk-dapp/types/transactions.types';
-export type { SendBatchTransactionsPropsType } from '@multiversx/sdk-dapp/types/transactions.types';
-export type { CustomToastType } from '@multiversx/sdk-dapp/types/toasts.types';
+  TokenLoginType,
+  OnProviderLoginType
+} from '@multiversx/sdk-dapp/out/types/login.types';
+export type {
+  TokenType,
+  CollectionType
+} from '@multiversx/sdk-dapp/out/types/tokens.types';
+export {
+  NftEnumType,
+  EsdtEnumType
+} from '@multiversx/sdk-dapp/out/types/tokens.types';
+export type { CustomToastType } from '@multiversx/sdk-dapp/out/store/slices/toast/toastSlice.types';
+
+// --- v4 types removed in v5, still referenced by page call sites (rewritten in M2.3/M2.4) ---
+// RouteType: v4 AuthenticatedRoutesWrapper route shape; the wallet's own routes.tsx uses it.
+// TODO(M2.4): replace with the wallet's local RouteWithTitleType once pages are v5-native.
+export interface RouteType {
+  path: string;
+  component: any;
+  authenticatedRoute?: boolean;
+}
+// WithClassnameType: v4 UI helper. TODO(M2.6): inline `{ className?: string }` at call sites.
+export interface WithClassnameType {
+  className?: string;
+}
