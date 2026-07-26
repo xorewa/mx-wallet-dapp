@@ -63,6 +63,34 @@
   @apply bg-blue-600 !important;
 }
 
+/* v5 removed the sdk-dapp stylesheet that defined these v4 base/utility classes
+   (used by the Keystore/Pem login buttons, which are byte-identical to upstream).
+   Without them the buttons collapse to an unstyled sliver. Define the minimal base
+   button + spacing here so the file-login buttons render. */
+.dapp-core-component__main__btn {
+  @apply inline-block rounded-lg px-4 py-2 text-sm text-white cursor-pointer transition-colors duration-200;
+}
+
+.dapp-core-component__main__btn-primary.dapp-core-component__main__btn:hover {
+  @apply bg-blue-700;
+}
+
+.dapp-core-component__main__px-4 {
+  @apply px-4;
+}
+
+.dapp-core-component__main__m-1 {
+  @apply m-1;
+}
+
+.dapp-core-component__main__mx-3 {
+  @apply mx-3;
+}
+
+.dapp-core-component__loginButtonStyles__login-text {
+  @apply text-white;
+}
+
 .dapp-core-component__signWithDeviceModalStyles__sign-buttons {
   margin: 0 !important;
   padding: 0 !important;

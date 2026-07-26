@@ -23,7 +23,12 @@ export default defineConfig({
     },
     watch: {
       usePolling: false,
-      useFsEvents: false
+      useFsEvents: false,
+      // Inotify watch limit (fs.inotify.max_user_watches) is exhausted on this box,
+      // which crashes the dev server with ENOSPC. Disable file-watching so the
+      // server runs for manual testing (no hot-reload-on-save; restart to pick up
+      // changes). Re-enable after raising the inotify limit via sudo.
+      ignored: ['**/*']
     }
   },
   plugins: [
