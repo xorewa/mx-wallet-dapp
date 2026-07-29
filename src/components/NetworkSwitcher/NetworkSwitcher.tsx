@@ -1,13 +1,16 @@
 import { useSelector } from 'react-redux';
 import { networks } from 'config';
+import { refreshAccount } from 'lib/sdkDapp';
 import { networkSelector } from 'redux/selectors';
 import { useRefreshNativeAuthTokenForNetwork } from './hooks';
+import { useSignMessage } from './hooks/useSignMessage';
 import { Dropdown, DropdownOption } from '../Dropdown';
 
 export const NetworkSwitcher = () => {
   const { activeNetwork } = useSelector(networkSelector);
   const refreshNativeAuthTokenForNetwork =
     useRefreshNativeAuthTokenForNetwork();
+  const signMessage = useSignMessage();
 
   const networkOptions = networks.map((network) => ({
     label: network.name,
@@ -28,11 +31,16 @@ export const NetworkSwitcher = () => {
       return;
     }
 
+    // The hook performs the single sdk-dapp initializeNetwork + redux changeNetwork
+    // + native-auth refresh in the correct order. No initializeNetwork here — that
+    // was the duplicate that caused a double network-config fetch per switch.
     await refreshNativeAuthTokenForNetwork({
       networkId: selectedNetwork.id,
-      origin: window.location.origin,
-      signMessageCallback: (messageToSign) => Promise.resolve(messageToSign)
+      signMessageCallback: signMessage,
+      apiAddress: selectedNetwork.apiAddress
     });
+
+    await refreshAccount();
   };
 
   return (

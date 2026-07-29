@@ -1,14 +1,12 @@
 import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
-import { logout } from 'lib';
-import { HooksEnum } from 'localConstants';
+import { getAccountProvider } from 'lib/sdkDapp';
+import { WindowProviderResponseEnums } from 'lib/sdkDappWebWalletCrossWindowProvider';
+import { HooksEnum, RouteNamesEnum } from 'localConstants';
 import { logoutAction } from 'redux/commonActions';
 import { hookSelector } from 'redux/selectors';
-import { routeNames } from 'routes';
-import { WindowProviderResponseEnums } from 'types';
 import { useReplyToDapp } from '../useReplyToDapp';
 
-const shouldAttemptReLogin = false; // use for special cases where you want to re-login after logout
 const options = {
   /*
    * @param {boolean} [shouldBroadcastLogoutAcrossTabs=true]
@@ -29,6 +27,7 @@ export const useLogout = () => {
   const navigate = useNavigate();
   const { type: hook } = useSelector(hookSelector);
   const replyToDapp = useReplyToDapp();
+  const provider = getAccountProvider();
 
   const onRedirect = () => {
     dispatch(logoutAction());
@@ -38,7 +37,7 @@ export const useLogout = () => {
     const shouldReplyToDapp = window.opener;
 
     if (!shouldReplyToDapp) {
-      return navigate(routeNames.unlock);
+      return navigate(RouteNamesEnum.unlock);
     }
 
     replyToDapp({
@@ -54,11 +53,7 @@ export const useLogout = () => {
   options.shouldBroadcastLogoutAcrossTabs = hook !== HooksEnum.logout;
 
   return async () => {
-    await logout({
-      shouldAttemptReLogin,
-      shouldBroadcastLogoutAcrossTabs: options.shouldBroadcastLogoutAcrossTabs,
-      hasConsentPopup: options.hasConsentPopup
-    });
+    await provider.logout(options);
     onRedirect();
   };
 };

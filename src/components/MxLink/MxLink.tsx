@@ -4,7 +4,6 @@ import { WithClassnameType } from 'types';
 
 interface MxLinkPropsType extends PropsWithChildren, WithClassnameType {
   to: string;
-  'data-testid'?: string;
 }
 
 export const MxLink = ({

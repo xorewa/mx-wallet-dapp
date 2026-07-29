@@ -1,9 +1,9 @@
 import axios from 'axios';
 import { useSelector } from 'react-redux';
-import { retry } from 'helpers';
-import { useGetLoginInfo } from 'lib';
+import { useGetLoginInfo } from 'lib/sdkDapp';
 import { IS_TEST } from 'localConstants';
 import { accountSelector } from 'redux/selectors';
+import { getExtrasApi, retry } from 'utils';
 
 let nativeAuthToken: string | undefined;
 let requestInterceptorId = -1;
@@ -37,7 +37,7 @@ export const useSetNativeAuthInterceptors = () => {
   };
 
   const setNativeAuthTokenInterceptors = (
-    newToken?: string,
+    newToken: string | null,
     onRequest?: () => void
   ) => {
     axios.interceptors.request.eject(requestInterceptorId);
@@ -45,13 +45,24 @@ export const useSetNativeAuthInterceptors = () => {
       async (config) => {
         onRequest?.();
 
+        // Prefer a freshly-provided token (e.g. re-minted right before the call
+        // after a network switch). Only fall back to the render-time module
+        // token via getToken() when no fresh token was supplied. Previously the
+        // allowed-URL branch always overwrote bearerToken with the stale module
+        // token, discarding a fresh one and causing faucet 403s.
         let bearerToken = newToken;
+        // Attach nativeAuth to the configured extras-api (whatever its host — including a
+        // local mx-lite-extras-service) plus the known MultiversX hosts. The hardcoded host
+        // list never matched a localhost extrasApi, so the faucet call went unauthenticated
+        // and the service's JwtOrNativeAuthGuard returned 403.
+        const extrasApi = getExtrasApi();
         const hasAllowedURLs =
+          (extrasApi !== '' && config.baseURL?.includes(extrasApi)) ||
           config.baseURL?.includes('extras-api.multiversx.com') ||
           config.baseURL?.includes('api.xportal.com') ||
           config.baseURL?.includes('tools.multiversx.com');
 
-        if (hasAllowedURLs) {
+        if (hasAllowedURLs && !bearerToken) {
           try {
             bearerToken = await getToken();
           } catch (error) {

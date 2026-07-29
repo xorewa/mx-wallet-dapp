@@ -1,10 +1,11 @@
 import classNames from 'classnames';
 import Select from 'react-select';
-import { Button, MxLink } from 'components';
-import { getFormHasError } from 'helpers';
+import { Button } from 'components/Button';
+import { MxLink } from 'components/MxLink';
 import { DataTestIdsEnum } from 'localConstants';
-import { routeNames } from 'routes';
+import { RouteNamesEnum } from 'localConstants/routes';
 import { SendTypeEnum } from 'types';
+import { getFormHasError } from 'utils';
 import { useSendForm } from '../hooks';
 import { FormFieldsEnum } from '../types';
 
@@ -12,9 +13,11 @@ export const SendForm = () => {
   const {
     availableAmount,
     canEditNftAmount,
+    drwaSendNotice,
     formik,
     handleOnDataChange,
     handleOnSendTypeChange,
+    isDrwaSendBlocked,
     isEgldToken,
     isLoading,
     isNFT,
@@ -223,11 +226,24 @@ export const SendForm = () => {
             value={formik.values[FormFieldsEnum.data]}
           />
         </div>
+        {drwaSendNotice && (
+          <div
+            className={classNames('rounded border p-3 text-sm', {
+              'border-red-600 bg-red-50 text-red-700': isDrwaSendBlocked,
+              'border-purple-300 bg-purple-50 text-purple-700':
+                !isDrwaSendBlocked
+            })}
+            data-testid={DataTestIdsEnum.drwaSendNotice}
+          >
+            {drwaSendNotice}
+          </div>
+        )}
       </div>
       <div className='mt-4 flex flex-col align-middle'>
         <Button
           className='mt-4 mx-auto rounded-lg bg-blue-600 px-4 py-2 text-white'
           data-testid={DataTestIdsEnum.sendBtn}
+          disabled={isDrwaSendBlocked}
           type='submit'
         >
           Send
@@ -235,7 +251,7 @@ export const SendForm = () => {
         <MxLink
           className='block w-full mt-2 px-4 py-2 text-sm text-center text-blue-600'
           data-testid={DataTestIdsEnum.cancelBtn}
-          to={routeNames.dashboard}
+          to={RouteNamesEnum.dashboard}
         >
           Cancel
         </MxLink>

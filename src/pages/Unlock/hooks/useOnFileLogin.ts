@@ -1,13 +1,18 @@
-import { ProviderFactory } from '@multiversx/sdk-dapp/out/providers/ProviderFactory';
-import { useSelector } from 'react-redux';
+import { useDispatch, useSelector } from 'react-redux';
+
 import { useNavigate } from 'react-router-dom';
-import {
-  FILE_LOGIN_PROVIDER_TYPE,
-  stageFileLoginPrivateKey
-} from 'helpers/app/fileLoginProvider';
 import { useRedirectPathname } from 'hooks';
-import { useGetAccountInfo } from 'lib';
+import { Message, Address } from 'lib/sdkCore';
+import { useGetAccount, nativeAuth } from 'lib/sdkDapp';
 import { hookSelector } from 'redux/selectors';
+
+import {
+  setAccountAddress,
+  setExternalNativeAuthToken,
+  setTokenLogin
+} from 'redux/slices';
+
+import { signMessage } from '../helpers';
 
 interface UseOnLoginType {
   address: string;
@@ -15,45 +20,80 @@ interface UseOnLoginType {
   privateKey: string;
 }
 
-/**
- * v5 file (keystore/PEM) login (M2.3). The v4 flow manually signed the loginToken and
- * set `setTokenLogin`/`loginWithExternalProvider`; in v5 the framework does all of that.
- * We stage the file's private key, create the custom `fileLogin` provider via
- * `ProviderFactory`, and call `provider.login()` — `DappProvider.login` →
- * `loginWithNativeToken` fetches the nativeAuth token, calls the provider's `login({token})`
- * (which signs `${address}${token}{}` with the private key), then persists the session.
- */
+export const generateTokenSignature = ({
+  address,
+  loginToken,
+  privateKey
+}: UseOnLoginType) => {
+  const message = new Message({
+    address: new Address(address),
+    data: new TextEncoder().encode(`${address}${loginToken}`)
+  });
+
+  return signMessage({ message, privateKey });
+};
+
 export const useOnFileLogin = () => {
-  const { loginToken } = useSelector(hookSelector);
-  const { address: loggedInAddress } = useGetAccountInfo();
+  const dispatch = useDispatch();
+  const { loginToken, hasNativeAuthToken } = useSelector(hookSelector);
+  const { address: loggedInAddress } = useGetAccount();
   const navigate = useNavigate();
   const { getRedirectPathname } = useRedirectPathname();
 
   return async ({
-    privateKey,
+    address,
     noRedirect,
+    privateKey,
     token
   }: UseOnLoginType & {
     noRedirect?: boolean;
     token?: string;
   }) => {
-    // Stage the private key for the custom provider's constructor, then create + login.
-    stageFileLoginPrivateKey(privateKey);
+    const usedToken = loginToken || token;
+    let signature = '';
 
-    const provider = await ProviderFactory.create({
-      type: FILE_LOGIN_PROVIDER_TYPE
-    });
+    if (usedToken) {
+      const msg = await generateTokenSignature({
+        address,
+        loginToken: usedToken,
+        privateKey
+      });
 
-    // A pre-fetched hook token (HooksEnum.login dapp-integration) is passed through;
-    // otherwise the framework initializes the nativeAuth token itself.
-    await provider.login({ token: loginToken || token });
+      if (!msg.signature) {
+        console.error('Token not signed');
+        return;
+      }
+
+      signature = Array.from(msg.signature)
+        .map((b) => b.toString(16).padStart(2, '0'))
+        .join('');
+    }
+
+    if (loginToken && hasNativeAuthToken) {
+      const nativeAuthService = nativeAuth();
+      const externalNativeAuthToken = nativeAuthService.getToken({
+        address,
+        token: loginToken,
+        signature
+      });
+
+      dispatch(setExternalNativeAuthToken(externalNativeAuthToken));
+    } else if (token) {
+      dispatch(setTokenLogin({ loginToken: token, signature }));
+    }
+
+    dispatch(setAccountAddress(address));
 
     if (noRedirect) {
       return;
     }
 
+    const redirectPathName = getRedirectPathname();
+
     if (!loggedInAddress) {
-      navigate(getRedirectPathname(), { replace: true });
+      navigate(redirectPathName, {
+        replace: true
+      });
     }
   };
 };

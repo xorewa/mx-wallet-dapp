@@ -2,18 +2,17 @@ import { useCallback } from 'react';
 import { useDispatch } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import { useReplyToDapp } from 'hooks';
-import { SignedSessionType } from 'lib';
-import { resetHook } from 'redux/slices';
-import { routeNames } from 'routes';
 import {
   WindowProviderResponseEnums,
   SignMessageStatusEnum,
-  ExtendedReplyWithPostMessageType
-} from 'types';
+  ReplyWithPostMessageType
+} from 'lib/sdkDappWebWalletCrossWindowProvider';
+import { RouteNamesEnum } from 'localConstants/routes';
+import { resetHook } from 'redux/slices';
 
 interface GetReplyDataPropsType {
   isSuccess: boolean;
-  signedMessageInfo: SignedSessionType;
+  signedMessageInfo: { signature?: string; status: string };
 }
 
 export const useSignMessageCompleted = () => {
@@ -24,17 +23,17 @@ export const useSignMessageCompleted = () => {
   const signMessageCompleted = useCallback(
     ({ isSuccess, signedMessageInfo }: GetReplyDataPropsType) => {
       try {
-        const status = (signedMessageInfo.status ??
-          SignMessageStatusEnum.pending) as SignMessageStatusEnum;
-
         const data = {
           ...(isSuccess
             ? { signature: signedMessageInfo.signature ?? '' }
             : {}),
-          status
+          status:
+            SignMessageStatusEnum[
+              signedMessageInfo.status as keyof typeof SignMessageStatusEnum
+            ]
         };
 
-        const replyData: ExtendedReplyWithPostMessageType = {
+        const replyData: ReplyWithPostMessageType = {
           type: WindowProviderResponseEnums.signMessageResponse,
           payload: {
             data
@@ -43,7 +42,7 @@ export const useSignMessageCompleted = () => {
 
         replyToDapp(replyData);
         dispatch(resetHook());
-        navigate(routeNames.dashboard);
+        navigate(RouteNamesEnum.dashboard);
       } catch (e) {
         console.error('Something went wrong: ', e);
       }

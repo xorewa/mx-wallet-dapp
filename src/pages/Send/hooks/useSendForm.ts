@@ -3,27 +3,39 @@ import BigNumber from 'bignumber.js';
 import { useFormik } from 'formik';
 import { useSearchParams } from 'react-router-dom';
 import { number, object, string } from 'yup';
-import { getSelectedTokenBalance } from 'helpers';
-import { useSendTransactions, useTokenOptions } from 'hooks';
+import { useDrwaTokenCheck, useSendTransactions, useTokenOptions } from 'hooks';
 import {
-  prepareTransaction,
   getEgldLabel,
   useGetAccountInfo,
   useGetNetworkConfig,
+  addressIsValid,
+  GAS_LIMIT,
+  GAS_PRICE
+} from 'lib/sdkDapp';
+import {
+  prepareTransaction,
   computeNftDataField,
   computeTokenDataField,
   calculateNftGasLimit,
-  addressIsValid,
-  calculateGasLimit
-} from 'lib';
-import {
-  DECIMALS,
-  GAS_LIMIT,
-  GAS_PRICE,
-  SearchParamsEnum
-} from 'localConstants';
-import { SendTypeEnum, TokenOptionType, PartialNftType } from 'types';
+  calculateGasLimit,
+  PartialNftType
+} from 'lib/sdkDappForm';
+import { DECIMALS } from 'lib/sdkDappUtils';
+import { SearchParamsEnum } from 'localConstants';
+import { DrwaTokenPolicyType, SendTypeEnum, TokenOptionType } from 'types';
+import { getSelectedTokenBalance } from 'utils';
+import { getDrwaSendState } from '../helpers/getDrwaSendState';
 import { FormFieldsEnum } from '../types';
+
+const getDrwaPolicyFromToken = (
+  token: unknown
+): DrwaTokenPolicyType | undefined => {
+  if (!token || typeof token !== 'object' || !('drwa' in token)) {
+    return undefined;
+  }
+
+  return (token as { drwa?: DrwaTokenPolicyType }).drwa;
+};
 
 export const useSendForm = () => {
   const { address, account } = useGetAccountInfo();
@@ -96,6 +108,19 @@ export const useSendForm = () => {
       [FormFieldsEnum.type]: string().required('Type is required')
     }),
     onSubmit: async (values) => {
+      const submittedToken = tokens?.find(
+        (token) => token.identifier === values[FormFieldsEnum.token]?.value
+      );
+      const submittedDrwaPolicy = getDrwaPolicyFromToken(submittedToken);
+      const { isBlocked } = getDrwaSendState({
+        isDrwaToken: Boolean(submittedDrwaPolicy?.regulated),
+        drwaPolicy: submittedDrwaPolicy
+      });
+
+      if (isBlocked) {
+        return;
+      }
+
       const isEgldSend = values[FormFieldsEnum.token]?.value === egldLabel;
 
       const transaction = prepareTransaction({
@@ -119,6 +144,13 @@ export const useSendForm = () => {
   const selectedToken = tokens?.find(
     (token) => token.identifier === formik.values[FormFieldsEnum.token]?.value
   );
+  const selectedDrwaToken = { drwa: getDrwaPolicyFromToken(selectedToken) };
+  const { isDrwaToken, drwaPolicy } = useDrwaTokenCheck(selectedDrwaToken);
+  const { notice: drwaSendNotice, isBlocked: isDrwaSendBlocked } =
+    getDrwaSendState({
+      isDrwaToken,
+      drwaPolicy
+    });
 
   const isEgldToken = selectedToken?.identifier === egldLabel;
   const availableAmount = getSelectedTokenBalance({
@@ -250,6 +282,8 @@ export const useSendForm = () => {
     formik,
     handleOnDataChange,
     handleOnSendTypeChange,
+    drwaSendNotice,
+    isDrwaSendBlocked,
     isEgldToken,
     isLoading,
     isNFT,

@@ -1,46 +1,59 @@
 import { ReactNode } from 'react';
-import { IconDefinition, SizeProp } from '@fortawesome/fontawesome-svg-core';
+import { IconProp, SizeProp } from '@fortawesome/fontawesome-svg-core';
+import { IconDefinition } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import classNames from 'classnames';
 import { WithClassnameType } from 'types';
 
-/**
- * Local `PageState` — v5-native replacement for the v4 `<PageState>` presentational
- * component (removed in sdk-dapp v5 along with all React UI). Renders an optional
- * FontAwesome icon, title and description, centred. Matches the props the wallet
- * call sites use (`icon`, `iconClass`, `iconSize`, `title`, `description`).
- */
-
-export interface PageStatePropsType extends WithClassnameType {
-  icon?: IconDefinition | null;
-  iconClass?: string;
-  iconSize?: SizeProp;
-  title?: ReactNode;
-  description?: ReactNode;
-}
-
 export const PageState = ({
   icon,
-  iconClass,
-  iconSize,
   title,
+  action,
+  iconClass,
+  'data-testid': dataTestId,
   description,
-  className
-}: PageStatePropsType) => (
-  <div
-    className={classNames(
-      'flex flex-col items-center justify-center text-center gap-3 w-full',
-      className
-    )}
-  >
-    {icon && (
-      <FontAwesomeIcon icon={icon} size={iconSize} className={iconClass} />
-    )}
-    {title && (
-      <div className='text-xl font-semibold text-gray-800'>{title}</div>
-    )}
-    {description && (
-      <div className='text-sm text-gray-500 w-full'>{description}</div>
-    )}
-  </div>
-);
+  iconBgClass,
+  iconSize = '5x',
+  className = 'mx-auto p-4 text-center'
+}: PageStatePropsType) => {
+  const classes = {
+    wrapper: classNames('mx-auto p-4 text-center', className),
+    iconContainer: classNames(
+      'flex items-center justify-center w-16 h-16 mx-auto mb-4 rounded-full',
+      iconBgClass || 'bg-gray-100'
+    ),
+    iconClass: classNames('text-gray-600', iconClass),
+    title: classNames('text-xl font-semibold my-4 text-gray-900'),
+    description: classNames('mb-3 text-gray-600')
+  };
+
+  return (
+    <div className={classes.wrapper} data-testid={dataTestId}>
+      {icon && (
+        <span className={classes.iconContainer}>
+          <FontAwesomeIcon
+            icon={icon}
+            className={classes.iconClass}
+            size={iconSize}
+          />
+        </span>
+      )}
+
+      {title && <p className={classes.title}>{title}</p>}
+
+      {description && <div className={classes.description}>{description}</div>}
+
+      {action}
+    </div>
+  );
+};
+
+export interface PageStatePropsType extends WithClassnameType {
+  title?: ReactNode;
+  icon?: IconProp | IconDefinition | null;
+  iconClass?: string;
+  iconSize?: SizeProp;
+  iconBgClass?: string;
+  action?: ReactNode;
+  description?: ReactNode;
+}

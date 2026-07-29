@@ -1,5 +1,5 @@
 import { useDispatch, useSelector } from 'react-redux';
-import { useGetLoginInfo, useGetNetworkConfig, nativeAuth } from 'lib';
+import { useGetLoginInfo, useGetNetworkConfig, nativeAuth } from 'lib/sdkDapp';
 import { HooksEnum } from 'localConstants';
 import { hookSelector } from 'redux/selectors';
 import { setToken } from 'redux/slices';
@@ -20,10 +20,15 @@ export const useInitToken = () => {
 
     if (!isLoggedIn) {
       try {
-        // v5: `nativeAuth(config).initialize()` fetches the latest block hash and
-        // returns the nativeAuth login token (replaces v4 useLoginService's
-        // `getNativeAuthLoginToken`).
-        const newToken = await nativeAuth({ apiAddress }).initialize();
+        const nativeAuthClient = nativeAuth({
+          apiAddress,
+          origin: window.location.origin
+        });
+
+        const newToken = await nativeAuthClient.initialize({
+          noCache: true
+        });
+
         dispatch(setToken(newToken));
         return newToken;
       } catch (err) {

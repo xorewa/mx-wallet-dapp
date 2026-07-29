@@ -1,12 +1,43 @@
 import './styles/globals.css';
-import { initApp } from '@multiversx/sdk-dapp/out/methods/initApp/initApp';
-import type { InitAppType } from '@multiversx/sdk-dapp/out/methods/initApp/initApp.types';
-import { EnvironmentsEnum } from '@multiversx/sdk-dapp/out/types/enums.types';
 import { createRoot } from 'react-dom/client';
-import { walletConnectV2ProjectId, apiTimeout } from 'config';
-import { fileLoginCustomProvider } from 'helpers/app/fileLoginProvider';
+import { initApp } from 'lib/sdkDapp';
+import { FileProviderEnum, IFileProvider, IFileProviderOptions } from 'types';
+import { getCurrentNetwork } from 'utils/api/getCurrentNetwork';
 import { App } from './App';
 import 'utils/adapter/gatewayAdapter';
+import { KeystoreProvider } from './providers/Keystore/KeystoreProvider';
+import { PemProvider } from './providers/Pem/PemProvider';
+
+const providers: IFileProvider[] = [
+  {
+    name: 'PEM File',
+    type: FileProviderEnum.PEM,
+    iconUrl: `${window.location.origin}/favicon-32x32.png`,
+    constructor: async (options?: IFileProviderOptions) =>
+      new PemProvider(options)
+  },
+  {
+    name: 'Keystore File',
+    type: FileProviderEnum.KEYSTORE,
+    iconUrl: `${window.location.origin}/favicon-32x32.png`,
+    constructor: async (options?: IFileProviderOptions) =>
+      new KeystoreProvider(options)
+  }
+];
+
+const activeNetwork = getCurrentNetwork();
+const config = {
+  storage: { getStorageCallback: () => sessionStorage },
+  dAppConfig: {
+    nativeAuth: true,
+    network: {
+      ...activeNetwork,
+      walletAddress: activeNetwork.walletAddress
+    },
+    successfulToastLifetime: 5000
+  },
+  customProviders: providers
+};
 
 async function start() {
   if (import.meta.env.VITE_APP_MSW === 'true') {
@@ -18,33 +49,11 @@ async function start() {
     });
   }
 
-  const config: InitAppType = {
-    storage: { getStorageCallback: () => window.localStorage },
-    dAppConfig: {
-      // Target MultiversX devnet (NewArc sdk v5/v15). Fork/Dharitri wiring is a later phase.
-      environment: EnvironmentsEnum.devnet,
-      nativeAuth: {
-        expirySeconds: 86400,
-        tokenExpirationToastWarningSeconds: 300
-      },
-      network: {
-        apiTimeout: String(apiTimeout)
-      },
-      providers: {
-        walletConnect: {
-          walletConnectV2ProjectId
-        }
-      }
-    },
-    // Keystore/PEM (file) login, wired as a v5 custom IProvider (M2.3).
-    customProviders: [fileLoginCustomProvider]
-  };
-
-  await initApp(config);
-
-  const container = document.getElementById('root');
-  const root = createRoot(container as HTMLElement);
-  root.render((<App />) as any);
+  initApp(config).then(() => {
+    const container = document.getElementById('root');
+    const root = createRoot(container as HTMLElement);
+    root.render(<App />);
+  });
 }
 
 start();

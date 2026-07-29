@@ -6,20 +6,17 @@ module.exports = {
   testEnvironment: 'jsdom',
   modulePaths: ['<rootDir>/src'],
   transform: {
-    '^.+\\.(ts|js|tsx|jsx|mjs|cjs)$': [
+    '^.+\\.(ts|js|tsx|jsx)$': [
       'jest-chain-transform',
       {
         transformers: ['@swc/jest']
       }
     ]
   },
-  transformIgnorePatterns: [],
+  transformIgnorePatterns: ['node_modules/(^.+\\\\.(ts|js)$)'],
   testMatch: ['**/src/**/?(*.)+(spec|test|bgTest).ts?(x)'],
   moduleNameMapper: {
-    '\\.(css|sass|scss)$': 'identity-obj-proxy',
-    // walletconnect pins an older nested @noble/hashes without newer subpaths;
-    // resolve all @noble/hashes/* subpaths to the hoisted top-level install (jest exports-map workaround).
-    '^@noble/hashes/(.*)$': '<rootDir>/node_modules/@noble/hashes/$1'
+    '\\.(css|sass|scss)$': 'identity-obj-proxy'
   },
   moduleFileExtensions: [
     // Place tsx and ts to beginning as suggestion from Jest team
@@ -27,9 +24,10 @@ module.exports = {
     'tsx',
     'ts',
     'web.js',
-    'mjs',
-    'cjs',
     'js',
+    'jsx',
+    'cjs',
+    'mjs',
     'web.ts',
     'web.tsx',
     'json',

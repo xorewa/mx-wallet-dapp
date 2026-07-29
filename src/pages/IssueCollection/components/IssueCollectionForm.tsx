@@ -1,19 +1,22 @@
 import classNames from 'classnames';
-import { Button, MxLink } from 'components';
-import { getFormHasError } from 'helpers';
+import { Button } from 'components/Button';
+import { MxLink } from 'components/MxLink';
+import { NftEnumType } from 'lib/sdkDapp';
 import { CollectionTypeByNftEnum, DataTestIdsEnum } from 'localConstants';
-import { routeNames } from 'routes';
-import { NftEnumType } from 'types';
+import { RouteNamesEnum } from 'localConstants/routes';
+import { getFormHasError } from 'utils';
+import { AssetClassificationEnum } from '../../IssueToken/types';
 import { useIssueCollectionForm } from '../hooks';
 import { IssueCollectionFieldsEnum } from '../types';
 
 export const IssueCollectionForm = () => {
-  const formik = useIssueCollectionForm();
+  const { assetClassificationState, formik } = useIssueCollectionForm();
   const nft =
     CollectionTypeByNftEnum[NftEnumType.NonFungibleESDT].toUpperCase();
 
   const sft =
     CollectionTypeByNftEnum[NftEnumType.SemiFungibleESDT].toUpperCase();
+  const meta = CollectionTypeByNftEnum[NftEnumType.MetaESDT].toUpperCase();
 
   const checkFormHasError = getFormHasError(formik);
   const tokenNameHasError = checkFormHasError(
@@ -23,6 +26,65 @@ export const IssueCollectionForm = () => {
   const tokenTickerHasError = checkFormHasError(
     IssueCollectionFieldsEnum.tokenTicker
   );
+  const numDecimalsHasError = checkFormHasError(
+    IssueCollectionFieldsEnum.numDecimals
+  );
+  const mrvEvidenceUriHasError = checkFormHasError(
+    IssueCollectionFieldsEnum.mrvEvidenceUri
+  );
+  const basketDescriptionHasError = checkFormHasError(
+    IssueCollectionFieldsEnum.basketDescription
+  );
+  const isMetaEsdt =
+    formik.values[IssueCollectionFieldsEnum.tokenType] === meta;
+  const regulatedAsset =
+    formik.values[IssueCollectionFieldsEnum.regulatedAsset];
+  const selectedAssetClassification =
+    formik.values[IssueCollectionFieldsEnum.assetClassification];
+  const showComplianceFields = regulatedAsset;
+  const showMrvFields =
+    regulatedAsset &&
+    selectedAssetClassification === AssetClassificationEnum.mrv;
+  const showBasketFields =
+    regulatedAsset &&
+    selectedAssetClassification === AssetClassificationEnum.basket;
+  const propertyFields = [
+    {
+      field: IssueCollectionFieldsEnum.canFreeze,
+      label: 'Freezable',
+      testId: DataTestIdsEnum.canFreezeInput
+    },
+    {
+      field: IssueCollectionFieldsEnum.canWipe,
+      label: 'Wipeable',
+      testId: DataTestIdsEnum.canWipeInput
+    },
+    {
+      field: IssueCollectionFieldsEnum.canPause,
+      label: 'Pausable',
+      testId: DataTestIdsEnum.canPauseInput
+    },
+    {
+      field: IssueCollectionFieldsEnum.canTransferNFTCreateRole,
+      label: 'Transferable Create Role',
+      testId: DataTestIdsEnum.canTransferNFTCreateRoleInput
+    },
+    {
+      field: IssueCollectionFieldsEnum.canChangeOwner,
+      label: 'Changeable Owner',
+      testId: DataTestIdsEnum.canChangeOwnerInput
+    },
+    {
+      field: IssueCollectionFieldsEnum.canUpgrade,
+      label: 'Upgradeable',
+      testId: DataTestIdsEnum.canUpgradeInput
+    },
+    {
+      field: IssueCollectionFieldsEnum.canAddSpecialRoles,
+      label: 'Can Add Special Roles',
+      testId: DataTestIdsEnum.canAddSpecialRolesInput
+    }
+  ];
 
   return (
     <form
@@ -46,7 +108,6 @@ export const IssueCollectionForm = () => {
                 }
                 className='mr-2'
                 data-testid={DataTestIdsEnum.nftTypeInput}
-                defaultChecked
                 id={nft}
                 name={IssueCollectionFieldsEnum.tokenType}
                 onChange={formik.handleChange}
@@ -74,8 +135,84 @@ export const IssueCollectionForm = () => {
                 {sft}
               </label>
             </div>
+            <div>
+              <input
+                checked={
+                  formik.values[IssueCollectionFieldsEnum.tokenType] === meta
+                }
+                className='mr-2'
+                data-testid={DataTestIdsEnum.metaEsdtTypeInput}
+                id={meta}
+                name={IssueCollectionFieldsEnum.tokenType}
+                onChange={formik.handleChange}
+                type='radio'
+                value={meta}
+              />
+              <label htmlFor={meta} className='text-sm'>
+                {meta}
+              </label>
+            </div>
           </div>
         </div>
+        <div className='flex flex-col'>
+          <label className='flex items-center gap-2 text-sm font-bold'>
+            <input
+              checked={regulatedAsset}
+              data-testid={DataTestIdsEnum.regulatedAssetInput}
+              id={IssueCollectionFieldsEnum.regulatedAsset}
+              name={IssueCollectionFieldsEnum.regulatedAsset}
+              onBlur={formik.handleBlur}
+              onChange={formik.handleChange}
+              type='checkbox'
+            />
+            Regulated Asset
+          </label>
+          <div className='mt-2 rounded border border-gray-300 bg-gray-50 p-3 text-sm text-gray-600'>
+            This screen issues a standard NFT, SFT, or MetaESDT collection. When
+            enabled, the regulated asset policy is registered as a Dharitri
+            binding on top of the issued collection.
+          </div>
+        </div>
+        {regulatedAsset && (
+          <div className='flex flex-col'>
+            <label
+              htmlFor={IssueCollectionFieldsEnum.assetClassification}
+              className='block text-sm font-bold mb-2'
+            >
+              Asset classification:
+            </label>
+            <select
+              className='block w-full p-2 text-sm text-gray-700 border border-gray-300 rounded'
+              data-testid={DataTestIdsEnum.assetClassificationInput}
+              id={IssueCollectionFieldsEnum.assetClassification}
+              name={IssueCollectionFieldsEnum.assetClassification}
+              onBlur={formik.handleBlur}
+              onChange={formik.handleChange}
+              value={selectedAssetClassification}
+            >
+              <option value={AssetClassificationEnum.rwa}>
+                RWA / DRWA-regulated asset
+              </option>
+              <option value={AssetClassificationEnum.mrv}>
+                MRV-backed asset
+              </option>
+              <option value={AssetClassificationEnum.basket}>
+                Basket-backed asset
+              </option>
+            </select>
+            <div
+              className={classNames('mt-2 rounded border p-3 text-sm', {
+                'border-gray-300 bg-gray-50 text-gray-600':
+                  assetClassificationState.isRegistrySupported,
+                'border-amber-300 bg-amber-50 text-amber-700':
+                  !assetClassificationState.isRegistrySupported
+              })}
+              data-testid={DataTestIdsEnum.drwaMrvCategoryNotice}
+            >
+              {assetClassificationState.notice}
+            </div>
+          </div>
+        )}
         <div className='flex flex-col'>
           <label
             htmlFor={IssueCollectionFieldsEnum.tokenName}
@@ -138,11 +275,153 @@ export const IssueCollectionForm = () => {
             </div>
           )}
         </div>
+        {isMetaEsdt && (
+          <div className='flex flex-col'>
+            <label
+              htmlFor={IssueCollectionFieldsEnum.numDecimals}
+              className='block text-sm font-bold mb-2'
+            >
+              Decimals:
+            </label>
+            <input
+              className={classNames(
+                'block w-full p-2 text-sm text-gray-700 placeholder-gray-400 border border-gray-300 rounded',
+                {
+                  'border-red-600': numDecimalsHasError
+                }
+              )}
+              data-testid={DataTestIdsEnum.numDecimalsInput}
+              id={IssueCollectionFieldsEnum.numDecimals}
+              name={IssueCollectionFieldsEnum.numDecimals}
+              onBlur={formik.handleBlur}
+              onChange={formik.handleChange}
+              placeholder='Enter token decimals'
+              type='number'
+              value={formik.values[IssueCollectionFieldsEnum.numDecimals]}
+            />
+            {numDecimalsHasError && (
+              <div
+                className='text-red-600 text-sm mt-1'
+                data-testid={DataTestIdsEnum.numDecimalsError}
+              >
+                {formik.errors[IssueCollectionFieldsEnum.numDecimals]}
+              </div>
+            )}
+          </div>
+        )}
+        <div className='flex flex-col'>
+          <div className='block text-sm font-bold mb-2'>
+            Collection properties:
+          </div>
+          <div className='grid grid-cols-1 gap-3 sm:grid-cols-2'>
+            {propertyFields.map(({ field, label, testId }) => (
+              <label
+                className='flex items-center gap-2 text-sm text-gray-700'
+                htmlFor={field}
+                key={field}
+              >
+                <input
+                  checked={Boolean(formik.values[field])}
+                  data-testid={testId}
+                  id={field}
+                  name={field}
+                  onBlur={formik.handleBlur}
+                  onChange={formik.handleChange}
+                  type='checkbox'
+                />
+                {label}
+              </label>
+            ))}
+          </div>
+        </div>
+        {showComplianceFields && (
+          <>
+            <div className='flex flex-col'>
+              <label
+                htmlFor={IssueCollectionFieldsEnum.auditorAddress}
+                className='block text-sm font-bold mb-2'
+              >
+                Auditor / verifier address:
+              </label>
+              <input
+                className='block w-full p-2 text-sm text-gray-700 placeholder-gray-400 border border-gray-300 rounded'
+                data-testid={DataTestIdsEnum.auditorAddressInput}
+                id={IssueCollectionFieldsEnum.auditorAddress}
+                name={IssueCollectionFieldsEnum.auditorAddress}
+                onBlur={formik.handleBlur}
+                onChange={formik.handleChange}
+                placeholder='Optional auditor or verifier address'
+                value={formik.values[IssueCollectionFieldsEnum.auditorAddress]}
+              />
+            </div>
+          </>
+        )}
+        {showMrvFields && (
+          <div className='flex flex-col'>
+            <label
+              htmlFor={IssueCollectionFieldsEnum.mrvEvidenceUri}
+              className='block text-sm font-bold mb-2'
+            >
+              MRV evidence URI:
+            </label>
+            <input
+              className={classNames(
+                'block w-full p-2 text-sm text-gray-700 placeholder-gray-400 border border-gray-300 rounded',
+                {
+                  'border-red-600': mrvEvidenceUriHasError
+                }
+              )}
+              data-testid={DataTestIdsEnum.mrvEvidenceUriInput}
+              id={IssueCollectionFieldsEnum.mrvEvidenceUri}
+              name={IssueCollectionFieldsEnum.mrvEvidenceUri}
+              onBlur={formik.handleBlur}
+              onChange={formik.handleChange}
+              placeholder='ipfs://... or https://...'
+              value={formik.values[IssueCollectionFieldsEnum.mrvEvidenceUri]}
+            />
+            {mrvEvidenceUriHasError && (
+              <div className='text-red-600 text-sm mt-1'>
+                {formik.errors[IssueCollectionFieldsEnum.mrvEvidenceUri]}
+              </div>
+            )}
+          </div>
+        )}
+        {showBasketFields && (
+          <div className='flex flex-col'>
+            <label
+              htmlFor={IssueCollectionFieldsEnum.basketDescription}
+              className='block text-sm font-bold mb-2'
+            >
+              Basket composition reference:
+            </label>
+            <input
+              className={classNames(
+                'block w-full p-2 text-sm text-gray-700 placeholder-gray-400 border border-gray-300 rounded',
+                {
+                  'border-red-600': basketDescriptionHasError
+                }
+              )}
+              data-testid={DataTestIdsEnum.basketDescriptionInput}
+              id={IssueCollectionFieldsEnum.basketDescription}
+              name={IssueCollectionFieldsEnum.basketDescription}
+              onBlur={formik.handleBlur}
+              onChange={formik.handleChange}
+              placeholder='Basket URI or composition reference'
+              value={formik.values[IssueCollectionFieldsEnum.basketDescription]}
+            />
+            {basketDescriptionHasError && (
+              <div className='text-red-600 text-sm mt-1'>
+                {formik.errors[IssueCollectionFieldsEnum.basketDescription]}
+              </div>
+            )}
+          </div>
+        )}
       </div>
       <div className='mt-4 flex flex-col align-middle'>
         <Button
           className='mt-4 mx-auto rounded-lg bg-blue-600 px-4 py-2 text-white'
           data-testid={DataTestIdsEnum.issueCollectionBtn}
+          disabled={!assetClassificationState.isRegistrySupported}
           type='submit'
         >
           Issue
@@ -150,7 +429,7 @@ export const IssueCollectionForm = () => {
         <MxLink
           className='block w-full mt-2 px-4 py-2 text-sm text-center text-blue-600'
           data-testid={DataTestIdsEnum.cancelBtn}
-          to={routeNames.dashboard}
+          to={RouteNamesEnum.dashboard}
         >
           Cancel
         </MxLink>

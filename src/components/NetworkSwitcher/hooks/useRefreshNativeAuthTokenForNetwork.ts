@@ -1,32 +1,29 @@
 import { useDispatch } from 'react-redux';
 import { useSetNativeAuthInterceptors } from 'components/AxiosInterceptor/helpers';
 import { networks } from 'config';
-import { refreshNativeAuthTokenLogin, Message } from 'lib';
+import { Message } from 'lib/sdkCore';
+import {
+  setNativeAuthConfig,
+  refreshNativeAuthTokenLogin,
+  getDefaultNativeAuthConfig,
+  useGetLoginInfo
+} from 'lib/sdkDapp';
+import { initializeNetwork } from 'lib/sdkDapp/sdkDapp.actions';
 import { changeNetwork } from 'redux/slices';
 
-/**
- * Refreshes the nativeAuth token against a target network and switches to it. Uses
- * the v5 `refreshNativeAuthTokenLogin` util (v4's `useLoginService` hook was removed;
- * v5 exposes the same logic as a direct function). This is the multi-network
- * switcher — out of scope for the single-network devnet gate but kept compiling.
- */
 export const useRefreshNativeAuthTokenForNetwork = () => {
   const dispatch = useDispatch();
   const { setNativeAuthTokenInterceptors } = useSetNativeAuthInterceptors();
+  const { isLoggedIn } = useGetLoginInfo();
 
   return async ({
+    apiAddress,
     networkId,
-    origin,
-    preventPageReload,
     signMessageCallback
   }: {
     networkId: string;
-    origin: string;
-    preventPageReload?: boolean;
-    signMessageCallback: (
-      messageToSign: Message,
-      options: Record<string, unknown>
-    ) => Promise<Message>;
+    apiAddress: string;
+    signMessageCallback: (messageToSign: Message) => Promise<Message>;
   }) => {
     const foundNetwork = networks.find(({ id }) => id === networkId);
 
@@ -34,27 +31,47 @@ export const useRefreshNativeAuthTokenForNetwork = () => {
       return;
     }
 
+    // Single sdk-dapp network init for the switch. This is the ONLY
+    // initializeNetwork call in the flow (previously NetworkSwitcher also called
+    // it, causing a duplicate fetch + a race window). It re-points the sdk-dapp
+    // store at the new chain (apiAddress, chainId, egldLabel) so all flows
+    // (Issue/Send/Sign/Dashboard) target the new network. NOTE: initializeNetwork
+    // resolves even if the network is unreachable (it falls back to merged
+    // config), so it is not a reachability gate — it is the store re-point.
     try {
-      const nativeAuthToken = await refreshNativeAuthTokenLogin({
-        signMessageCallback,
-        nativeAuthClientConfig: {
-          origin,
-          apiAddress: foundNetwork?.apiAddress,
-          expirySeconds: 86400
+      await initializeNetwork({
+        customNetworkConfig: {
+          ...foundNetwork,
+          walletAddress: foundNetwork.walletAddress
         }
       });
-
-      setNativeAuthTokenInterceptors(nativeAuthToken ?? undefined);
     } catch (error) {
-      console.error('Could not refresh nativeAuth token', error);
+      console.error('Could not initialize sdk-dapp network', error);
     }
 
+    // Only after the sdk-dapp store is re-pointed do we switch wallet redux, so
+    // getBaseURL()-driven endpoints (tokens/nfts/transactions/faucet) and the
+    // sdk-dapp-driven balance/explorer never disagree about the active chain.
+    // Previously redux switched FIRST, leaving sdk-dapp on the old chain while
+    // redux pointed at the new one (the "ldevnet shows devnet balance" bug).
     dispatch(changeNetwork(foundNetwork));
 
-    if (!preventPageReload) {
-      setTimeout(() => {
-        window.location.reload();
-      });
+    try {
+      const nativeAuthConfig = getDefaultNativeAuthConfig({ apiAddress });
+      setNativeAuthConfig(nativeAuthConfig);
+
+      if (isLoggedIn) {
+        const nativeAuthToken = await refreshNativeAuthTokenLogin({
+          signMessageCallback: signMessageCallback,
+          nativeAuthClientConfig: {
+            apiAddress
+          }
+        });
+
+        setNativeAuthTokenInterceptors(nativeAuthToken);
+      }
+    } catch (error) {
+      console.error('Could not refresh nativeAuth token', error);
     }
   };
 };

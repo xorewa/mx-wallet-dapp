@@ -1,23 +1,36 @@
 import { useEffect, useRef, useState } from 'react';
-import { Loader } from 'components';
-import { getEgldLabel, refreshAccount, useGetAccountInfo } from 'lib';
-import { DataTestIdsEnum } from 'localConstants';
+import { useSelector } from 'react-redux';
+import { useSetNativeAuthInterceptors } from 'components/AxiosInterceptor/helpers';
+import { Loader } from 'components/Loader';
+import { useSignMessage } from 'components/NetworkSwitcher/hooks/useSignMessage';
+import {
+  refreshAccount,
+  refreshNativeAuthTokenLogin,
+  useGetAccountInfo,
+  useGetLoginInfo
+} from 'lib/sdkDapp';
 import {
   useGetFaucetSettingsQuery,
   useRequestFundsMutation
 } from 'redux/endpoints';
+import { networkSelector } from 'redux/selectors';
+import { FaucetCooldown } from '../FaucetCooldown';
 import { FaucetError } from '../FaucetError';
 import { FaucetScreen } from '../FaucetScreen';
 import { FaucetSuccess } from '../FaucetSuccess';
 
 export const FaucetContent = () => {
   const ref = useRef(null);
-  const [getFunds, { isSuccess }] = useRequestFundsMutation();
+  const [getFunds, { isLoading, isSuccess }] = useRequestFundsMutation();
   const [fundsReceived, setFundsReceived] = useState(false);
   const [requestFailed, setRequestFailed] = useState('');
+  const [cooldownSeconds, setCooldownSeconds] = useState(0);
   const { websocketEvent } = useGetAccountInfo();
   const { data: settings, error: settingsError } = useGetFaucetSettingsQuery();
-  const egldLabel = getEgldLabel();
+  const { activeNetwork } = useSelector(networkSelector);
+  const { isLoggedIn } = useGetLoginInfo();
+  const { setNativeAuthTokenInterceptors } = useSetNativeAuthInterceptors();
+  const signMessage = useSignMessage();
 
   useEffect(() => {
     if (isSuccess && fundsReceived) {
@@ -26,16 +39,57 @@ export const FaucetContent = () => {
   }, [isSuccess, fundsReceived, websocketEvent]);
 
   const handleRequestClick = async (captcha: string) => {
+    setRequestFailed('');
+    setCooldownSeconds(0);
+
+    // Refresh-before-call: after a network switch the nativeAuth token can be
+    // stale or null, which makes the faucet POST go out unauthenticated (403).
+    // Re-mint the token for the current network right before the request and
+    // only proceed if we actually got one. refreshNativeAuthTokenLogin returns
+    // null (not throw) when it can't init, so check the value explicitly.
+    if (isLoggedIn) {
+      try {
+        // Re-mint the native-auth token right before the request so a network
+        // switch can't leave a stale/null token (which caused the faucet POST to
+        // go out unauthenticated -> 403).
+        const nativeAuthToken = await refreshNativeAuthTokenLogin({
+          signMessageCallback: signMessage,
+          nativeAuthClientConfig: { apiAddress: activeNetwork.apiAddress }
+        });
+
+        if (!nativeAuthToken) {
+          setRequestFailed('Authentication required. Please sign to continue.');
+          return;
+        }
+
+        setNativeAuthTokenInterceptors(nativeAuthToken);
+      } catch (error) {
+        setRequestFailed('Authentication required. Please sign to continue.');
+        return;
+      }
+    }
+
     const response = await getFunds(captcha);
 
     if ('error' in response) {
+      const errorData = (response.error as any).data;
+
+      // The faucet returns the remaining cooldown (seconds) in the 429 body.
+      // When present, show a live countdown instead of the flat failure message.
+      const remainingSeconds = Number(errorData?.remainingSeconds);
+      if (Number.isFinite(remainingSeconds) && remainingSeconds > 0) {
+        setCooldownSeconds(remainingSeconds);
+        return;
+      }
+
       setRequestFailed(
-        (response.error as any).data.message ||
-          'The faucet is available once every 24 hours.'
+        errorData?.message || 'The faucet is available once every 24 hours.'
       );
+
+      return;
     }
 
-    if (ref.current !== null) {
+    if (ref.current !== null && 'data' in response) {
       setFundsReceived(true);
     }
   };
@@ -45,21 +99,21 @@ export const FaucetContent = () => {
   }
 
   if (!settings?.token) {
-    return (
-      <div className='flex flex-col'>
-        <h1
-          className='text-2xl whitespace-nowrap mt-2'
-          data-testid={DataTestIdsEnum.faucetTitle}
-        >
-          {egldLabel} Faucet
-        </h1>
-        <Loader />
-      </div>
-    );
+    return <Loader />;
   }
 
   if (requestFailed) {
     return <FaucetError message={requestFailed} />;
+  }
+
+  if (cooldownSeconds > 0) {
+    return (
+      <FaucetCooldown
+        initialSeconds={cooldownSeconds}
+        token={settings.token}
+        onComplete={() => setCooldownSeconds(0)}
+      />
+    );
   }
 
   const showFaucetScreen = !fundsReceived && !isSuccess;
@@ -67,7 +121,11 @@ export const FaucetContent = () => {
   return (
     <div ref={ref} className='flex flex-col flex-grow'>
       {showFaucetScreen ? (
-        <FaucetScreen settings={settings} onRequestClick={handleRequestClick} />
+        <FaucetScreen
+          settings={settings}
+          onRequestClick={handleRequestClick}
+          isLoading={isLoading}
+        />
       ) : (
         <FaucetSuccess token={settings.token} />
       )}
