@@ -1,17 +1,41 @@
 import { Provider } from 'react-redux';
-import { BrowserRouter as Router, Route, Routes } from 'react-router-dom';
+import {
+  BrowserRouter as Router,
+  matchPath,
+  Route,
+  Routes,
+  useLocation
+} from 'react-router-dom';
 import { PersistGate } from 'redux-persist/integration/react';
 import { AxiosInterceptor } from 'components/AxiosInterceptor';
-import { Layout } from 'components/Layout';
+import { AuthenticatedLayout, Layout } from 'components/Layout';
 import { Utilities } from 'components/Utilities';
 
 import { PageNotFound } from 'pages';
 import { routes } from 'routes';
 import { persistor, store } from './redux/store';
 
+const useIsAuthenticatedRoute = () => {
+  const { pathname } = useLocation();
+
+  return routes.some((route) => {
+    if (matchPath(route.path, pathname)) {
+      return Boolean(route.authenticatedRoute);
+    }
+
+    return route.children?.some(
+      (child) =>
+        matchPath(child.path, pathname) && Boolean(route.authenticatedRoute)
+    );
+  });
+};
+
 const AppContent = () => {
+  const isAuthenticatedRoute = useIsAuthenticatedRoute();
+  const ActiveLayout = isAuthenticatedRoute ? AuthenticatedLayout : Layout;
+
   return (
-    <Layout>
+    <ActiveLayout>
       <Routes>
         {routes.map((route) => (
           <Route
@@ -31,7 +55,7 @@ const AppContent = () => {
         <Route path='*' element={<PageNotFound />} />
       </Routes>
       <Utilities />
-    </Layout>
+    </ActiveLayout>
   );
 };
 

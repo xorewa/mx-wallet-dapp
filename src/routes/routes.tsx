@@ -15,7 +15,13 @@ import {
   SovereignTransfer,
   RegisterToken,
   IssueNft,
-  Faucet
+  Faucet,
+  Hub,
+  Guardian,
+  Stake,
+  LegacyDelegation,
+  ValidatorDashboard,
+  StakingProvider
 } from 'pages';
 import {
   CreateRecoverRoutes,
@@ -77,6 +83,7 @@ const routesObject: Partial<
   },
   [RouteNamesEnum.signMessage]: {
     path: RouteNamesEnum.signMessage,
+    authenticatedRoute: true,
     title: 'Sign Message',
     component: () => (
       <FeaturePageLayout title='Sign Message'>
@@ -86,6 +93,7 @@ const routesObject: Partial<
   },
   [RouteNamesEnum.sovereignTransfer]: {
     path: RouteNamesEnum.sovereignTransfer,
+    authenticatedRoute: true,
     title: 'Sovereign Transfer',
     component: () => (
       <FeaturePageLayout title='Sovereign Transfer'>
@@ -95,6 +103,7 @@ const routesObject: Partial<
   },
   [RouteNamesEnum.issueToken]: {
     path: RouteNamesEnum.issueToken,
+    authenticatedRoute: true,
     title: 'Issue Token',
     component: () => (
       <FeaturePageLayout title='Issue Token'>
@@ -104,6 +113,7 @@ const routesObject: Partial<
   },
   [RouteNamesEnum.issueCollection]: {
     path: RouteNamesEnum.issueCollection,
+    authenticatedRoute: true,
     title: 'Issue Collection',
     component: () => (
       <FeaturePageLayout title='Issue Collection'>
@@ -113,6 +123,7 @@ const routesObject: Partial<
   },
   [RouteNamesEnum.createNft]: {
     path: RouteNamesEnum.createNft,
+    authenticatedRoute: true,
     title: 'Create NFT',
     component: () => (
       <FeaturePageLayout title='Create NFT'>
@@ -122,6 +133,7 @@ const routesObject: Partial<
   },
   [RouteNamesEnum.registerToken]: {
     path: RouteNamesEnum.registerToken,
+    authenticatedRoute: true,
     title: 'Register Token',
     component: () => (
       <FeaturePageLayout title='Register Sovereign Token'>
@@ -131,12 +143,49 @@ const routesObject: Partial<
   },
   [RouteNamesEnum.faucet]: {
     path: RouteNamesEnum.faucet,
+    authenticatedRoute: true,
     title: 'Faucet',
     component: () => (
       <FeaturePageLayout title='Faucet'>
         <Faucet />
       </FeaturePageLayout>
     )
+  },
+  [RouteNamesEnum.hub]: {
+    path: RouteNamesEnum.hub,
+    authenticatedRoute: true,
+    title: 'Hub',
+    component: Hub
+  },
+  [RouteNamesEnum.guardian]: {
+    path: RouteNamesEnum.guardian,
+    authenticatedRoute: true,
+    title: 'Guardian',
+    component: Guardian
+  },
+  [RouteNamesEnum.stake]: {
+    path: RouteNamesEnum.stake,
+    authenticatedRoute: true,
+    title: 'Stake',
+    component: Stake
+  },
+  [RouteNamesEnum.legacyDelegation]: {
+    path: RouteNamesEnum.legacyDelegation,
+    authenticatedRoute: true,
+    title: 'Legacy Delegation',
+    component: LegacyDelegation
+  },
+  [RouteNamesEnum.validate]: {
+    path: RouteNamesEnum.validate,
+    authenticatedRoute: true,
+    title: 'Validator Dashboard',
+    component: ValidatorDashboard
+  },
+  [RouteNamesEnum.stakingProvider]: {
+    path: RouteNamesEnum.stakingProvider,
+    authenticatedRoute: true,
+    title: 'Staking Provider',
+    component: StakingProvider
   },
   [HooksPageEnum.login]: {
     path: HooksPageEnum.login,
