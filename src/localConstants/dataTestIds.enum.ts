@@ -50,6 +50,7 @@ export enum DataTestIdsEnum {
   gasLimitInput = 'gasLimitInput',
   goToCheckMnemonic = 'goToCheckMnemonic',
   goToDownloadButton = 'goToDownloadButton',
+  grantCreateRoleBtn = 'grantCreateRoleBtn',
   imageUrlError = 'imageUrlError',
   imageUrlInput = 'imageUrlInput',
   issueCollectionBtn = 'issueCollectionBtn',

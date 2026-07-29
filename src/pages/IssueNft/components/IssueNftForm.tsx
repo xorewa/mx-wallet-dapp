@@ -10,8 +10,15 @@ import { useIssueNftForm } from '../hooks';
 import { IssueNftFieldsEnum } from '../types';
 
 export const IssueNftForm = () => {
-  const { formik, isLoading, collections, selectedCollection } =
-    useIssueNftForm();
+  const {
+    formik,
+    isLoading,
+    collections,
+    selectedCollection,
+    canCreateOnSelectedCollection,
+    grantCreateRole,
+    isGrantingRole
+  } = useIssueNftForm();
 
   const checkFormHasError = getFormHasError(formik);
   const nameHasError = checkFormHasError(IssueNftFieldsEnum.name);
@@ -187,9 +194,30 @@ export const IssueNftForm = () => {
         </div>
       </div>
       <div className='mt-4 flex flex-col align-middle'>
+        {selectedCollection && !canCreateOnSelectedCollection && (
+          <div className='text-sm text-center mb-2'>
+            <p className='text-red-600 mb-2'>
+              This account doesn&apos;t have the NFT create role on this
+              collection yet. Issuing a collection doesn&apos;t grant it
+              automatically — grant it once, then create.
+            </p>
+            <Button
+              className='rounded-lg bg-blue-600 px-4 py-2 text-white disabled:bg-gray-200 disabled:text-black disabled:cursor-not-allowed'
+              data-testid={DataTestIdsEnum.grantCreateRoleBtn}
+              disabled={isGrantingRole}
+              onClick={grantCreateRole}
+              type='button'
+            >
+              {isGrantingRole ? 'Granting role...' : 'Grant Create Role'}
+            </Button>
+          </div>
+        )}
         <Button
-          className='mt-4 mx-auto rounded-lg bg-blue-600 px-4 py-2 text-white'
+          className='mt-4 mx-auto rounded-lg bg-blue-600 px-4 py-2 text-white disabled:bg-gray-200 disabled:text-black disabled:cursor-not-allowed'
           data-testid={DataTestIdsEnum.issueNftBtn}
+          disabled={
+            Boolean(selectedCollection) && !canCreateOnSelectedCollection
+          }
           type='submit'
         >
           Create

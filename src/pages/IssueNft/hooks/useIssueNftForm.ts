@@ -8,20 +8,37 @@ import {
   TokenManagementTransactionsFactory,
   TransactionsFactoryConfig
 } from 'lib/sdkCore';
-import { useGetAccount, useGetNetworkConfig } from 'lib/sdkDapp';
+import {
+  useGetAccount,
+  useGetAccountInfo,
+  useGetNetworkConfig
+} from 'lib/sdkDapp';
 import { CollectionType } from 'lib/sdkDapp';
 import { useGetCollectionsQuery } from 'redux/endpoints';
+import { getGrantCreateRoleTransaction } from '../helpers/getGrantCreateRoleTransaction';
 import { IssueNftFieldsEnum } from '../types';
+
+// The API includes per-collection role info (role.canCreate etc.) that the SDK's
+// CollectionType doesn't declare yet — extend it locally rather than widen the
+// vendored type or the endpoint's declared return type.
+type CollectionWithRole = CollectionType & {
+  role?: {
+    canCreate?: boolean;
+  };
+};
 
 export const useIssueNftForm = () => {
   const { address } = useGetAccount();
+  const { websocketEvent } = useGetAccountInfo();
   const { sendTransactions } = useSendTransactions();
-  const { isLoading, data } = useGetCollectionsQuery(address);
+  const { isLoading, data, refetch } = useGetCollectionsQuery(address);
   const {
     network: { chainId }
   } = useGetNetworkConfig();
   const [selectedCollection, setSelectedCollection] =
-    useState<CollectionType>();
+    useState<CollectionWithRole>();
+  const [isGrantingRole, setIsGrantingRole] = useState(false);
+  const [awaitingRoleRefresh, setAwaitingRoleRefresh] = useState(false);
 
   const collections =
     data?.map((collection) => ({
@@ -56,7 +73,12 @@ export const useIssueNftForm = () => {
         .required('Required')
         .min(0, 'Should be greater than or equal to 0')
         .max(100, 'Should be less than or equal to 100'),
-      collection: object().nullable().required('Collection is required')
+      collection: object()
+        .nullable()
+        .required('Collection is required')
+        .test('collection-selected', 'Collection is required', (value) =>
+          Boolean((value as { value?: string })?.value)
+        )
     }),
     onSubmit: async (values) => {
       const transaction = await factory.createTransactionForCreatingNFT(
@@ -88,5 +110,52 @@ export const useIssueNftForm = () => {
     setSelectedCollection(collection);
   }, [formik.values[IssueNftFieldsEnum.collection]]);
 
-  return { formik, isLoading, collections, selectedCollection };
+  // Mirrors the Faucet/Dashboard pattern: a sent transaction doesn't confirm
+  // synchronously, so wait for the next new-block websocket event (rather than
+  // a fixed timeout) before refetching to pick up the updated role.
+  useEffect(() => {
+    if (awaitingRoleRefresh) {
+      refetch();
+      setAwaitingRoleRefresh(false);
+    }
+  }, [websocketEvent]);
+
+  // Issuing a collection does not itself grant the issuer the NFTRoleCreate
+  // role — that's a separate on-chain transaction. Default to permissive
+  // (true) when role info is missing so we never block a collection that
+  // already has the role just because the API omitted the field.
+  const canCreateOnSelectedCollection =
+    selectedCollection?.role?.canCreate !== false;
+
+  const grantCreateRole = async () => {
+    if (!selectedCollection) {
+      return;
+    }
+
+    setIsGrantingRole(true);
+
+    try {
+      const owner = new Address(address);
+      const roleTransaction = await getGrantCreateRoleTransaction({
+        factory,
+        owner,
+        collection: selectedCollection
+      });
+
+      await sendTransactions([roleTransaction]);
+      setAwaitingRoleRefresh(true);
+    } finally {
+      setIsGrantingRole(false);
+    }
+  };
+
+  return {
+    formik,
+    isLoading,
+    collections,
+    selectedCollection,
+    canCreateOnSelectedCollection,
+    grantCreateRole,
+    isGrantingRole
+  };
 };
