@@ -13,6 +13,7 @@ export { refreshAccount } from '@multiversx/sdk-dapp/out/utils/account/refreshAc
 export { nativeAuth } from '@multiversx/sdk-dapp/out/services/nativeAuth/nativeAuth';
 export { signTransactions } from '@multiversx/sdk-dapp/out/providers/strategies/helpers/signTransactions/signTransactions';
 export { login } from '@multiversx/sdk-dapp/out/providers/DappProvider/helpers/login/login';
+export { ProviderFactory } from '@multiversx/sdk-dapp/out/providers/ProviderFactory';
 export { addressIsValid } from '@multiversx/sdk-dapp/out/utils/validation/addressIsValid';
 export { maxDecimals } from '@multiversx/sdk-dapp/out/utils/validation/maxDecimals';
 export { getAccountFromApi } from '@multiversx/sdk-dapp/out/apiCalls/account/getAccountFromApi';

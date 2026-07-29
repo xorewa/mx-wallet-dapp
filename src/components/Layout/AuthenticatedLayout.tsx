@@ -7,7 +7,7 @@ import { TopBar } from './TopBar';
 
 export const AuthenticatedLayout = ({ children }: PropsWithChildren) => {
   return (
-    <div className='flex h-screen flex-col overflow-hidden bg-neutral-950'>
+    <div className='flex h-screen flex-col overflow-hidden bg-neutral-950 text-neutral-200'>
       <TopBar />
       <div className='flex min-h-0 flex-1'>
         <Sidebar />

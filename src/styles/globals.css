@@ -27,9 +27,15 @@
   --transition: all 0.2s ease-out;
 }
 
+/*
+ * Only background here, not text color: the dark theme is scoped to the
+ * authenticated shell and Unlock (each sets its own text-neutral-200 on its
+ * root div). A global `color` here previously leaked light-gray text onto
+ * every legacy light-themed public page (Create/Recover/Disclaimer), making
+ * their unstyled text nearly invisible on the light background.
+ */
 body {
   background-color: var(--body-bg);
-  color: var(--body-color);
 }
 
 @layer utilities {

@@ -1,7 +1,17 @@
-import { Outlet } from 'react-router-dom';
+import { Outlet, useMatch } from 'react-router-dom';
+import { RouteNamesEnum } from 'localConstants/routes';
 import { AuthRedirectWrapper, PageWrapper } from 'wrappers';
 
 export const Home = () => {
+  // Unlock is a child route of Home; when it's active it owns the whole
+  // page (see Layout's per-route bypass), so Home's own hero must not
+  // render behind it.
+  const isUnlockActive = Boolean(useMatch(RouteNamesEnum.unlock));
+
+  if (isUnlockActive) {
+    return <Outlet />;
+  }
+
   return (
     <AuthRedirectWrapper requireAuth={false}>
       <PageWrapper>
@@ -29,7 +39,6 @@ export const Home = () => {
           <div className='h-4/6 bg-mvx-white bg-contain bg-no-repeat w-1/2 bg-center' />
         </div>
       </PageWrapper>
-      <Outlet />
     </AuthRedirectWrapper>
   );
 };
