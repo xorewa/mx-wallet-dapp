@@ -1,4 +1,6 @@
 import { useCallback, useState, useEffect, ChangeEvent } from 'react';
+import { faEye, faEyeSlash } from '@fortawesome/free-solid-svg-icons';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { DataTestIdsEnum } from 'localConstants/dataTestIds.enum';
 import { accessWallet } from '../../providers/Keystore/accessWallet';
 import { parseKeystoreJSON } from '../../providers/Keystore/parseKeystoreJSON';
@@ -8,41 +10,6 @@ import {
   FileLoginFormValues
 } from '../FileLoginPanel/FileLoginPanel';
 
-const styles = {
-  container: {
-    width: '100%',
-    height: '100%',
-    maxWidth: '400px',
-    margin: '0 auto',
-    padding: '24px 0',
-    display: 'flex',
-    flexDirection: 'column' as const,
-    alignItems: 'stretch'
-  },
-  input: {
-    padding: '10px',
-    marginTop: '6px',
-    width: '100%',
-    borderRadius: '6px',
-    border: '1px solid #333',
-    background: '#18181b',
-    color: '#fff',
-    fontSize: '16px'
-  },
-  label: {
-    fontWeight: 500,
-    fontSize: '15px',
-    color: '#fff',
-    marginBottom: '4px',
-    display: 'block'
-  },
-  error: {
-    color: 'red',
-    fontSize: '14px',
-    marginTop: '4px'
-  }
-};
-
 interface IKeystorePanelProps {
   onSubmit: (values: {
     privateKey: string;
@@ -51,19 +18,20 @@ interface IKeystorePanelProps {
     keystoreFileName?: string;
     addressIndex?: number;
   }) => void;
-  onClose: () => void;
   needsAddress?: boolean;
   savedKeystoreFile?: string;
   keystoreFileName?: string;
+  onShowAddressSelectionChange?: (showAddressSelection: boolean) => void;
 }
 
 export const KeystorePanel = ({
   onSubmit,
-  onClose,
   needsAddress,
   savedKeystoreFile,
-  keystoreFileName
+  keystoreFileName,
+  onShowAddressSelectionChange
 }: IKeystorePanelProps) => {
+  const [isPasswordVisible, setIsPasswordVisible] = useState(false);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [fileName, setFileName] = useState<string>('');
   const [password, setPassword] = useState<string>('');
@@ -87,15 +55,9 @@ export const KeystorePanel = ({
     }
   }, [savedKeystoreFile, keystoreFileName]);
 
-  const handleClose = useCallback(() => {
-    setSelectedFile(null);
-    setFileName('');
-    setPassword('');
-    setError('');
-    setShowAddressSelection(false);
-    setKeystoreData(null);
-    onClose();
-  }, [onClose]);
+  useEffect(() => {
+    onShowAddressSelectionChange?.(showAddressSelection);
+  }, [showAddressSelection, onShowAddressSelectionChange]);
 
   const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -187,7 +149,7 @@ export const KeystorePanel = ({
   if (needsAddress && showAddressSelection && keystoreData) {
     return (
       <div
-        style={styles.container}
+        className='mx-auto flex w-full max-w-md flex-col'
         data-testid={DataTestIdsEnum.addressSelectionPanel}
       >
         <AddressScreens
@@ -203,13 +165,12 @@ export const KeystorePanel = ({
   return (
     <FileLoginPanel
       onSubmit={handleSubmit}
-      onClose={handleClose}
       fileName={fileName}
       onFileChange={handleFileChange}
       fileLabel='Keystore File'
+      fileTypeLabel='keystore'
       fileAccept='.json'
       fileInputId='keystore-file-input'
-      placeholder='Click here to select a keystore file'
       dataTestId={DataTestIdsEnum.keystoreLoginPanel}
       fileUploadTestId={DataTestIdsEnum.keystoreBtn}
       initialValues={{
@@ -220,24 +181,36 @@ export const KeystorePanel = ({
     >
       {(formikProps) => (
         <div>
-          <label style={styles.label}>
-            Password
+          <div className='relative'>
             <input
-              style={styles.input}
-              type='password'
+              className='w-full rounded-low border border-neutral-700 bg-neutral-950 p-2 pr-10 text-sm text-neutral-200 placeholder-neutral-500'
+              type={isPasswordVisible ? 'text' : 'password'}
               value={formikProps.values.password}
               onChange={formikProps.handleChange}
               onBlur={formikProps.handleBlur}
               name='password'
-              placeholder='Enter keystore password'
+              placeholder='Password...'
               required
               data-testid={DataTestIdsEnum.accessPass}
             />
-          </label>
+            <button
+              type='button'
+              onClick={() => setIsPasswordVisible((visible) => !visible)}
+              aria-label={isPasswordVisible ? 'Hide password' : 'Show password'}
+              className='absolute right-3 top-1/2 -translate-y-1/2 text-neutral-500 hover:text-neutral-300'
+            >
+              <FontAwesomeIcon
+                icon={isPasswordVisible ? faEyeSlash : faEye}
+                className='h-4 w-4'
+              />
+            </button>
+          </div>
           {formikProps.errors.password && formikProps.touched.password && (
-            <div style={styles.error}>{formikProps.errors.password}</div>
+            <div className='mt-1 text-sm text-red-500'>
+              {formikProps.errors.password}
+            </div>
           )}
-          {error && <div style={styles.error}>{error}</div>}
+          {error && <div className='mt-1 text-sm text-red-500'>{error}</div>}
         </div>
       )}
     </FileLoginPanel>

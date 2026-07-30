@@ -6,6 +6,14 @@ import { RootApi } from '../rootApi';
 
 export interface EconomicsType {
   price?: number;
+  totalSupply?: number;
+  circulatingSupply?: number;
+  staked?: number;
+  marketCap?: number;
+  apr?: number;
+  topUpApr?: number;
+  baseApr?: number;
+  tokenMarketCap?: number;
 }
 
 const economicsEndpoints = RootApi.injectEndpoints({

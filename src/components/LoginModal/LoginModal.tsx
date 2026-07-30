@@ -1,4 +1,6 @@
 import { PropsWithChildren, useEffect } from 'react';
+import { faXmark } from '@fortawesome/free-solid-svg-icons';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 
 export interface LoginModalProps extends PropsWithChildren {
   isOpen: boolean;
@@ -42,60 +44,27 @@ export const LoginModal = ({
       aria-modal='true'
       aria-label={title}
       onClick={onClose}
-      style={{
-        position: 'fixed',
-        inset: 0,
-        zIndex: 9999,
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        background: 'rgba(0, 0, 0, 0.5)',
-        padding: '16px'
-      }}
+      className='fixed inset-0 z-[9999] flex items-center justify-center bg-black/70 p-4'
     >
       <div
         onClick={(event) => event.stopPropagation()}
-        style={{
-          background: '#ffffff',
-          borderRadius: '12px',
-          width: '100%',
-          maxWidth: 480,
-          maxHeight: '90vh',
-          overflowY: 'auto',
-          boxShadow:
-            '0 20px 25px -5px rgba(0,0,0,0.1), 0 8px 10px -6px rgba(0,0,0,0.1)'
-        }}
+        className='relative w-full max-w-[730px] overflow-y-auto rounded-3xl bg-neutral-950 p-8'
+        style={{ maxHeight: '90vh' }}
       >
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            padding: '16px 24px',
-            borderBottom: '1px solid #e5e7eb'
-          }}
+        <button
+          type='button'
+          aria-label='Close'
+          onClick={onClose}
+          className='absolute right-6 top-6 text-neutral-500 hover:text-neutral-300'
         >
-          <h2 style={{ margin: 0, fontSize: '18px', fontWeight: 600 }}>
-            {title}
-          </h2>
-          <button
-            type='button'
-            aria-label='Close'
-            onClick={onClose}
-            style={{
-              background: 'none',
-              border: 'none',
-              fontSize: '24px',
-              lineHeight: 1,
-              cursor: 'pointer',
-              color: '#6b7280',
-              padding: 0
-            }}
-          >
-            &times;
-          </button>
-        </div>
-        <div style={{ padding: '24px' }}>{children}</div>
+          <FontAwesomeIcon icon={faXmark} className='h-4 w-4' />
+        </button>
+
+        <h2 className='mb-6 text-center text-xl font-semibold text-neutral-100'>
+          {title}
+        </h2>
+
+        {children}
       </div>
     </div>
   );

@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { Footer } from 'components/Layout/Footer';
 import { SecurityWarningBar } from 'components/SecurityWarningBar';
 import { useGetLoginInfo } from 'lib/sdkDapp';
@@ -16,7 +16,13 @@ import { useUnlockRedirect } from './hooks';
 export const Unlock = () => {
   const onUnlockRedirect = useUnlockRedirect();
   const navigate = useNavigate();
+  const location = useLocation();
   const { isLoggedIn } = useGetLoginInfo();
+  // Set after creating/recovering a wallet, so the user lands straight on the
+  // Keystore login modal instead of the generic connect screen.
+  const autoOpenKeystore = Boolean(
+    (location.state as { autoOpenKeystore?: boolean } | null)?.autoOpenKeystore
+  );
 
   useEffect(() => {
     if (isLoggedIn) {
@@ -33,7 +39,10 @@ export const Unlock = () => {
         <XPortalHeroCard />
         <ProviderCards onLoginSuccess={onUnlockRedirect} />
         <div className='grid grid-cols-1 gap-4 sm:grid-cols-[2fr_1fr]'>
-          <AdvancedOptionsGrid onLoginSuccess={onUnlockRedirect} />
+          <AdvancedOptionsGrid
+            onLoginSuccess={onUnlockRedirect}
+            autoOpenKeystore={autoOpenKeystore}
+          />
           <DontHaveWalletPanel />
         </div>
       </main>

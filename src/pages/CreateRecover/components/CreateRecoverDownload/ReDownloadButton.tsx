@@ -14,5 +14,12 @@ export const ReDownloadButton = ({
     downloadFile({ data: keystoreString, name: address, fileType: 'json' });
   };
 
-  return <Button onClick={download}>Download keystore file again</Button>;
+  return (
+    <Button
+      className='rounded-low bg-neutral-800 px-4 py-2.5 text-sm font-semibold text-neutral-200 hover:bg-neutral-700'
+      onClick={download}
+    >
+      Download keystore file again
+    </Button>
+  );
 };

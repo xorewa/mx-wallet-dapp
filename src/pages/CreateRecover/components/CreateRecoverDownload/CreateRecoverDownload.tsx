@@ -20,7 +20,7 @@ export const CreateRecoverDownload = ({
 
   const infoSection = (
     <p
-      className='text-gray-400 mb-10'
+      className='text-sm text-neutral-400 mb-6'
       data-testid={DataTestIdsEnum.modalSubtitle}
     >
       Great work. You downloaded the Keystore file. <br /> Save it, you’ll need

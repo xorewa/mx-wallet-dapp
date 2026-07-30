@@ -40,8 +40,8 @@ export class PemLoginPanel extends BaseFileLoginPanel<
     onClose
   }: IRenderPanelContentProps): ReactElement {
     return (
-      <LoginModal isOpen={isOpen} title='PEM Login' onClose={onClose}>
-        <PemPanel onSubmit={onSubmit} onClose={onClose} />
+      <LoginModal isOpen={isOpen} title='Login using PEM' onClose={onClose}>
+        <PemPanel onSubmit={onSubmit} />
       </LoginModal>
     );
   }

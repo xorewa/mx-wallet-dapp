@@ -1,5 +1,5 @@
 import { faCheckCircle } from '@fortawesome/free-solid-svg-icons';
-import { MxLink } from 'components/MxLink';
+import { useNavigate } from 'react-router-dom';
 import { PageState } from 'components/PageState';
 import { DataTestIdsEnum } from 'localConstants';
 import { RouteNamesEnum } from 'localConstants/routes';
@@ -13,22 +13,31 @@ export const CreateRecoverDownloadScreen = ({
   hasDownload = true,
   accessWalletBtnLabel = 'Access Wallet'
 }: CreateRecoverDownloadType) => {
+  const navigate = useNavigate();
+
   return (
     <>
-      <div className='flex flex-col items-center justify-center gap-4 w-full mt-4'>
+      <div className='flex flex-col items-center justify-center gap-4 w-full'>
         <PageState
           icon={faCheckCircle}
-          iconClass='fa-3x text-blue-600'
+          iconClass='fa-3x text-brand'
+          iconBgClass='bg-neutral-900'
+          className='mx-auto text-center'
           description={infoSection}
         />
 
-        <MxLink
-          className='text-blue-400 underline decoration-dotted hover:decoration-solid'
+        <button
+          type='button'
+          className='text-sm text-brand hover:underline'
           data-testid={DataTestIdsEnum.accessWalletBtn}
-          to={RouteNamesEnum.unlock}
+          onClick={() =>
+            navigate(RouteNamesEnum.unlock, {
+              state: { autoOpenKeystore: true }
+            })
+          }
         >
           {accessWalletBtnLabel}
-        </MxLink>
+        </button>
 
         {hasDownload && (
           <ReDownloadButton

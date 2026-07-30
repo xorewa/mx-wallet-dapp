@@ -20,8 +20,8 @@ export const CreateDisclaimerScreen = ({
   const egldLabel = getEgldLabel();
 
   return (
-    <div className='flex flex-col items-center gap-4 mt-10'>
-      <div className='mb-10'>
+    <div className='flex flex-col items-center gap-4 pt-2 text-neutral-300'>
+      <div className='mb-6 w-full'>
         {isChromeIOS() && (
           <div className='p-2 border rounded border-warning bg-warning-light mb-spacer mx-sm-5'>
             <p className='body-color m-0'>
@@ -41,43 +41,47 @@ export const CreateDisclaimerScreen = ({
         )}
 
         <div>
-          <p>
-            <FontAwesomeIcon icon={faInfoCircle} className='primary' />{' '}
+          <p className='text-sm text-neutral-400'>
+            <FontAwesomeIcon icon={faInfoCircle} className='text-brand' />{' '}
             Blockchains do not have a “Reset Password” feature. All you get is a
             Secret Phrase - make sure to keep it safe.
           </p>
 
-          <div className='mt-2 p-2'>
-            <div>
+          <div className='mt-3 flex flex-col gap-3'>
+            <div className='flex items-start gap-2 text-left'>
               <input
                 type='checkbox'
                 id='check'
                 data-testid={DataTestIdsEnum.check}
                 ref={safetyRef}
                 onChange={handleCheckboxChange}
-                className='mr-2'
+                className='mt-1'
               />
 
               <label
                 htmlFor='check'
                 data-testid={DataTestIdsEnum.disclaimerCheck}
+                className='text-sm text-neutral-300'
               >
                 I understand I have to be extra careful to save my secret phrase
                 and backup my private keys. My money will depend on it.
               </label>
             </div>
 
-            <div>
+            <div className='flex items-start gap-2 text-left'>
               <input
                 type='checkbox'
                 id='check-testnet'
                 data-testid={DataTestIdsEnum.checkNetwork}
                 ref={networkRef}
                 onChange={handleNetworkCheckboxChange}
-                className='mr-2'
+                className='mt-1'
               />
 
-              <label htmlFor='check-testnet'>
+              <label
+                htmlFor='check-testnet'
+                className='text-sm text-neutral-300'
+              >
                 I understand that by using this wallet I will be transfering{' '}
                 <>{egldLabel === 'EGLD' ? 'real' : ''}</> <>{egldLabel}</>{' '}
                 tokens.
@@ -88,6 +92,7 @@ export const CreateDisclaimerScreen = ({
       </div>
 
       <Button
+        className='w-full rounded-low bg-brand py-2.5 text-sm font-semibold text-neutral-900 disabled:cursor-not-allowed disabled:opacity-50'
         data-testid='submitButton'
         disabled={!isValid || !isValidNetwork}
         id='createWalletBtn'
@@ -98,9 +103,9 @@ export const CreateDisclaimerScreen = ({
       </Button>
 
       <div className='flex flex-col items-center justify-center mt-1 gap-1'>
-        <p>Already have a wallet?</p>
+        <p className='text-sm text-neutral-400'>Already have a wallet?</p>
         <MxLink
-          className='text-blue-400 underline decoration-dotted hover:decoration-solid'
+          className='text-sm text-brand hover:underline'
           to={RouteNamesEnum.unlock}
         >
           Access it

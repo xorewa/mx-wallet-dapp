@@ -35,7 +35,7 @@ export const RecoverMnemonics = ({
 
   const goToUnlockSection = (
     <MxLink
-      className='text-blue-400 underline decoration-dotted hover:decoration-solid'
+      className='text-sm text-brand hover:underline'
       to={RouteNamesEnum.unlock}
     >
       Back to unlock
@@ -43,16 +43,16 @@ export const RecoverMnemonics = ({
   );
 
   return (
-    <div className='flex flex-col items-center justify-center gap-4 w-full'>
-      <p className='text-sm text-gray-400 w-full text-center'>
+    <div className='flex flex-col items-center justify-center gap-4 w-full text-neutral-300'>
+      <p className='text-sm text-neutral-400 w-full text-center'>
         Type in the words of your Secret Phrase in the right order, <br /> press
         „Enter” after each one.
       </p>
 
-      <div className='w-full mb-10'>
+      <div className='w-full mb-6'>
         {isChromeIOS() && (
           <div className='p-2 border border-red-500 rounded bg-yellow-300 bg-y mb-spacer my-3'>
-            <p className='m-0'>
+            <p className='m-0 text-neutral-900'>
               Due to a{' '}
               <a
                 href='https://groups.google.com/a/chromium.org/g/chromium-html5/c/RKQ0ZJIj7c4?pli=1'
@@ -70,13 +70,13 @@ export const RecoverMnemonics = ({
 
         <div className='w-full flex flex-col items-center gap-4'>
           <div className='w-full'>
-            <label className='block text-sm font-bold mb-2'>
+            <label className='block text-sm font-bold mb-2 text-neutral-300'>
               Secret Phrase
             </label>
 
             <div
               className={classNames(
-                'bg-gray-100 border border-gray-200 p-4 relative h-full',
+                'relative h-full rounded-low border border-neutral-800 bg-neutral-900 p-4',
                 { 'border-red-600': error, 'p-8': words.length === 0 }
               )}
             >
@@ -84,7 +84,7 @@ export const RecoverMnemonics = ({
                 tags={words}
                 render={({ tag: word }: any) => (
                   <div
-                    className='flex flex-row items-center justify-center p-2 gap-1 bg-gray-500 border border-gray-200 text-white rounded text-sm'
+                    className='flex flex-row items-center justify-center gap-1 rounded border border-neutral-700 bg-neutral-800 p-2 text-sm text-neutral-200'
                     data-testid={word.content}
                   >
                     <span>{word.id}</span>
@@ -102,7 +102,7 @@ export const RecoverMnemonics = ({
                 onClick={handlePasteWords}
                 data-testid={DataTestIdsEnum.pasteMnemonicBtn}
                 className={classNames(
-                  'text-gray-400 absolute right-0 bottom-0 m-2',
+                  'absolute right-0 bottom-0 m-2 text-neutral-500',
                   {
                     hidden: words.length > 0
                   }
@@ -119,24 +119,49 @@ export const RecoverMnemonics = ({
 
           <div className='w-full'>
             <label
-              className='block text-sm font-bold mb-2'
+              className='block text-sm font-bold mb-2 text-neutral-300'
               htmlFor={DataTestIdsEnum.mnemonicInput}
             >
               Type here
             </label>
             <Select
-              className='text-sm text-gray-700 placeholder-gray-400'
               inputId={DataTestIdsEnum.mnemonicInput}
               name={DataTestIdsEnum.mnemonicInput}
               onChange={handleAddTag as any}
               options={mnemonicWordsOptions}
               value={inputValue}
+              styles={{
+                control: (base) => ({
+                  ...base,
+                  backgroundColor: '#0a0a0a',
+                  borderColor: '#404040',
+                  minHeight: '38px'
+                }),
+                singleValue: (base) => ({ ...base, color: '#e5e5e5' }),
+                input: (base) => ({ ...base, color: '#e5e5e5' }),
+                placeholder: (base) => ({ ...base, color: '#525252' }),
+                menu: (base) => ({
+                  ...base,
+                  backgroundColor: '#202020',
+                  border: '1px solid #404040'
+                }),
+                option: (base, state) => ({
+                  ...base,
+                  backgroundColor: state.isFocused ? '#262626' : '#202020',
+                  color: '#e5e5e5'
+                }),
+                indicatorSeparator: (base) => ({
+                  ...base,
+                  backgroundColor: '#404040'
+                })
+              }}
             />
           </div>
         </div>
       </div>
 
       <Button
+        className='w-full rounded-low bg-brand py-2.5 text-sm font-semibold text-neutral-900 disabled:cursor-not-allowed disabled:opacity-50'
         type='submit'
         onClick={onSubmit}
         id='goToPassword'

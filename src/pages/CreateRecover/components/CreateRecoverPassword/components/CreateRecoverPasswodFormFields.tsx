@@ -34,11 +34,11 @@ export const CreateRecoverPasswordFormFields = ({
     <form
       data-testid={DataTestIdsEnum.createPasswordForm}
       onSubmit={formikProps.handleSubmit}
-      className='flex flex-col items-center justify-center gap-4 w-full'
+      className='flex flex-col items-center justify-center gap-4 w-full text-neutral-300'
     >
       {infoSection}
 
-      <div className='flex flex-col items-center justify-center gap-4 w-full mb-10'>
+      <div className='flex flex-col items-center justify-center gap-4 w-full mb-6'>
         {fields.map((field, index) => {
           const checkFormHasError = getFormHasError(formikProps);
           const hasError = checkFormHasError(field.name);
@@ -47,14 +47,14 @@ export const CreateRecoverPasswordFormFields = ({
             <div key={field.name} className='w-full flex flex-col relative'>
               <label
                 htmlFor={field.name}
-                className='block text-sm font-bold mb-2'
+                className='block text-sm font-bold mb-2 text-neutral-300'
               >
                 {field.label}
               </label>
               <input
                 autoFocus={index === 0}
                 className={classNames(
-                  'block w-full p-2 text-sm text-gray-700 placeholder-gray-400 border border-gray-300 rounded relative',
+                  'block w-full rounded-low border border-neutral-700 bg-neutral-950 p-2 text-sm text-neutral-200 placeholder-neutral-600 relative',
                   {
                     'border-red-600': hasError
                   }
@@ -81,7 +81,7 @@ export const CreateRecoverPasswordFormFields = ({
               )}
 
               {!hasError && (
-                <span className='text-sm text-gray-400 mt-1'>
+                <span className='text-sm text-neutral-500 mt-1'>
                   At least 8 characters, an uppercase letter, a symbol & a
                   number.
                 </span>
@@ -92,6 +92,7 @@ export const CreateRecoverPasswordFormFields = ({
       </div>
 
       <Button
+        className='w-full rounded-low bg-brand py-2.5 text-sm font-semibold text-neutral-900 disabled:cursor-not-allowed disabled:opacity-50'
         data-testid={DataTestIdsEnum.submitButton}
         disabled={!formikProps.isValid}
         id='createWalletBtn'

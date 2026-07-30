@@ -6,6 +6,7 @@ import type {
 } from '@multiversx/sdk-dapp-ui/types/types/address-table.types';
 import { type MvxAddressTable as MvxAddressTablePropsType } from '@multiversx/sdk-dapp-ui/web-components/mvx-address-table';
 import { DataTestIdsEnum } from 'localConstants/dataTestIds.enum';
+import { getAccountsUsdValues } from './helpers/getAccountsUsdValues';
 import { getAddressPageBounds } from './helpers/getAddressPageBounds';
 import type { AccessWalletType } from '../../providers/Keystore/accessWallet';
 import { getKeystoreAddresses } from '../../providers/Keystore/getKeystoreAddresses';
@@ -35,6 +36,7 @@ export const AddressScreens = ({
   const [isLoading, setIsLoading] = useState(false);
 
   const loadAccounts = useCallback(() => {
+    let cancelled = false;
     setIsLoading(true);
 
     try {
@@ -52,21 +54,52 @@ export const AddressScreens = ({
           index: startIndex * addressesPerPage + idx
         }))
       );
+      setIsLoading(false);
+
+      getAccountsUsdValues(derived.map((item) => item.address)).then(
+        (usdValues) => {
+          if (cancelled) {
+            return;
+          }
+
+          setAccounts((current) =>
+            current.map((account) => ({
+              ...account,
+              balance: usdValues[account.address]?.balance ?? account.balance,
+              usdValue: usdValues[account.address]?.usdValue
+            }))
+          );
+        }
+      );
     } catch (e) {
       setAccounts([]);
+      setIsLoading(false);
     }
-    setIsLoading(false);
+
+    return () => {
+      cancelled = true;
+    };
   }, [kdContent, accessPassVal, startIndex, addressesPerPage]);
 
   useEffect(() => {
-    loadAccounts();
+    const cancelLoad = loadAccounts();
     setSelectedIndex(undefined);
+
+    return cancelLoad;
   }, [loadAccounts, startIndex]);
 
   const handleAccessWallet = useCallback(() => {
-    if (selectedIndex == null || !accounts[selectedIndex]) return;
+    // selectedIndex is the account's global derivation index (set by the web
+    // component from accountDerivation.index, not a page-local array
+    // position) — must be looked up by that field, not used as an array index,
+    // or selection breaks on every page after the first.
+    const selectedAccount = accounts.find(
+      (account) => account.index === selectedIndex
+    );
 
-    onConfirmSelectedAddress(accounts[selectedIndex]);
+    if (!selectedAccount) return;
+
+    onConfirmSelectedAddress(selectedAccount);
   }, [selectedIndex, accounts, onConfirmSelectedAddress]);
 
   const handleSelectAccount = useCallback((event: CustomEvent) => {
@@ -77,19 +110,27 @@ export const AddressScreens = ({
     }
   }, []);
 
-  const handlePageChange = useCallback((event: CustomEvent) => {
-    const pageIdx = event.detail;
+  const handlePageChange = useCallback(
+    (event: CustomEvent) => {
+      // The web component emits a 1-based page NUMBER here, but expects
+      // accountScreenData.startIndex (below) to be the absolute address
+      // OFFSET — conflating the two caused both the off-by-one-page jump and
+      // the component's own same-page click guard silently swallowing clicks.
+      const pageNumber = event.detail;
 
-    if (typeof pageIdx === 'number') {
-      setStartIndex(pageIdx);
-      setSelectedIndex(undefined);
-      onPageChange?.(pageIdx);
-    }
-  }, []);
+      if (typeof pageNumber === 'number') {
+        const pageIndex = pageNumber - 1;
+        setStartIndex(pageIndex);
+        setSelectedIndex(undefined);
+        onPageChange?.(pageIndex);
+      }
+    },
+    [onPageChange]
+  );
 
   const accountScreenData: IAddressTableData = {
     accounts,
-    startIndex,
+    startIndex: startIndex * addressesPerPage,
     addressesPerPage,
     isLoading
   };

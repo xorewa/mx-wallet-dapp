@@ -62,11 +62,11 @@ export const CreateQuiz = ({
         return (
           <form
             onSubmit={handleSubmit}
-            className='flex flex-col items-center justify-center gap-4 w-full'
+            className='flex flex-col items-center justify-center gap-4 w-full text-neutral-300'
           >
-            <div className='w-full flex flex-col items-center justify-center mb-10'>
+            <div className='w-full flex flex-col items-center justify-center mb-6'>
               <p
-                className='text-sm text-gray-400 mb-10'
+                className='text-sm text-neutral-400 mb-6'
                 data-testid={DataTestIdsEnum.modalSubtitle}
               >
                 Enter the words from your Secret Phrase as indicated below.
@@ -80,7 +80,7 @@ export const CreateQuiz = ({
                     <div key={ordinal} className='w-full'>
                       <label
                         htmlFor={ordinal}
-                        className='block text-sm font-bold mb-2'
+                        className='block text-sm font-bold mb-2 text-neutral-300'
                       >
                         Word{' '}
                         <span data-testid={`${ordinal}Label`}>
@@ -92,12 +92,44 @@ export const CreateQuiz = ({
                       </label>
 
                       <Select
-                        className='text-sm text-gray-700 placeholder-gray-400'
                         inputId={ordinal}
                         options={mnemonicWordsOptions as any[]}
                         name={ordinal}
                         onChange={(option) => setFieldValue(ordinal, option)}
                         value={values[ordinal as keyof InitialValuesType]}
+                        styles={{
+                          control: (base) => ({
+                            ...base,
+                            backgroundColor: '#0a0a0a',
+                            borderColor: '#404040',
+                            minHeight: '38px'
+                          }),
+                          singleValue: (base) => ({
+                            ...base,
+                            color: '#e5e5e5'
+                          }),
+                          input: (base) => ({ ...base, color: '#e5e5e5' }),
+                          placeholder: (base) => ({
+                            ...base,
+                            color: '#525252'
+                          }),
+                          menu: (base) => ({
+                            ...base,
+                            backgroundColor: '#202020',
+                            border: '1px solid #404040'
+                          }),
+                          option: (base, state) => ({
+                            ...base,
+                            backgroundColor: state.isFocused
+                              ? '#262626'
+                              : '#202020',
+                            color: '#e5e5e5'
+                          }),
+                          indicatorSeparator: (base) => ({
+                            ...base,
+                            backgroundColor: '#404040'
+                          })
+                        }}
                       />
 
                       {touched[inputKey] && errors[inputKey] && (
@@ -115,6 +147,7 @@ export const CreateQuiz = ({
             </div>
 
             <Button
+              className='w-full rounded-low bg-brand py-2.5 text-sm font-semibold text-neutral-900 disabled:cursor-not-allowed disabled:opacity-50'
               data-testid={DataTestIdsEnum.goToDownloadButton}
               disabled={isSubmitting}
               id='createWalletBtn'
@@ -124,7 +157,7 @@ export const CreateQuiz = ({
             </Button>
 
             <Button
-              className='text-blue-400 underline decoration-dotted hover:decoration-solid'
+              className='text-sm text-brand hover:underline'
               data-testid={DataTestIdsEnum.backToWordsButton}
               onClick={onBack}
             >

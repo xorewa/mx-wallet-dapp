@@ -24,7 +24,7 @@ export const PageState = ({
     ),
     iconClass: classNames('text-gray-600', iconClass),
     title: classNames('text-xl font-semibold my-4 text-gray-900'),
-    description: classNames('mb-3 text-gray-600')
+    description: classNames('mb-3')
   };
 
   return (

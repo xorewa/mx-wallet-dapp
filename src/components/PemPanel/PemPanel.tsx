@@ -1,24 +1,16 @@
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 import { FileLoginPanel, FileLoginFormValues } from 'components/FileLoginPanel';
 import { DataTestIdsEnum } from 'localConstants/dataTestIds.enum';
 import { parsePem } from 'providers/Pem/parsePem';
 
 interface IPemPanelProps {
   onSubmit: (values: { privateKey: string; address: string }) => void;
-  onClose: () => void;
 }
 
-export const PemPanel = ({ onSubmit, onClose }: IPemPanelProps) => {
+export const PemPanel = ({ onSubmit }: IPemPanelProps) => {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [fileName, setFileName] = useState<string>('');
   const [error, setError] = useState<string>('');
-
-  const handleClose = useCallback(() => {
-    setSelectedFile(null);
-    setFileName('');
-    setError('');
-    onClose();
-  }, [onClose]);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -52,13 +44,12 @@ export const PemPanel = ({ onSubmit, onClose }: IPemPanelProps) => {
   return (
     <FileLoginPanel
       onSubmit={handleSubmit}
-      onClose={handleClose}
       fileName={fileName}
       onFileChange={handleFileChange}
       fileLabel='PEM File'
+      fileTypeLabel='PEM'
       fileAccept='.pem'
       fileInputId='pem-file-input-panel'
-      placeholder='Click here to select a PEM file'
       dataTestId={DataTestIdsEnum.pemLoginPanel}
       fileUploadTestId={DataTestIdsEnum.pemBtn}
       initialValues={{ file: null, password: '' }}

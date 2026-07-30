@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import {
   faArrowRightArrowLeft,
   faFileLines,
@@ -23,13 +24,23 @@ const options = [
 
 interface AdvancedOptionsGridProps {
   onLoginSuccess: () => void;
+  autoOpenKeystore?: boolean;
 }
 
 export const AdvancedOptionsGrid = ({
-  onLoginSuccess
+  onLoginSuccess,
+  autoOpenKeystore
 }: AdvancedOptionsGridProps) => {
   const navigate = useNavigate();
   const { loginWithProvider, loadingType } = useProviderLogin(onLoginSuccess);
+
+  useEffect(() => {
+    if (autoOpenKeystore) {
+      loginWithProvider(FileProviderEnum.KEYSTORE);
+    }
+    // Only ever fire once, right after landing here from wallet creation.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   return (
     <div className='rounded-medium bg-neutral-900 p-6'>

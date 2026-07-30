@@ -1,77 +1,9 @@
-import { ChangeEvent, ReactNode } from 'react';
+import { ChangeEvent, DragEvent, ReactNode } from 'react';
+import { faArrowUpFromBracket } from '@fortawesome/free-solid-svg-icons';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { Formik, Form, FormikProps } from 'formik';
 import { DataTestIdsEnum } from 'localConstants/dataTestIds.enum';
 import { fileLoginFormSchema } from 'utils';
-
-const styles = {
-  container: {
-    width: '100%',
-    height: '100%',
-    maxWidth: '400px',
-    margin: '0 auto',
-    padding: '24px 0',
-    display: 'flex',
-    flexDirection: 'column' as const,
-    alignItems: 'stretch'
-  },
-  form: {
-    display: 'flex',
-    flexDirection: 'column' as const,
-    gap: '20px',
-    width: '100%'
-  },
-  input: {
-    padding: '10px',
-    marginTop: '6px',
-    width: '100%',
-    borderRadius: '6px',
-    border: '1px solid #333',
-    background: '#18181b',
-    color: '#fff',
-    fontSize: '16px'
-  },
-  buttonGroup: {
-    display: 'flex',
-    gap: '12px',
-    justifyContent: 'flex-end',
-    marginTop: '10px'
-  },
-  button: {
-    backgroundColor: '#232326',
-    color: '#fff',
-    padding: '10px 24px',
-    borderRadius: '8px',
-    border: '1px solid #333',
-    cursor: 'pointer',
-    fontSize: '16px',
-    fontWeight: 500,
-    transition: 'background 0.2s, border 0.2s'
-  },
-  fileUpload: {
-    border: '2px dashed #333',
-    borderRadius: '8px',
-    padding: '18px',
-    textAlign: 'center' as const,
-    cursor: 'pointer',
-    background: '#232326',
-    color: '#fff',
-    fontSize: '16px',
-    marginTop: '6px'
-  },
-  label: {
-    fontWeight: 500,
-    fontSize: '15px',
-    color: '#fff',
-    marginBottom: '4px',
-    display: 'block'
-  },
-  error: {
-    color: 'red',
-    fontSize: '14px',
-    marginTop: '-10px',
-    marginBottom: '10px'
-  }
-};
 
 export interface FileLoginFormValues {
   file: File | null;
@@ -80,13 +12,12 @@ export interface FileLoginFormValues {
 
 export interface FileLoginPanelProps {
   onSubmit: (values: FileLoginFormValues) => void;
-  onClose: () => void;
   fileName: string;
   onFileChange: (e: ChangeEvent<HTMLInputElement>) => void;
   fileLabel: string;
+  fileTypeLabel: string;
   fileAccept: string;
   fileInputId: string;
-  placeholder: string;
   dataTestId: string;
   fileUploadTestId: string;
   children?:
@@ -99,13 +30,12 @@ export interface FileLoginPanelProps {
 
 export const FileLoginPanel = ({
   onSubmit,
-  onClose,
   fileName,
   onFileChange,
   fileLabel,
+  fileTypeLabel,
   fileAccept,
   fileInputId,
-  placeholder,
   dataTestId,
   fileUploadTestId,
   children,
@@ -119,78 +49,105 @@ export const FileLoginPanel = ({
     ...initialValues
   };
 
+  const handleDrop =
+    (formikProps: FormikProps<FileLoginFormValues>) =>
+    (event: DragEvent<HTMLDivElement>) => {
+      event.preventDefault();
+      const file = event.dataTransfer.files?.[0];
+
+      if (!file) {
+        return;
+      }
+
+      onFileChange({
+        target: { files: event.dataTransfer.files }
+      } as unknown as ChangeEvent<HTMLInputElement>);
+      formikProps.setFieldValue('file', file);
+    };
+
   return (
-    <div style={styles.container} data-testid={dataTestId}>
+    <div
+      className='mx-auto flex w-full max-w-md flex-col gap-4 text-neutral-300'
+      data-testid={dataTestId}
+    >
       <Formik
         initialValues={defaultInitialValues}
         validationSchema={skipValidation ? undefined : fileLoginFormSchema()}
         onSubmit={onSubmit}
       >
         {(formikProps: FormikProps<FileLoginFormValues>) => (
-          <Form style={styles.form}>
-            <div>
-              <label style={styles.label}>{fileLabel}</label>
-              <div style={styles.fileUpload} data-testid={fileUploadTestId}>
-                <input
-                  type='file'
-                  accept={fileAccept}
-                  onChange={(e) => {
-                    onFileChange(e);
-                    const file = e.target.files?.[0] || null;
-                    formikProps.setFieldValue('file', file);
-                  }}
-                  style={{ display: 'none' }}
-                  id={fileInputId}
-                  data-testid={DataTestIdsEnum.walletFile}
-                />
+          <Form className='flex flex-col gap-4'>
+            <p className='text-center text-sm text-neutral-400'>
+              Drag &amp; drop your {fileTypeLabel} file here or select file
+            </p>
+
+            <div
+              className='flex flex-col items-center justify-center gap-2 rounded-medium border-2 border-dashed border-neutral-700 px-6 py-10 text-center'
+              data-testid={fileUploadTestId}
+              onDragOver={(event) => event.preventDefault()}
+              onDrop={handleDrop(formikProps)}
+            >
+              <input
+                type='file'
+                accept={fileAccept}
+                onChange={(e) => {
+                  onFileChange(e);
+                  const file = e.target.files?.[0] || null;
+                  formikProps.setFieldValue('file', file);
+                }}
+                className='hidden'
+                id={fileInputId}
+                data-testid={DataTestIdsEnum.walletFile}
+              />
+
+              <FontAwesomeIcon
+                icon={faArrowUpFromBracket}
+                className='h-5 w-5 text-neutral-500'
+              />
+
+              {fileName ? (
+                <div>
+                  <div className='text-sm text-neutral-200'>
+                    {fileLabel} loaded
+                  </div>
+                  <div className='text-xs text-neutral-500'>{fileName}</div>
+                </div>
+              ) : (
                 <label
                   htmlFor={fileInputId}
-                  style={{ cursor: 'pointer', width: '100%', display: 'block' }}
+                  className='cursor-pointer text-sm text-neutral-400'
                 >
-                  {fileName ? (
-                    <div>
-                      <div>✓ {fileLabel} loaded</div>
-                      <div style={{ fontSize: '14px', color: '#aaa' }}>
-                        {fileName}
-                      </div>
-                    </div>
-                  ) : (
-                    placeholder
-                  )}
+                  Drag and drop here or{' '}
+                  <span className='text-brand hover:underline'>
+                    Select a file
+                  </span>
                 </label>
-              </div>
-              {formikProps.errors.file && formikProps.touched.file && (
-                <div style={styles.error}>{formikProps.errors.file}</div>
               )}
-              {error && <div style={styles.error}>{error}</div>}
             </div>
+
+            {formikProps.errors.file && formikProps.touched.file && (
+              <div className='text-sm text-red-500'>
+                {formikProps.errors.file}
+              </div>
+            )}
+            {error && <div className='text-sm text-red-500'>{error}</div>}
 
             {children &&
               typeof children === 'function' &&
               children(formikProps)}
 
-            <div style={styles.buttonGroup}>
-              <button
-                onClick={onClose}
-                style={styles.button}
-                data-testid={DataTestIdsEnum.cancelBtn}
-                type='button'
-              >
-                Cancel
-              </button>
-              <button
-                type='submit'
-                style={styles.button}
-                data-testid={DataTestIdsEnum.submitButton}
-                disabled={
-                  skipValidation
-                    ? formikProps.isSubmitting
-                    : !formikProps.isValid || formikProps.isSubmitting
-                }
-              >
-                Login
-              </button>
-            </div>
+            <button
+              type='submit'
+              className='w-full rounded-low bg-brand py-2.5 text-sm font-semibold text-neutral-900 disabled:cursor-not-allowed disabled:opacity-50'
+              data-testid={DataTestIdsEnum.submitButton}
+              disabled={
+                skipValidation
+                  ? formikProps.isSubmitting
+                  : !formikProps.isValid || formikProps.isSubmitting
+              }
+            >
+              Access Wallet
+            </button>
           </Form>
         )}
       </Formik>

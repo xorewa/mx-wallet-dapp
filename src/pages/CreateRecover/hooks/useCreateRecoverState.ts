@@ -44,7 +44,6 @@ export const useCreateRecoverState = () => {
     : CreateRecoverProviderTypeEnum.recover;
 
   const steps = createRecoverDetails[providerType].titles.length - 1;
-  const showBackButton = false;
 
   const onBack = (event: MouseEvent) => {
     event.preventDefault();
@@ -72,7 +71,6 @@ export const useCreateRecoverState = () => {
     keystoreString,
     mnemonic,
     providerType,
-    showBackButton,
     steps,
     onBack,
     onNext,
