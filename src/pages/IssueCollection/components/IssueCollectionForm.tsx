@@ -96,7 +96,7 @@ export const IssueCollectionForm = () => {
         <div className='flex flex-col'>
           <label
             htmlFor={IssueCollectionFieldsEnum.tokenType}
-            className='block text-sm font-bold mb-2'
+            className='block text-sm font-bold mb-2 text-neutral-300'
           >
             Type:
           </label>
@@ -114,7 +114,7 @@ export const IssueCollectionForm = () => {
                 type='radio'
                 value={nft}
               />
-              <label htmlFor={nft} className='text-sm'>
+              <label htmlFor={nft} className='text-sm text-neutral-300'>
                 {nft}
               </label>
             </div>
@@ -131,7 +131,7 @@ export const IssueCollectionForm = () => {
                 type='radio'
                 value={sft}
               />
-              <label htmlFor={sft} className='text-sm'>
+              <label htmlFor={sft} className='text-sm text-neutral-300'>
                 {sft}
               </label>
             </div>
@@ -148,14 +148,14 @@ export const IssueCollectionForm = () => {
                 type='radio'
                 value={meta}
               />
-              <label htmlFor={meta} className='text-sm'>
+              <label htmlFor={meta} className='text-sm text-neutral-300'>
                 {meta}
               </label>
             </div>
           </div>
         </div>
         <div className='flex flex-col'>
-          <label className='flex items-center gap-2 text-sm font-bold'>
+          <label className='flex items-center gap-2 text-sm font-bold text-neutral-300'>
             <input
               checked={regulatedAsset}
               data-testid={DataTestIdsEnum.regulatedAssetInput}
@@ -167,7 +167,7 @@ export const IssueCollectionForm = () => {
             />
             Regulated Asset
           </label>
-          <div className='mt-2 rounded border border-gray-300 bg-gray-50 p-3 text-sm text-gray-600'>
+          <div className='mt-2 rounded-low border border-neutral-700 bg-neutral-950 p-3 text-sm text-neutral-400'>
             This screen issues a standard NFT, SFT, or MetaESDT collection. When
             enabled, the regulated asset policy is registered as a Dharitri
             binding on top of the issued collection.
@@ -177,12 +177,12 @@ export const IssueCollectionForm = () => {
           <div className='flex flex-col'>
             <label
               htmlFor={IssueCollectionFieldsEnum.assetClassification}
-              className='block text-sm font-bold mb-2'
+              className='block text-sm font-bold mb-2 text-neutral-300'
             >
               Asset classification:
             </label>
             <select
-              className='block w-full p-2 text-sm text-gray-700 border border-gray-300 rounded'
+              className='block w-full rounded-low border border-neutral-700 bg-neutral-950 p-2 text-sm text-neutral-200'
               data-testid={DataTestIdsEnum.assetClassificationInput}
               id={IssueCollectionFieldsEnum.assetClassification}
               name={IssueCollectionFieldsEnum.assetClassification}
@@ -201,10 +201,10 @@ export const IssueCollectionForm = () => {
               </option>
             </select>
             <div
-              className={classNames('mt-2 rounded border p-3 text-sm', {
-                'border-gray-300 bg-gray-50 text-gray-600':
+              className={classNames('mt-2 rounded-low border p-3 text-sm', {
+                'border-neutral-700 bg-neutral-950 text-neutral-400':
                   assetClassificationState.isRegistrySupported,
-                'border-amber-300 bg-amber-50 text-amber-700':
+                'border-amber-700 bg-amber-950 text-amber-400':
                   !assetClassificationState.isRegistrySupported
               })}
               data-testid={DataTestIdsEnum.drwaMrvCategoryNotice}
@@ -216,13 +216,13 @@ export const IssueCollectionForm = () => {
         <div className='flex flex-col'>
           <label
             htmlFor={IssueCollectionFieldsEnum.tokenName}
-            className='block text-sm font-bold mb-2'
+            className='block text-sm font-bold mb-2 text-neutral-300'
           >
             Collection name:
           </label>
           <input
             className={classNames(
-              'block w-full p-2 text-sm text-gray-700 placeholder-gray-400 border border-gray-300 rounded',
+              'block w-full rounded-low border border-neutral-700 bg-neutral-950 p-2 text-sm text-neutral-200 placeholder-neutral-600',
               {
                 'border-red-600': tokenNameHasError
               }
@@ -247,13 +247,13 @@ export const IssueCollectionForm = () => {
         <div className='flex flex-col'>
           <label
             htmlFor={IssueCollectionFieldsEnum.tokenTicker}
-            className='block text-sm font-bold mb-2'
+            className='block text-sm font-bold mb-2 text-neutral-300'
           >
             Collection ticker:
           </label>
           <input
             className={classNames(
-              'block w-full p-2 text-sm text-gray-700 placeholder-gray-400 border border-gray-300 rounded',
+              'block w-full rounded-low border border-neutral-700 bg-neutral-950 p-2 text-sm text-neutral-200 placeholder-neutral-600',
               {
                 'border-red-600': tokenTickerHasError
               }
@@ -279,13 +279,13 @@ export const IssueCollectionForm = () => {
           <div className='flex flex-col'>
             <label
               htmlFor={IssueCollectionFieldsEnum.numDecimals}
-              className='block text-sm font-bold mb-2'
+              className='block text-sm font-bold mb-2 text-neutral-300'
             >
               Decimals:
             </label>
             <input
               className={classNames(
-                'block w-full p-2 text-sm text-gray-700 placeholder-gray-400 border border-gray-300 rounded',
+                'block w-full rounded-low border border-neutral-700 bg-neutral-950 p-2 text-sm text-neutral-200 placeholder-neutral-600',
                 {
                   'border-red-600': numDecimalsHasError
                 }
@@ -310,13 +310,13 @@ export const IssueCollectionForm = () => {
           </div>
         )}
         <div className='flex flex-col'>
-          <div className='block text-sm font-bold mb-2'>
+          <div className='block text-sm font-bold mb-2 text-neutral-300'>
             Collection properties:
           </div>
           <div className='grid grid-cols-1 gap-3 sm:grid-cols-2'>
             {propertyFields.map(({ field, label, testId }) => (
               <label
-                className='flex items-center gap-2 text-sm text-gray-700'
+                className='flex items-center gap-2 text-sm text-neutral-300'
                 htmlFor={field}
                 key={field}
               >
@@ -339,12 +339,12 @@ export const IssueCollectionForm = () => {
             <div className='flex flex-col'>
               <label
                 htmlFor={IssueCollectionFieldsEnum.auditorAddress}
-                className='block text-sm font-bold mb-2'
+                className='block text-sm font-bold mb-2 text-neutral-300'
               >
                 Auditor / verifier address:
               </label>
               <input
-                className='block w-full p-2 text-sm text-gray-700 placeholder-gray-400 border border-gray-300 rounded'
+                className='block w-full rounded-low border border-neutral-700 bg-neutral-950 p-2 text-sm text-neutral-200 placeholder-neutral-600'
                 data-testid={DataTestIdsEnum.auditorAddressInput}
                 id={IssueCollectionFieldsEnum.auditorAddress}
                 name={IssueCollectionFieldsEnum.auditorAddress}
@@ -360,13 +360,13 @@ export const IssueCollectionForm = () => {
           <div className='flex flex-col'>
             <label
               htmlFor={IssueCollectionFieldsEnum.mrvEvidenceUri}
-              className='block text-sm font-bold mb-2'
+              className='block text-sm font-bold mb-2 text-neutral-300'
             >
               MRV evidence URI:
             </label>
             <input
               className={classNames(
-                'block w-full p-2 text-sm text-gray-700 placeholder-gray-400 border border-gray-300 rounded',
+                'block w-full rounded-low border border-neutral-700 bg-neutral-950 p-2 text-sm text-neutral-200 placeholder-neutral-600',
                 {
                   'border-red-600': mrvEvidenceUriHasError
                 }
@@ -390,13 +390,13 @@ export const IssueCollectionForm = () => {
           <div className='flex flex-col'>
             <label
               htmlFor={IssueCollectionFieldsEnum.basketDescription}
-              className='block text-sm font-bold mb-2'
+              className='block text-sm font-bold mb-2 text-neutral-300'
             >
               Basket composition reference:
             </label>
             <input
               className={classNames(
-                'block w-full p-2 text-sm text-gray-700 placeholder-gray-400 border border-gray-300 rounded',
+                'block w-full rounded-low border border-neutral-700 bg-neutral-950 p-2 text-sm text-neutral-200 placeholder-neutral-600',
                 {
                   'border-red-600': basketDescriptionHasError
                 }
@@ -419,15 +419,15 @@ export const IssueCollectionForm = () => {
       </div>
       <div className='mt-4 flex flex-col align-middle'>
         <Button
-          className='mt-4 mx-auto rounded-lg bg-blue-600 px-4 py-2 text-white'
+          className='mt-4 w-full rounded-low bg-brand py-2.5 text-sm font-semibold text-neutral-900 disabled:cursor-not-allowed disabled:opacity-50'
           data-testid={DataTestIdsEnum.issueCollectionBtn}
           disabled={!assetClassificationState.isRegistrySupported}
           type='submit'
         >
-          Issue
+          Continue
         </Button>
         <MxLink
-          className='block w-full mt-2 px-4 py-2 text-sm text-center text-blue-600'
+          className='block w-full mt-2 px-4 py-2 text-sm text-center text-brand'
           data-testid={DataTestIdsEnum.cancelBtn}
           to={RouteNamesEnum.dashboard}
         >

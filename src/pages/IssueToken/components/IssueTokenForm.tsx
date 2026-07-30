@@ -81,7 +81,7 @@ export const IssueTokenForm = () => {
     >
       <div className='flex flex-col gap-4 h-full'>
         <div className='flex flex-col'>
-          <label className='flex items-center gap-2 text-sm font-bold'>
+          <label className='flex items-center gap-2 text-sm font-bold text-neutral-300'>
             <input
               checked={regulatedAsset}
               data-testid={DataTestIdsEnum.regulatedAssetInput}
@@ -93,7 +93,7 @@ export const IssueTokenForm = () => {
             />
             Regulated Asset
           </label>
-          <div className='mt-2 rounded border border-gray-300 bg-gray-50 p-3 text-sm text-gray-600'>
+          <div className='mt-2 rounded-low border border-neutral-700 bg-neutral-950 p-3 text-sm text-neutral-400'>
             This screen issues a standard fungible ESDT. When enabled, the
             regulated asset policy is registered as a Dharitri binding on top of
             the issued token.
@@ -103,12 +103,12 @@ export const IssueTokenForm = () => {
           <div className='flex flex-col'>
             <label
               htmlFor={IssueTokenFieldsEnum.assetClassification}
-              className='block text-sm font-bold mb-2'
+              className='block text-sm font-bold mb-2 text-neutral-300'
             >
               Asset classification:
             </label>
             <select
-              className='block w-full p-2 text-sm text-gray-700 border border-gray-300 rounded'
+              className='block w-full rounded-low border border-neutral-700 bg-neutral-950 p-2 text-sm text-neutral-200'
               data-testid={DataTestIdsEnum.assetClassificationInput}
               id={IssueTokenFieldsEnum.assetClassification}
               name={IssueTokenFieldsEnum.assetClassification}
@@ -127,10 +127,10 @@ export const IssueTokenForm = () => {
               </option>
             </select>
             <div
-              className={classNames('mt-2 rounded border p-3 text-sm', {
-                'border-gray-300 bg-gray-50 text-gray-600':
+              className={classNames('mt-2 rounded-low border p-3 text-sm', {
+                'border-neutral-700 bg-neutral-950 text-neutral-400':
                   assetClassificationState.isRegistrySupported,
-                'border-amber-300 bg-amber-50 text-amber-700':
+                'border-amber-700 bg-amber-950 text-amber-400':
                   !assetClassificationState.isRegistrySupported
               })}
               data-testid={DataTestIdsEnum.drwaMrvCategoryNotice}
@@ -142,13 +142,13 @@ export const IssueTokenForm = () => {
         <div className='flex flex-col'>
           <label
             htmlFor={IssueTokenFieldsEnum.tokenName}
-            className='block text-sm font-bold mb-2'
+            className='block text-sm font-bold mb-2 text-neutral-300'
           >
             Token name:
           </label>
           <input
             className={classNames(
-              'block w-full p-2 text-sm text-gray-700 placeholder-gray-400 border border-gray-300 rounded',
+              'block w-full rounded-low border border-neutral-700 bg-neutral-950 p-2 text-sm text-neutral-200 placeholder-neutral-600',
               {
                 'border-red-600': tokenNameHasError
               }
@@ -173,13 +173,13 @@ export const IssueTokenForm = () => {
         <div className='flex flex-col'>
           <label
             htmlFor={IssueTokenFieldsEnum.tokenTicker}
-            className='block text-sm font-bold mb-2'
+            className='block text-sm font-bold mb-2 text-neutral-300'
           >
             Token ticker:
           </label>
           <input
             className={classNames(
-              'block w-full p-2 text-sm text-gray-700 placeholder-gray-400 border border-gray-300 rounded',
+              'block w-full rounded-low border border-neutral-700 bg-neutral-950 p-2 text-sm text-neutral-200 placeholder-neutral-600',
               {
                 'border-red-600': tokenTickerHasError
               }
@@ -204,13 +204,13 @@ export const IssueTokenForm = () => {
         <div className='flex flex-col'>
           <label
             htmlFor={IssueTokenFieldsEnum.mintedValue}
-            className='block text-sm font-bold mb-2'
+            className='block text-sm font-bold mb-2 text-neutral-300'
           >
             Mint amount:
           </label>
           <input
             className={classNames(
-              'block w-full p-2 text-sm text-gray-700 placeholder-gray-400 border border-gray-300 rounded',
+              'block w-full rounded-low border border-neutral-700 bg-neutral-950 p-2 text-sm text-neutral-200 placeholder-neutral-600',
               {
                 'border-red-600': mintedValueHasError
               }
@@ -236,13 +236,13 @@ export const IssueTokenForm = () => {
         <div className='flex flex-col'>
           <label
             htmlFor={IssueTokenFieldsEnum.numDecimals}
-            className='block text-sm font-bold mb-2'
+            className='block text-sm font-bold mb-2 text-neutral-300'
           >
             Token decimals:
           </label>
           <input
             className={classNames(
-              'block w-full p-2 text-sm text-gray-700 placeholder-gray-400 border border-gray-300 rounded',
+              'block w-full rounded-low border border-neutral-700 bg-neutral-950 p-2 text-sm text-neutral-200 placeholder-neutral-600',
               {
                 'border-red-600': numDecimalsHasError
               }
@@ -266,11 +266,13 @@ export const IssueTokenForm = () => {
           )}
         </div>
         <div className='flex flex-col'>
-          <div className='block text-sm font-bold mb-2'>Token properties:</div>
+          <div className='block text-sm font-bold mb-2 text-neutral-300'>
+            Token properties:
+          </div>
           <div className='grid grid-cols-1 gap-3 sm:grid-cols-2'>
             {propertyFields.map(({ field, label, testId }) => (
               <label
-                className='flex items-center gap-2 text-sm text-gray-700'
+                className='flex items-center gap-2 text-sm text-neutral-300'
                 htmlFor={field}
                 key={field}
               >
@@ -293,12 +295,12 @@ export const IssueTokenForm = () => {
             <div className='flex flex-col'>
               <label
                 htmlFor={IssueTokenFieldsEnum.auditorAddress}
-                className='block text-sm font-bold mb-2'
+                className='block text-sm font-bold mb-2 text-neutral-300'
               >
                 Auditor / verifier address:
               </label>
               <input
-                className='block w-full p-2 text-sm text-gray-700 placeholder-gray-400 border border-gray-300 rounded'
+                className='block w-full rounded-low border border-neutral-700 bg-neutral-950 p-2 text-sm text-neutral-200 placeholder-neutral-600'
                 data-testid={DataTestIdsEnum.auditorAddressInput}
                 id={IssueTokenFieldsEnum.auditorAddress}
                 name={IssueTokenFieldsEnum.auditorAddress}
@@ -314,13 +316,13 @@ export const IssueTokenForm = () => {
           <div className='flex flex-col'>
             <label
               htmlFor={IssueTokenFieldsEnum.mrvEvidenceUri}
-              className='block text-sm font-bold mb-2'
+              className='block text-sm font-bold mb-2 text-neutral-300'
             >
               MRV evidence URI:
             </label>
             <input
               className={classNames(
-                'block w-full p-2 text-sm text-gray-700 placeholder-gray-400 border border-gray-300 rounded',
+                'block w-full rounded-low border border-neutral-700 bg-neutral-950 p-2 text-sm text-neutral-200 placeholder-neutral-600',
                 {
                   'border-red-600': mrvEvidenceUriHasError
                 }
@@ -344,13 +346,13 @@ export const IssueTokenForm = () => {
           <div className='flex flex-col'>
             <label
               htmlFor={IssueTokenFieldsEnum.basketDescription}
-              className='block text-sm font-bold mb-2'
+              className='block text-sm font-bold mb-2 text-neutral-300'
             >
               Basket composition reference:
             </label>
             <input
               className={classNames(
-                'block w-full p-2 text-sm text-gray-700 placeholder-gray-400 border border-gray-300 rounded',
+                'block w-full rounded-low border border-neutral-700 bg-neutral-950 p-2 text-sm text-neutral-200 placeholder-neutral-600',
                 {
                   'border-red-600': basketDescriptionHasError
                 }
@@ -373,15 +375,15 @@ export const IssueTokenForm = () => {
       </div>
       <div className='mt-4 flex flex-col align-middle'>
         <Button
-          className='mt-4 mx-auto rounded-lg bg-blue-600 px-4 py-2 text-white'
+          className='mt-4 w-full rounded-low bg-brand py-2.5 text-sm font-semibold text-neutral-900 disabled:cursor-not-allowed disabled:opacity-50'
           data-testid={DataTestIdsEnum.issueTokenBtn}
           disabled={!assetClassificationState.isRegistrySupported}
           type='submit'
         >
-          Issue
+          Continue
         </Button>
         <MxLink
-          className='block w-full mt-2 px-4 py-2 text-sm text-center text-blue-600'
+          className='block w-full mt-2 px-4 py-2 text-sm text-center text-brand'
           data-testid={DataTestIdsEnum.cancelBtn}
           to={RouteNamesEnum.dashboard}
         >

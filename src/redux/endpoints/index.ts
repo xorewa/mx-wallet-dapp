@@ -1,3 +1,4 @@
+export * from './economics.endpoint';
 export * from './faucet.endpoint';
 export * from './nfts.endpoint';
 export * from './tokens.endpoint';

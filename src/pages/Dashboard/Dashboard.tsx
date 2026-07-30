@@ -1,34 +1,14 @@
 import { useEffect } from 'react';
 import { useScrollToElement, useSignWithRedirect } from 'hooks';
 import { refreshAccount, useGetAccountInfo } from 'lib/sdkDapp';
-import { WidgetType } from 'types/widget.types';
 import { AuthRedirectWrapper } from 'wrappers';
-import { Widget } from './components';
+import {
+  DashboardHero,
+  StakingCTA,
+  ValidatorsCard,
+  Widget
+} from './components';
 import { Account, NFTs, Tokens, Transactions } from './widgets';
-
-const WIDGETS: WidgetType[] = [
-  {
-    title: 'Tokens',
-    widget: Tokens,
-    description: 'Tokens for the connected account',
-    reference:
-      'https://api.multiversx.com/#/accounts/AccountController_getAccountTokens'
-  },
-  {
-    title: 'NFTs',
-    widget: NFTs,
-    description: 'NFTs for the connected account',
-    reference:
-      'https://api.multiversx.com/#/accounts/AccountController_getAccountNfts'
-  },
-  {
-    title: 'Transactions',
-    widget: Transactions,
-    description: 'Transactions list for the connected account',
-    reference:
-      'https://api.multiversx.com/#/accounts/AccountController_getAccountTransactions'
-  }
-];
 
 export const Dashboard = () => {
   useScrollToElement();
@@ -42,10 +22,39 @@ export const Dashboard = () => {
   return (
     <AuthRedirectWrapper>
       <div className='flex flex-col gap-6 w-full'>
+        <DashboardHero />
+
         <Account />
-        {WIDGETS.map((element) => (
-          <Widget key={element.title} {...element} />
-        ))}
+
+        <div className='flex flex-col gap-6 lg:flex-row'>
+          <div className='flex-1'>
+            <Widget
+              title='Tokens'
+              widget={Tokens}
+              description='Tokens for the connected account'
+              reference='https://api.multiversx.com/#/accounts/AccountController_getAccountTokens'
+            />
+          </div>
+          <div className='flex-1'>
+            <StakingCTA />
+          </div>
+        </div>
+
+        <ValidatorsCard />
+
+        <Widget
+          title='NFTs'
+          widget={NFTs}
+          description='NFTs for the connected account'
+          reference='https://api.multiversx.com/#/accounts/AccountController_getAccountNfts'
+        />
+
+        <Widget
+          title='Transactions'
+          widget={Transactions}
+          description='Transactions list for the connected account'
+          reference='https://api.multiversx.com/#/accounts/AccountController_getAccountTransactions'
+        />
       </div>
     </AuthRedirectWrapper>
   );

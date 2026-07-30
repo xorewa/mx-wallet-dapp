@@ -2,12 +2,15 @@ import {
   faArrowDown,
   faArrowUp,
   faRotate,
-  faShieldHalved
+  faShieldHalved,
+  faSitemap
 } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import classNames from 'classnames';
+import { useSelector } from 'react-redux';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { RouteNamesEnum } from 'localConstants/routes';
+import { networkSelector } from 'redux/selectors';
 
 interface ActionRailButtonProps {
   label: string;
@@ -46,9 +49,10 @@ const ActionRailButton = ({
 export const ActionRail = () => {
   const navigate = useNavigate();
   const { pathname } = useLocation();
+  const { activeNetwork } = useSelector(networkSelector);
 
   return (
-    <aside className='hidden lg:flex w-sidebar-width shrink-0 flex-col items-center gap-2 border-l border-neutral-800 bg-neutral-900 py-4'>
+    <aside className='sticky top-0 hidden max-h-screen w-sidebar-width shrink-0 self-start flex-col items-center gap-2 border-l border-neutral-800 bg-neutral-900 py-4 lg:flex'>
       <ActionRailButton
         label='Send'
         icon={faArrowUp}
@@ -57,6 +61,14 @@ export const ActionRail = () => {
       />
       <ActionRailButton label='Receive' icon={faArrowDown} disabled />
       <ActionRailButton label='Swap' icon={faRotate} disabled />
+      {activeNetwork.hasSovereignTransfer && (
+        <ActionRailButton
+          label='Sovereign Transfer'
+          icon={faSitemap}
+          isActive={pathname === RouteNamesEnum.sovereignTransfer}
+          onClick={() => navigate(RouteNamesEnum.sovereignTransfer)}
+        />
+      )}
       <ActionRailButton
         label='Not Guarded'
         icon={faShieldHalved}

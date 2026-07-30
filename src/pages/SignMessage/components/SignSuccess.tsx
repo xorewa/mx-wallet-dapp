@@ -1,4 +1,5 @@
-import { Label } from 'components/Label';
+import { faCircleCheck } from '@fortawesome/free-solid-svg-icons';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { Message } from 'lib/sdkCore';
 import { CopyButton } from 'lib/sdkDapp';
 import { decodeMessage } from '../helpers';
@@ -14,39 +15,33 @@ export const SignSuccess = (props: VerifyMessagePropsType) => {
     return null;
   }
 
-  const { encodedMessage, decodedMessage } = decodeMessage({
+  const { encodedMessage } = decodeMessage({
     message: props.message,
     signature: props.signature
   });
 
+  const signaturePayload = JSON.stringify({
+    message: encodedMessage,
+    signature: `0x${props.signature}`
+  });
+
   return (
-    <div className='flex flex-col gap-6'>
-      <div className='flex flex-col w-[calc(100%-50px)]'>
-        <div className='flex flex-row w-full gap-2'>
-          <Label>Signature:</Label>
+    <div className='flex flex-col items-center gap-4 text-center'>
+      <FontAwesomeIcon icon={faCircleCheck} className='h-10 w-10 text-brand' />
+      <p className='text-lg font-semibold text-neutral-100'>Message signed!</p>
+      <p className='text-sm text-neutral-500'>
+        You can check out your signature below.
+      </p>
 
-          <textarea
-            readOnly
-            className='w-full resize-none outline-none bg-transparent'
-            rows={2}
-            defaultValue={props.signature}
-          />
-          <CopyButton text={props.signature} />
-        </div>
-
-        <div className='flex flex-row w-full gap-2'>
-          <Label>Encoded message:</Label>
-          <p>{encodedMessage}</p>
-        </div>
-
-        <div className='flex flex-row w-full gap-2'>
-          <Label>Decoded message:</Label>
-          <textarea
-            readOnly
-            className='resize-none outline-none text-green-700 bg-transparent'
-            rows={1}
-            value={decodedMessage}
-            placeholder='Decoded message'
+      <div className='w-full text-left'>
+        <p className='mb-1 text-xs text-neutral-500'>Signature</p>
+        <div className='flex items-start gap-2 rounded-low border border-neutral-700 bg-neutral-950 p-3'>
+          <p className='flex-1 break-all text-xs text-neutral-300'>
+            {signaturePayload}
+          </p>
+          <CopyButton
+            text={signaturePayload}
+            className='shrink-0 text-neutral-500 hover:text-neutral-200'
           />
         </div>
       </div>

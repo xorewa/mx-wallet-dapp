@@ -6,7 +6,8 @@ export {
   ROLES_ENDPOINT,
   COLLECTIONS_ENDPOINT,
   NETWORK_CONFIG_ENDPOINT,
-  ADDRESS_ENDPOINT
+  ADDRESS_ENDPOINT,
+  ECONOMICS_ENDPOINT
 } from '@multiversx/sdk-dapp/out/apiCalls/endpoints';
 
 export {

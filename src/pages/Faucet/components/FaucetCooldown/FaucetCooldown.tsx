@@ -52,11 +52,11 @@ export const FaucetCooldown = ({
   return (
     <FeaturePageLayout title='Faucet Cooldown'>
       <div className='flex flex-col items-center pb-5'>
-        <p className='text-sm text-gray-500 mb-2 text-center'>
+        <p className='text-sm text-neutral-500 mb-2 text-center'>
           Funds already received. You can request {token} again in:
         </p>
         <p
-          className='text-4xl font-bold text-gray-900 mb-5 tabular-nums'
+          className='text-4xl font-bold text-neutral-100 mb-5 tabular-nums'
           data-testid={DataTestIdsEnum.faucetErrorMessage}
         >
           {formatRemaining(remaining)}

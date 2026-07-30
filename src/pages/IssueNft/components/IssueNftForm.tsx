@@ -37,12 +37,12 @@ export const IssueNftForm = () => {
         <div className='flex flex-col'>
           <label
             htmlFor={IssueNftFieldsEnum.collection}
-            className='block text-sm font-bold mb-2'
+            className='block text-sm font-bold mb-2 text-neutral-300'
           >
             Collection:
           </label>
           <Select
-            className='text-sm text-gray-700 placeholder-gray-400 w-full'
+            className='text-sm w-full'
             id={IssueNftFieldsEnum.collection}
             isLoading={isLoading}
             options={collections}
@@ -54,6 +54,31 @@ export const IssueNftForm = () => {
               formik.setFieldTouched(IssueNftFieldsEnum.collection, true)
             }
             value={formik.values[IssueNftFieldsEnum.collection]}
+            styles={{
+              control: (base) => ({
+                ...base,
+                backgroundColor: '#0a0a0a',
+                borderColor: '#404040',
+                minHeight: '38px'
+              }),
+              singleValue: (base) => ({ ...base, color: '#e5e5e5' }),
+              input: (base) => ({ ...base, color: '#e5e5e5' }),
+              placeholder: (base) => ({ ...base, color: '#525252' }),
+              menu: (base) => ({
+                ...base,
+                backgroundColor: '#202020',
+                border: '1px solid #404040'
+              }),
+              option: (base, state) => ({
+                ...base,
+                backgroundColor: state.isFocused ? '#262626' : '#202020',
+                color: '#e5e5e5'
+              }),
+              indicatorSeparator: (base) => ({
+                ...base,
+                backgroundColor: '#404040'
+              })
+            }}
           />
           {collectionHasError && (
             <div
@@ -67,13 +92,13 @@ export const IssueNftForm = () => {
         <div className='flex flex-col'>
           <label
             htmlFor={IssueNftFieldsEnum.name}
-            className='block text-sm font-bold mb-2'
+            className='block text-sm font-bold mb-2 text-neutral-300'
           >
             Name:
           </label>
           <input
             className={classNames(
-              'block w-full p-2 text-sm text-gray-700 placeholder-gray-400 border border-gray-300 rounded',
+              'block w-full rounded-low border border-neutral-700 bg-neutral-950 p-2 text-sm text-neutral-200 placeholder-neutral-600',
               {
                 'border-red-600': nameHasError
               }
@@ -99,13 +124,13 @@ export const IssueNftForm = () => {
           <div className='flex flex-col'>
             <label
               htmlFor={IssueNftFieldsEnum.quantity}
-              className='block text-sm font-bold mb-2'
+              className='block text-sm font-bold mb-2 text-neutral-300'
             >
               Quantity:
             </label>
             <input
               className={classNames(
-                'block w-full p-2 text-sm text-gray-700 placeholder-gray-400 border border-gray-300 rounded',
+                'block w-full rounded-low border border-neutral-700 bg-neutral-950 p-2 text-sm text-neutral-200 placeholder-neutral-600',
                 {
                   'border-red-600': quantityHasError
                 }
@@ -132,13 +157,13 @@ export const IssueNftForm = () => {
         <div className='flex flex-col'>
           <label
             htmlFor={IssueNftFieldsEnum.royalties}
-            className='block text-sm font-bold mb-2'
+            className='block text-sm font-bold mb-2 text-neutral-300'
           >
             Royalties:
           </label>
           <input
             className={classNames(
-              'block w-full p-2 text-sm text-gray-700 placeholder-gray-400 border border-gray-300 rounded',
+              'block w-full rounded-low border border-neutral-700 bg-neutral-950 p-2 text-sm text-neutral-200 placeholder-neutral-600',
               {
                 'border-red-600': royaltiesHasError
               }
@@ -164,13 +189,13 @@ export const IssueNftForm = () => {
         <div className='flex flex-col'>
           <label
             htmlFor={IssueNftFieldsEnum.imageUrl}
-            className='block text-sm font-bold mb-2'
+            className='block text-sm font-bold mb-2 text-neutral-300'
           >
             Image URL:
           </label>
           <input
             className={classNames(
-              'block w-full p-2 text-sm text-gray-700 placeholder-gray-400 border border-gray-300 rounded',
+              'block w-full rounded-low border border-neutral-700 bg-neutral-950 p-2 text-sm text-neutral-200 placeholder-neutral-600',
               {
                 'border-red-600': imageUrlHasError
               }
@@ -202,7 +227,7 @@ export const IssueNftForm = () => {
               automatically — grant it once, then create.
             </p>
             <Button
-              className='rounded-lg bg-blue-600 px-4 py-2 text-white disabled:bg-gray-200 disabled:text-black disabled:cursor-not-allowed'
+              className='rounded-low bg-brand px-4 py-2 text-sm font-semibold text-neutral-900 disabled:cursor-not-allowed disabled:opacity-50'
               data-testid={DataTestIdsEnum.grantCreateRoleBtn}
               disabled={isGrantingRole}
               onClick={grantCreateRole}
@@ -213,17 +238,17 @@ export const IssueNftForm = () => {
           </div>
         )}
         <Button
-          className='mt-4 mx-auto rounded-lg bg-blue-600 px-4 py-2 text-white disabled:bg-gray-200 disabled:text-black disabled:cursor-not-allowed'
+          className='mt-4 w-full rounded-low bg-brand py-2.5 text-sm font-semibold text-neutral-900 disabled:cursor-not-allowed disabled:opacity-50'
           data-testid={DataTestIdsEnum.issueNftBtn}
           disabled={
             Boolean(selectedCollection) && !canCreateOnSelectedCollection
           }
           type='submit'
         >
-          Create
+          Continue
         </Button>
         <MxLink
-          className='block w-full mt-2 px-4 py-2 text-sm text-center text-blue-600'
+          className='block w-full mt-2 px-4 py-2 text-sm text-center text-brand'
           data-testid={DataTestIdsEnum.cancelBtn}
           to={RouteNamesEnum.dashboard}
         >

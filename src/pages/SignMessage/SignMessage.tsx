@@ -1,14 +1,6 @@
-import { MouseEvent, useEffect, useState } from 'react';
-import {
-  faArrowsRotate,
-  faBroom,
-  faFileSignature
-} from '@fortawesome/free-solid-svg-icons';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
-import { Button } from 'components/Button';
-import { OutputContainer } from 'components/OutputContainer';
 import { useReplyToDapp, useReplyWithCancelled } from 'hooks';
 import { Address, Message } from 'lib/sdkCore';
 import { getAccountProvider, useGetAccount } from 'lib/sdkDapp';
@@ -21,7 +13,7 @@ import { DataTestIdsEnum } from 'localConstants/dataTestIds.enum';
 import { RouteNamesEnum } from 'localConstants/routes';
 import { hookSelector } from 'redux/selectors';
 import { resetHook } from 'redux/slices';
-import { SignFailure, SignSuccess } from './components';
+import { SignFailure, SignStepIndicator, SignSuccess } from './components';
 
 export const SignMessage = () => {
   const { hookUrl } = useSelector(hookSelector);
@@ -113,9 +105,7 @@ export const SignMessage = () => {
     }
   };
 
-  const handleClear = (e: MouseEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
+  const handleClear = () => {
     setSignature('');
     setState('pending');
   };
@@ -129,67 +119,88 @@ export const SignMessage = () => {
     }
   };
 
+  const step = state === 'pending' ? 1 : 2;
+
   return (
-    <div className='flex flex-col gap-6'>
-      <OutputContainer className='p-0 m-0 border-none'>
-        {!['success', 'error'].includes(state) && (
-          <textarea
-            placeholder='Write message here'
-            className='resize-none w-full h-32 rounded-lg border border-gray-300 p-3 focus:outline-none focus:border-blue-500 text-gray-800'
-            value={message}
-            onChange={(event) => {
-              setMessage(event.currentTarget.value);
-            }}
-          />
+    <div className='mx-auto flex w-full max-w-lg flex-col gap-6 rounded-medium bg-neutral-900 p-8'>
+      <SignStepIndicator step={step} />
+
+      {state === 'pending' && (
+        <>
+          <div className='text-center'>
+            <h1 className='text-xl font-semibold text-neutral-100'>
+              Message Signing
+            </h1>
+            <p className='mt-1 text-sm text-neutral-500'>
+              Type in the message that you would like to sign
+            </p>
+          </div>
+
+          <div>
+            <p className='mb-1 text-xs text-neutral-500'>Message to sign</p>
+            <textarea
+              placeholder='Write message here'
+              className='h-32 w-full resize-none rounded-low border border-neutral-700 bg-neutral-950 p-3 text-sm text-neutral-200 placeholder-neutral-600 focus:border-brand focus:outline-none'
+              value={message}
+              onChange={(event) => {
+                setMessage(event.currentTarget.value);
+              }}
+            />
+          </div>
+        </>
+      )}
+
+      {state === 'success' && signedMessage != null && (
+        <SignSuccess
+          message={signedMessage}
+          signature={signature}
+          address={address}
+        />
+      )}
+
+      {state === 'error' && <SignFailure />}
+
+      <div className='flex flex-col items-center gap-3'>
+        {state === 'pending' && (
+          <button
+            type='button'
+            data-testid={DataTestIdsEnum.signMessageBtn}
+            onClick={handleSubmit}
+            disabled={!message.trim()}
+            className='w-full rounded-low bg-brand py-2.5 text-sm font-semibold text-neutral-900 disabled:cursor-not-allowed disabled:opacity-50'
+          >
+            Sign
+          </button>
         )}
 
-        {state === 'success' && signedMessage != null && (
-          <SignSuccess
-            message={signedMessage}
-            signature={signature}
-            address={address}
-          />
+        {state === 'success' && (
+          <button
+            type='button'
+            onClick={handleClear}
+            className='w-full rounded-low bg-brand py-2.5 text-sm font-semibold text-neutral-900'
+          >
+            Sign another message
+          </button>
         )}
 
-        {state === 'error' && <SignFailure />}
-      </OutputContainer>
-      <div className='flex gap-2 items-center justify-center'>
-        {['success', 'error'].includes(state) ? (
-          <>
-            <Button
-              data-testid='closeTransactionSuccessBtn'
-              id='closeButton'
-              onClick={handleClear}
-            >
-              <>
-                <FontAwesomeIcon
-                  icon={state === 'success' ? faBroom : faArrowsRotate}
-                  className='mr-1'
-                />
-                {state === 'error' ? 'Try again' : 'Clear'}
-              </>
-            </Button>
-          </>
-        ) : (
-          <>
-            <Button
-              data-testid={DataTestIdsEnum.signMessageBtn}
-              onClick={handleSubmit}
-              disabled={!message.trim()}
-            >
-              <>
-                <FontAwesomeIcon icon={faFileSignature} className='mr-1' />
-                Sign
-              </>
-            </Button>
-            <Button
-              data-testid={DataTestIdsEnum.cancelSignMessageBtn}
-              onClick={handleCancel}
-            >
-              Cancel
-            </Button>
-          </>
+        {state === 'error' && (
+          <button
+            type='button'
+            onClick={handleClear}
+            className='w-full rounded-low bg-brand py-2.5 text-sm font-semibold text-neutral-900'
+          >
+            Try again
+          </button>
         )}
+
+        <button
+          type='button'
+          data-testid={DataTestIdsEnum.cancelSignMessageBtn}
+          onClick={handleCancel}
+          className='text-sm text-brand hover:underline'
+        >
+          Close
+        </button>
       </div>
     </div>
   );

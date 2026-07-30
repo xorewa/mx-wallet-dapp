@@ -46,7 +46,7 @@ export const FaucetScreen = ({
   return (
     <div className='flex flex-col items-center pb-5'>
       <p
-        className='text-sm text-gray-400 mb-10'
+        className='text-sm text-neutral-500 mb-10 text-center'
         data-testid={DataTestIdsEnum.modalSubtitle}
       >
         You can request {settings.token} every 24 hours
@@ -75,6 +75,7 @@ export const FaucetScreen = ({
         })}
         id={DataTestIdsEnum.requestFundsButton}
         onClick={handleRequestTokens}
+        className='rounded-low bg-neutral-800 px-6 py-2.5 text-sm font-semibold text-neutral-200 hover:bg-neutral-700 disabled:cursor-not-allowed disabled:opacity-50'
       >
         {isLoading ? 'Requesting...' : 'Request Tokens'}
       </Button>

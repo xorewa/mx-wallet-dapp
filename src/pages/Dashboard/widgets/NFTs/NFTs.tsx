@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { useSelector } from 'react-redux';
+import { EmptyState } from 'components/EmptyState';
 import { MxLink } from 'components/MxLink';
 import { OutputContainer } from 'components/OutputContainer';
 import { useGetAccountInfo } from 'lib/sdkDapp';
@@ -21,9 +22,7 @@ export const NFTs = () => {
   if (!isLoading && nftsData?.length === 0) {
     return (
       <div className='flex flex-col'>
-        <OutputContainer>
-          <p className='text-gray-400'>No NFTs found</p>
-        </OutputContainer>
+        <EmptyState text='No NFTs or SFTs owned! Your NFTs and SFTs will appear here.' />
         <div className='mt-5 flex flex-row gap-4'>
           <MxLink
             className='inline-block rounded-lg bg-blue-600 px-4 py-2 text-sm text-white'

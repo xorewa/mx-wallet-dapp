@@ -85,11 +85,7 @@ const routesObject: Partial<
     path: RouteNamesEnum.signMessage,
     authenticatedRoute: true,
     title: 'Sign Message',
-    component: () => (
-      <FeaturePageLayout title='Sign Message'>
-        <SignMessage />
-      </FeaturePageLayout>
-    )
+    component: SignMessage
   },
   [RouteNamesEnum.sovereignTransfer]: {
     path: RouteNamesEnum.sovereignTransfer,

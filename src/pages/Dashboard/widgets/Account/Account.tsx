@@ -10,15 +10,13 @@ import {
 } from 'lib/sdkDapp';
 import { DataTestIdsEnum } from 'localConstants';
 import { RouteNamesEnum } from 'localConstants/routes';
-import { FaucetButton } from 'pages/Faucet/components/FaucetButton/FaucetButton';
 import { networkSelector } from 'redux/selectors';
 
 export const Account = () => {
   const { network } = useGetNetworkConfig();
   const { address, account } = useGetAccountInfo();
   const { activeNetwork } = useSelector(networkSelector);
-  const { hasRegisterToken, hasSovereignTransfer } = activeNetwork as any;
-  const explorerAddress = network.explorerAddress;
+  const { hasRegisterToken } = activeNetwork as any;
 
   return (
     <div className='rounded-xl bg-gray-950 p-6 text-white sm:text-left'>
@@ -59,39 +57,8 @@ export const Account = () => {
               </div>
             </div>
           </div>
-          <div className='flex flex-row flex-wrap gap-4'>
-            <a
-              href={`${explorerAddress}/accounts/${address}`}
-              target='_blank'
-              className='inline-block rounded-lg bg-blue-600 px-4 py-2 text-sm text-white'
-            >
-              Open in Explorer
-            </a>
-            <FaucetButton />
-            <MxLink
-              className='inline-block rounded-lg bg-blue-600 px-4 py-2 text-sm text-white'
-              data-testid={DataTestIdsEnum.sendBtn}
-              to={RouteNamesEnum.send}
-            >
-              Send
-            </MxLink>
-            <MxLink
-              className='inline-block rounded-lg bg-blue-600 px-4 py-2 text-sm text-white'
-              data-testid={DataTestIdsEnum.signMessageBtn}
-              to={RouteNamesEnum.signMessage}
-            >
-              Sign Message
-            </MxLink>
-            {hasSovereignTransfer && (
-              <MxLink
-                className='inline-block rounded-lg bg-blue-600 px-4 py-2 text-sm text-white'
-                data-testid={DataTestIdsEnum.sovereignTransferBtn}
-                to={RouteNamesEnum.sovereignTransfer}
-              >
-                Sovereign Transfer
-              </MxLink>
-            )}
-            {hasRegisterToken && (
+          {hasRegisterToken && (
+            <div className='flex flex-row flex-wrap gap-4'>
               <MxLink
                 className='inline-block rounded-lg bg-blue-600 px-4 py-2 text-sm text-white'
                 data-testid={DataTestIdsEnum.registerTokenBtn}
@@ -99,8 +66,8 @@ export const Account = () => {
               >
                 Register Token
               </MxLink>
-            )}
-          </div>
+            </div>
+          )}
         </div>
         <div className='mb-2 hidden justify-center sm:block'>
           <QRCode

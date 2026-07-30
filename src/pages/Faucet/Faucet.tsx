@@ -23,7 +23,7 @@ export const Faucet = () => {
       <FaucetContent />
       <Button
         data-testid={DataTestIdsEnum.cancelFaucetBtn}
-        className='mx-auto text-blue-600 text-sm'
+        className='mx-auto text-brand text-sm'
         id='closeButton'
         onClick={handleFaucetCloseFlow}
       >

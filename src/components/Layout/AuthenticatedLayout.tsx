@@ -9,14 +9,14 @@ export const AuthenticatedLayout = ({ children }: PropsWithChildren) => {
   return (
     <div className='flex h-screen flex-col overflow-hidden bg-neutral-950 text-neutral-200'>
       <TopBar />
-      <div className='flex min-h-0 flex-1'>
+      <div className='flex min-h-0 flex-1 overflow-y-auto'>
         <Sidebar />
-        <main className='flex flex-1 flex-col overflow-y-auto p-6'>
+        <main className='flex flex-1 flex-col p-6'>
           <AuthRedirectWrapper>{children}</AuthRedirectWrapper>
-          <Footer />
         </main>
         <ActionRail />
       </div>
+      <Footer />
     </div>
   );
 };

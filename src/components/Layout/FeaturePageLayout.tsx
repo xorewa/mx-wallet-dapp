@@ -11,9 +11,11 @@ export const FeaturePageLayout = ({
   className = ''
 }: FeaturePageLayoutProps) => (
   <div
-    className={`flex flex-col p-6 max-w-2xl w-full bg-white shadow-md rounded h-full mx-auto mt-12 ${className}`}
+    className={`mx-auto flex w-full max-w-lg flex-col gap-4 rounded-medium bg-neutral-900 p-8 ${className}`}
   >
-    <h2 className='text-2xl font-bold p-2 mb-2 text-center'>{title}</h2>
+    <h2 className='text-center text-xl font-semibold text-neutral-100'>
+      {title}
+    </h2>
     {children}
   </div>
 );

@@ -8,9 +8,13 @@ export const sharedNetworks: NetworkType[] = [
     name: 'Devnet',
     apiAddress: 'https://devnet-api.multiversx.com',
     gatewayUrl: '',
-    // Local NewArc mx-lite-extras-service (faucet) on :3031, captcha-bypassed, 1 EGLD.
-    // (Port 3001 is occupied by mx-api-service; devnet faucet extras runs on 3031.)
-    extrasApi: 'http://localhost:3031',
+    // Was pointed at a local proxy (localhost:3031) whose own upstream was a
+    // dead Cloudflare quick-tunnel — faucet requests reported success but
+    // never reached the real chain. Real devnet faucet requires reCAPTCHA
+    // (no site key configured here), so self-service funding is honestly
+    // unavailable until VITE_APP_GOOGLE_RECAPTCHA_KEY is set, rather than a
+    // silent false success. Use ldevnet for captcha-bypassed local funding.
+    extrasApi: 'https://devnet-extras-api.multiversx.com',
     sampleAuthenticatedDomains: ['https://devnet-api.multiversx.com'],
     sovereignContractAddress: '',
     walletAddress: 'https://devnet-wallet.multiversx.com',

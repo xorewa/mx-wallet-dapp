@@ -42,7 +42,7 @@ export const Dropdown = ({
       <Button
         aria-expanded='true'
         aria-haspopup='true'
-        className='flex flex-row flex-nowrap items-center justify-center w-full px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-gray-100 focus:ring-indigo-500'
+        className='flex flex-row flex-nowrap items-center justify-center w-full rounded-low bg-neutral-800 px-4 py-2 text-sm font-medium text-neutral-200 hover:bg-neutral-700 focus:outline-none'
         data-testid={DataTestIdsEnum.activeNetwork}
         onClick={toggleDropdown}
       >
@@ -52,7 +52,7 @@ export const Dropdown = ({
 
       {isOpen && (
         <div
-          className='origin-top-right absolute right-0 mt-2 w-56 rounded-md shadow-lg bg-white ring-1 ring-black ring-opacity-5 focus:outline-none'
+          className='origin-top-right absolute right-0 mt-2 w-56 rounded-medium bg-neutral-825 shadow-lg ring-1 ring-neutral-700 focus:outline-none'
           role='menu'
           aria-orientation='vertical'
           aria-labelledby='menu-button'
@@ -61,7 +61,7 @@ export const Dropdown = ({
           <div className='py-1' role='none'>
             {options.map((option, index) => (
               <Button
-                className='w-full text-left block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 hover:text-gray-900'
+                className='w-full text-left block px-4 py-2 text-sm text-neutral-300 hover:bg-neutral-800 hover:text-neutral-100'
                 data-testid={option.value}
                 key={`${option.value}-${index}`}
                 onClick={handleSelectOption(option)}

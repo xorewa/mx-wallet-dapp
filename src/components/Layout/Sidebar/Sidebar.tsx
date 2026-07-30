@@ -120,7 +120,7 @@ export const Sidebar = () => {
   const { pathname } = useLocation();
 
   return (
-    <aside className='hidden md:flex w-sidebar-nav-width shrink-0 flex-col gap-5 overflow-y-auto bg-neutral-900 py-4 px-3'>
+    <aside className='sticky top-0 hidden max-h-screen w-sidebar-nav-width shrink-0 self-start flex-col gap-5 overflow-y-auto bg-neutral-900 py-4 px-3 md:flex'>
       {groups.map((group, groupIndex) => (
         <div
           key={group.label ?? `group-${groupIndex}`}

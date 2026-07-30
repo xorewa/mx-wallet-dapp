@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { useSelector } from 'react-redux';
+import { EmptyState } from 'components/EmptyState';
 import { OutputContainer } from 'components/OutputContainer';
 import { getActiveTransactionsStatus, TransactionsTable } from 'lib/sdkDapp';
 import { networkSelector } from 'redux/selectors';
@@ -24,9 +25,10 @@ export const Transactions = (props: TransactionsPropsType) => {
 
   if (!isLoading && transactions.length === 0) {
     return (
-      <OutputContainer>
-        <p className='text-gray-400'>No transactions found</p>
-      </OutputContainer>
+      <EmptyState
+        text='No transactions available. You have not made any transactions as of yet.'
+        showViewAll={false}
+      />
     );
   }
 
