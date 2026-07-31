@@ -3,6 +3,8 @@ import classNames from 'classnames';
 import Select from 'react-select';
 import { Button } from 'components/Button';
 import { MxLink } from 'components/MxLink';
+import { TransactionProcessingScreen } from 'components/TransactionProcessingScreen';
+import { useCloseToolModal } from 'hooks';
 import { DataTestIdsEnum } from 'localConstants';
 import { RouteNamesEnum } from 'localConstants/routes';
 import { SendTypeEnum } from 'types';
@@ -22,13 +24,28 @@ export const SovereignTransferForm = () => {
     getTokenOptionsByType,
     handleAddToken,
     handleRemoveToken,
-    isLoading
+    isLoading,
+    transactionStatus,
+    resetTransactionStatus
   } = useSovereignTransferForm();
+  const closeToolModal = useCloseToolModal();
 
   const checkFormHasError = getFormHasError(formik);
   const contractHasError = checkFormHasError(
     SovereignTransferFormFieldsEnum.contract
   );
+
+  if (transactionStatus !== 'idle') {
+    return (
+      <TransactionProcessingScreen
+        status={transactionStatus}
+        successMessage='Sent! Your transaction is now processing on-chain.'
+        failMessage='That transaction failed. Please check your balance and try again.'
+        onDone={closeToolModal}
+        onTryAgain={resetTransactionStatus}
+      />
+    );
+  }
 
   return (
     <form onSubmit={formik.handleSubmit}>

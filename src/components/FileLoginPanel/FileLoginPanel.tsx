@@ -1,5 +1,8 @@
 import { ChangeEvent, DragEvent, ReactNode } from 'react';
-import { faArrowUpFromBracket } from '@fortawesome/free-solid-svg-icons';
+import {
+  faArrowUpFromBracket,
+  faTrash
+} from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { Formik, Form, FormikProps } from 'formik';
 import { DataTestIdsEnum } from 'localConstants/dataTestIds.enum';
@@ -14,6 +17,7 @@ export interface FileLoginPanelProps {
   onSubmit: (values: FileLoginFormValues) => void;
   fileName: string;
   onFileChange: (e: ChangeEvent<HTMLInputElement>) => void;
+  onFileRemove?: () => void;
   fileLabel: string;
   fileTypeLabel: string;
   fileAccept: string;
@@ -32,6 +36,7 @@ export const FileLoginPanel = ({
   onSubmit,
   fileName,
   onFileChange,
+  onFileRemove,
   fileLabel,
   fileTypeLabel,
   fileAccept,
@@ -76,13 +81,13 @@ export const FileLoginPanel = ({
         onSubmit={onSubmit}
       >
         {(formikProps: FormikProps<FileLoginFormValues>) => (
-          <Form className='flex flex-col gap-4'>
+          <Form className='flex flex-col gap-6'>
             <p className='text-center text-sm text-neutral-400'>
               Drag &amp; drop your {fileTypeLabel} file here or select file
             </p>
 
             <div
-              className='flex flex-col items-center justify-center gap-2 rounded-medium border-2 border-dashed border-neutral-700 px-6 py-10 text-center'
+              className='flex min-h-[300px] flex-col items-center justify-center gap-4 rounded-[32px] border-2 border-dashed border-neutral-700 px-4 py-12 text-center'
               data-testid={fileUploadTestId}
               onDragOver={(event) => event.preventDefault()}
               onDrop={handleDrop(formikProps)}
@@ -106,11 +111,30 @@ export const FileLoginPanel = ({
               />
 
               {fileName ? (
-                <div>
-                  <div className='text-sm text-neutral-200'>
-                    {fileLabel} loaded
+                <div className='flex w-full max-w-xs flex-col items-center gap-3'>
+                  <div>
+                    <div className='text-sm text-neutral-200'>
+                      {fileLabel} loaded
+                    </div>
                   </div>
-                  <div className='text-xs text-neutral-500'>{fileName}</div>
+
+                  <div className='flex w-full items-center justify-between gap-3 rounded-low bg-neutral-800 px-3 py-2'>
+                    <span className='truncate text-xs text-neutral-300'>
+                      {fileName}
+                    </span>
+                    <button
+                      type='button'
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        formikProps.setFieldValue('file', null);
+                        onFileRemove?.();
+                      }}
+                      aria-label='Remove file'
+                      className='shrink-0 text-neutral-500 hover:text-neutral-300'
+                    >
+                      <FontAwesomeIcon icon={faTrash} className='h-3.5 w-3.5' />
+                    </button>
+                  </div>
                 </div>
               ) : (
                 <label

@@ -1,7 +1,6 @@
 import { ChangeEventHandler, useEffect, useState } from 'react';
 import { useFormik } from 'formik';
 import { useSelector } from 'react-redux';
-import { useNavigate } from 'react-router-dom';
 
 import { object, string } from 'yup';
 import { useSendTransactions } from 'hooks';
@@ -12,7 +11,6 @@ import {
 import { accountSelector } from 'lib/sdkDapp/sdkDapp.selectors';
 import { getState } from 'lib/sdkDapp/sdkDapp.store';
 import { addressIsValid } from 'lib/sdkDapp/sdkDapp.utils';
-import { RouteNamesEnum } from 'localConstants/routes';
 import { networkSelector } from 'redux/selectors';
 import { SendTypeEnum } from 'types';
 import { addressIsHrp } from 'utils';
@@ -21,7 +19,6 @@ import { getRegisterTokenTransaction } from '../helpers';
 import { RegisterTokenFormFieldsEnum } from '../types';
 
 export const useRegisterTokenForm = () => {
-  const navigate = useNavigate();
   const { account } = useGetAccountInfo();
   const {
     activeNetwork: { hrp, sovereignContractAddress }
@@ -30,7 +27,8 @@ export const useRegisterTokenForm = () => {
   const {
     network: { chainId }
   } = useGetNetworkConfig();
-  const { sendTransactions } = useSendTransactions({ skipAddNonce: true });
+  const { sendTransactions, transactionStatus, resetTransactionStatus } =
+    useSendTransactions({ skipAddNonce: true });
   const [sendType, setSendType] = useState(SendTypeEnum.esdt);
   const isNFT = sendType === SendTypeEnum.nft;
   const { tokenOptions, isLoading, tokens } = useRegisterTokenOptions(sendType);
@@ -77,7 +75,6 @@ export const useRegisterTokenForm = () => {
       const { nonce } = accountSelector(getState());
       transaction.nonce = BigInt(nonce);
       await sendTransactions([transaction]);
-      navigate(RouteNamesEnum.dashboard);
     }
   });
 
@@ -117,6 +114,8 @@ export const useRegisterTokenForm = () => {
     handleOnSendTypeChange,
     isLoading,
     isNFT,
-    tokenOptions
+    tokenOptions,
+    transactionStatus,
+    resetTransactionStatus
   };
 };

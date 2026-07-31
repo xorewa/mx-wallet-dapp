@@ -42,7 +42,8 @@ export const useSendForm = () => {
   const {
     network: { chainId }
   } = useGetNetworkConfig();
-  const { sendTransactions } = useSendTransactions();
+  const { sendTransactions, transactionStatus, resetTransactionStatus } =
+    useSendTransactions();
   const [searchParams, setSearchParams] = useSearchParams();
   const tokenIdParam = searchParams.get(SearchParamsEnum.tokenId);
   const isNftParam = searchParams.get(SearchParamsEnum.isNFT);
@@ -136,10 +137,17 @@ export const useSendForm = () => {
       });
 
       await sendTransactions([transaction]);
-
-      formik.resetForm();
     }
   });
+
+  // Only reset the form once the transaction is confirmed on-chain — resetting
+  // unconditionally right after sendTransactions() hid both success (no
+  // confirmation shown) and failure (form silently cleared as if it worked).
+  useEffect(() => {
+    if (transactionStatus === 'success') {
+      formik.resetForm();
+    }
+  }, [transactionStatus]);
 
   const selectedToken = tokens?.find(
     (token) => token.identifier === formik.values[FormFieldsEnum.token]?.value
@@ -287,6 +295,8 @@ export const useSendForm = () => {
     isEgldToken,
     isLoading,
     isNFT,
-    tokenOptions
+    tokenOptions,
+    transactionStatus,
+    resetTransactionStatus
   };
 };

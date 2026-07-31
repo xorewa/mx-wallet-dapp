@@ -2,6 +2,8 @@ import classNames from 'classnames';
 import Select from 'react-select';
 import { Button } from 'components/Button';
 import { MxLink } from 'components/MxLink';
+import { TransactionProcessingScreen } from 'components/TransactionProcessingScreen';
+import { useCloseToolModal } from 'hooks';
 import { DataTestIdsEnum, RouteNamesEnum } from 'localConstants';
 import { SendTypeEnum } from 'types';
 import { getFormHasError } from 'utils';
@@ -9,13 +11,33 @@ import { useRegisterTokenForm } from '../hooks';
 import { RegisterTokenFormFieldsEnum } from '../types';
 
 export const RegisterTokenForm = () => {
-  const { formik, handleOnSendTypeChange, isLoading, isNFT, tokenOptions } =
-    useRegisterTokenForm();
+  const {
+    formik,
+    handleOnSendTypeChange,
+    isLoading,
+    isNFT,
+    tokenOptions,
+    transactionStatus,
+    resetTransactionStatus
+  } = useRegisterTokenForm();
+  const closeToolModal = useCloseToolModal();
 
   const checkFormHasError = getFormHasError(formik);
   const hasContractError = checkFormHasError(
     RegisterTokenFormFieldsEnum.contract
   );
+
+  if (transactionStatus !== 'idle') {
+    return (
+      <TransactionProcessingScreen
+        status={transactionStatus}
+        successMessage='Token registered! It will show up once confirmed on-chain.'
+        failMessage='Token registration failed. Please check your balance and try again.'
+        onDone={closeToolModal}
+        onTryAgain={resetTransactionStatus}
+      />
+    );
+  }
 
   return (
     <form onSubmit={formik.handleSubmit}>

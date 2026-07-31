@@ -43,9 +43,9 @@ export const Dashboard = () => {
         <ValidatorsCard />
 
         <Widget
-          title='NFTs'
+          title='NFTs & SFTs'
           widget={NFTs}
-          description='NFTs for the connected account'
+          description='NFTs and SFTs for the connected account'
           reference='https://api.multiversx.com/#/accounts/AccountController_getAccountNfts'
         />
 

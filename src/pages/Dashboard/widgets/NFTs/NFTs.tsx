@@ -9,11 +9,22 @@ import { RouteNamesEnum } from 'localConstants/routes';
 import { useLazyGetNftsQuery } from 'redux/endpoints';
 import { networkSelector } from 'redux/selectors';
 import { NFTRow } from './components';
+import { useCappedList } from '../../hooks';
 
-export const NFTs = () => {
+interface NFTsProps {
+  // The Dashboard widget shows a capped preview with a "View All" link to
+  // the full /nfts page, which renders this same component uncapped.
+  capped?: boolean;
+}
+
+export const NFTs = ({ capped = true }: NFTsProps) => {
   const { websocketEvent, address } = useGetAccountInfo();
   const [fetchNFTs, { data: nftsData, isLoading }] = useLazyGetNftsQuery();
   const { activeNetwork } = useSelector(networkSelector);
+  const { visibleItems, hasMore } = useCappedList(
+    nftsData,
+    capped ? 5 : Infinity
+  );
 
   useEffect(() => {
     fetchNFTs({ address });
@@ -31,13 +42,6 @@ export const NFTs = () => {
           >
             Create NFT
           </MxLink>
-          <MxLink
-            className='inline-block rounded-lg bg-blue-600 px-4 py-2 text-sm text-white'
-            data-testid={DataTestIdsEnum.issueCollectionBtn}
-            to={RouteNamesEnum.issueCollection}
-          >
-            Issue Collection
-          </MxLink>
         </div>
       </div>
     );
@@ -45,12 +49,34 @@ export const NFTs = () => {
 
   return (
     <div className='flex flex-col'>
+      {hasMore && (
+        <div className='mb-3 flex items-center justify-end gap-3'>
+          <span className='text-xs text-neutral-500'>{nftsData?.length}</span>
+          <MxLink
+            className='rounded-low bg-neutral-800 px-3 py-1.5 text-xs text-neutral-200 hover:bg-neutral-700'
+            data-testid={DataTestIdsEnum.nftsViewAllBtn}
+            to={RouteNamesEnum.nfts}
+          >
+            View All
+          </MxLink>
+        </div>
+      )}
       <OutputContainer
         isLoading={isLoading}
         className='p-0 max-h-screen flex flex-wrap justify-center gap-3 py-3'
       >
-        {nftsData?.map((nft) => <NFTRow key={nft.identifier} nft={nft} />)}
+        {visibleItems?.map((nft) => <NFTRow key={nft.identifier} nft={nft} />)}
       </OutputContainer>
+      {!isLoading &&
+        (hasMore ? (
+          <p className='mt-3 text-center text-xs text-neutral-600'>
+            +{(nftsData?.length ?? 0) - (visibleItems?.length ?? 0)} More...
+          </p>
+        ) : (
+          <p className='mt-3 text-center text-xs text-neutral-600'>
+            That&apos;s all folks!
+          </p>
+        ))}
       <div className='mt-5 flex flex-row gap-4'>
         <MxLink
           className='inline-block rounded-lg bg-blue-600 px-4 py-2 text-sm text-white'
@@ -58,13 +84,6 @@ export const NFTs = () => {
           to={RouteNamesEnum.createNft}
         >
           Create NFT
-        </MxLink>
-        <MxLink
-          className='inline-block rounded-lg bg-blue-600 px-4 py-2 text-sm text-white'
-          data-testid={DataTestIdsEnum.issueCollectionBtn}
-          to={RouteNamesEnum.issueCollection}
-        >
-          Issue Collection
         </MxLink>
       </div>
     </div>

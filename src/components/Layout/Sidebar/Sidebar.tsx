@@ -16,7 +16,7 @@ import {
 } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import classNames from 'classnames';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { RouteNamesEnum } from 'localConstants/routes';
 import { MxLink } from '../../MxLink/MxLink';
 
@@ -26,6 +26,9 @@ interface SidebarItem {
   icon: typeof faChartPie;
   matchActive?: boolean;
   badge?: string;
+  // Tools items open as a modal overlaying the current page (background-
+  // location routing, see App.tsx) instead of navigating away from it.
+  isToolModal?: boolean;
 }
 
 interface SidebarGroup {
@@ -43,25 +46,20 @@ const groups: SidebarGroup[] = [
         icon: faBorderAll,
         badge: 'Beta'
       },
-      // Transactions/Tokens/NFTs are Dashboard widgets, not standalone pages yet,
-      // so they link to the Dashboard but never claim the active-nav state.
       {
         label: 'Transactions',
-        to: RouteNamesEnum.dashboard,
-        icon: faRightLeft,
-        matchActive: false
+        to: RouteNamesEnum.transactions,
+        icon: faRightLeft
       },
       {
         label: 'Tokens',
-        to: RouteNamesEnum.dashboard,
-        icon: faCoins,
-        matchActive: false
+        to: RouteNamesEnum.tokens,
+        icon: faCoins
       },
       {
         label: 'NFTs',
-        to: RouteNamesEnum.dashboard,
-        icon: faImage,
-        matchActive: false
+        to: RouteNamesEnum.nfts,
+        icon: faImage
       }
     ]
   },
@@ -103,21 +101,35 @@ const groups: SidebarGroup[] = [
       {
         label: 'Sign Message',
         to: RouteNamesEnum.signMessage,
-        icon: faSignature
+        icon: faSignature,
+        isToolModal: true
       },
-      { label: 'Faucet', to: RouteNamesEnum.faucet, icon: faDroplet },
+      {
+        label: 'Faucet',
+        to: RouteNamesEnum.faucet,
+        icon: faDroplet,
+        isToolModal: true
+      },
       {
         label: 'Issue NFT',
         to: RouteNamesEnum.createNft,
-        icon: faWandMagicSparkles
+        icon: faWandMagicSparkles,
+        isToolModal: true
       },
-      { label: 'Issue Token', to: RouteNamesEnum.issueToken, icon: faStamp }
+      {
+        label: 'Issue Token',
+        to: RouteNamesEnum.issueToken,
+        icon: faStamp,
+        isToolModal: true
+      }
     ]
   }
 ];
 
 export const Sidebar = () => {
-  const { pathname } = useLocation();
+  const location = useLocation();
+  const { pathname } = location;
+  const navigate = useNavigate();
 
   return (
     <aside className='sticky top-0 hidden max-h-screen w-sidebar-nav-width shrink-0 self-start flex-col gap-5 overflow-y-auto bg-neutral-900 py-4 px-3 md:flex'>
@@ -133,21 +145,17 @@ export const Sidebar = () => {
           )}
           {group.items.map((item) => {
             const isActive = item.matchActive !== false && pathname === item.to;
-
-            return (
-              <MxLink
-                key={item.label}
-                to={item.to}
-                className={classNames(
-                  'flex items-center gap-3 rounded-low px-3 py-2 text-sm',
-                  isActive
-                    ? 'bg-neutral-800 text-brand'
-                    : 'text-neutral-400 hover:bg-neutral-800 hover:text-neutral-200'
-                )}
-                data-testid={`sidebar-${item.label
-                  .toLowerCase()
-                  .replace(/\s+/g, '-')}`}
-              >
+            const className = classNames(
+              'flex w-full items-center gap-3 rounded-low px-3 py-2 text-sm',
+              isActive
+                ? 'bg-neutral-800 text-brand'
+                : 'text-neutral-400 hover:bg-neutral-800 hover:text-neutral-200'
+            );
+            const dataTestId = `sidebar-${item.label
+              .toLowerCase()
+              .replace(/\s+/g, '-')}`;
+            const content = (
+              <>
                 <FontAwesomeIcon
                   icon={item.icon}
                   className='h-4 w-4 shrink-0'
@@ -160,6 +168,35 @@ export const Sidebar = () => {
                     </span>
                   )}
                 </span>
+              </>
+            );
+
+            if (item.isToolModal) {
+              return (
+                <button
+                  key={item.label}
+                  type='button'
+                  onClick={() =>
+                    navigate(item.to, {
+                      state: { backgroundLocation: location }
+                    })
+                  }
+                  className={className}
+                  data-testid={dataTestId}
+                >
+                  {content}
+                </button>
+              );
+            }
+
+            return (
+              <MxLink
+                key={item.label}
+                to={item.to}
+                className={className}
+                data-testid={dataTestId}
+              >
+                {content}
               </MxLink>
             );
           })}

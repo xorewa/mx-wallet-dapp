@@ -69,6 +69,13 @@ export const KeystorePanel = ({
     }
   };
 
+  const handleFileRemove = () => {
+    setSelectedFile(null);
+    setFileName('');
+    setSavedFileContent(null);
+    setError('');
+  };
+
   const handleSubmit = async (values: FileLoginFormValues) => {
     const file = values.file || selectedFile;
     const submittedPassword = values.password || password;
@@ -167,6 +174,7 @@ export const KeystorePanel = ({
       onSubmit={handleSubmit}
       fileName={fileName}
       onFileChange={handleFileChange}
+      onFileRemove={handleFileRemove}
       fileLabel='Keystore File'
       fileTypeLabel='keystore'
       fileAccept='.json'

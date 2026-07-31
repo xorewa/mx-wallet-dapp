@@ -2,6 +2,8 @@ import classNames from 'classnames';
 import Select from 'react-select';
 import { Button } from 'components/Button';
 import { MxLink } from 'components/MxLink';
+import { TransactionProcessingScreen } from 'components/TransactionProcessingScreen';
+import { useCloseToolModal } from 'hooks';
 import { DataTestIdsEnum } from 'localConstants';
 import { RouteNamesEnum } from 'localConstants/routes';
 import { SendTypeEnum } from 'types';
@@ -21,14 +23,29 @@ export const SendForm = () => {
     isEgldToken,
     isLoading,
     isNFT,
-    tokenOptions
+    tokenOptions,
+    transactionStatus,
+    resetTransactionStatus
   } = useSendForm();
+  const closeToolModal = useCloseToolModal();
 
   const checkFormHasError = getFormHasError(formik);
   const receiverHasError = checkFormHasError(FormFieldsEnum.receiver);
   const amountHasError = checkFormHasError(FormFieldsEnum.amount);
   const tokenHasError = checkFormHasError(FormFieldsEnum.token);
   const gasLimitHasError = checkFormHasError(FormFieldsEnum.gasLimit);
+
+  if (transactionStatus !== 'idle') {
+    return (
+      <TransactionProcessingScreen
+        status={transactionStatus}
+        successMessage='Sent! Your transaction is now processing on-chain.'
+        failMessage='That transaction failed. Please check your balance and try again.'
+        onDone={closeToolModal}
+        onTryAgain={resetTransactionStatus}
+      />
+    );
+  }
 
   return (
     <form onSubmit={formik.handleSubmit}>

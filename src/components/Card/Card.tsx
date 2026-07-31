@@ -1,4 +1,4 @@
-import type { PropsWithChildren } from 'react';
+import type { PropsWithChildren, ReactNode } from 'react';
 import { faInfoCircle } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { WithClassnameType } from 'types';
@@ -8,10 +8,12 @@ interface CardType extends PropsWithChildren, WithClassnameType {
   description?: string;
   reference: string;
   anchor?: string;
+  headerActions?: ReactNode;
 }
 
 export const Card = (props: CardType) => {
-  const { title, children, description, reference, anchor } = props;
+  const { title, children, description, reference, anchor, headerActions } =
+    props;
 
   return (
     <div
@@ -19,16 +21,19 @@ export const Card = (props: CardType) => {
       data-testid={props['data-testid']}
       id={anchor}
     >
-      <h2 className='flex text-xl font-medium text-neutral-100 group'>
-        {title}
-        <a
-          href={reference}
-          target='_blank'
-          className='hidden group-hover:block ml-2 text-brand'
-        >
-          <FontAwesomeIcon icon={faInfoCircle} size='sm' />
-        </a>
-      </h2>
+      <div className='flex items-center justify-between'>
+        <h2 className='flex items-center text-xl font-medium text-neutral-100 group'>
+          {title}
+          <a
+            href={reference}
+            target='_blank'
+            className='hidden group-hover:block ml-2 text-brand'
+          >
+            <FontAwesomeIcon icon={faInfoCircle} size='sm' />
+          </a>
+        </h2>
+        {headerActions}
+      </div>
       {description && <p className='text-neutral-500 mb-6'>{description}</p>}
       {children}
     </div>

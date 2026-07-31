@@ -48,8 +48,12 @@ const ActionRailButton = ({
 
 export const ActionRail = () => {
   const navigate = useNavigate();
-  const { pathname } = useLocation();
+  const location = useLocation();
+  const { pathname } = location;
   const { activeNetwork } = useSelector(networkSelector);
+
+  const openToolModal = (path: string) =>
+    navigate(path, { state: { backgroundLocation: location } });
 
   return (
     <aside className='sticky top-0 hidden max-h-screen w-sidebar-width shrink-0 self-start flex-col items-center gap-2 border-l border-neutral-800 bg-neutral-900 py-4 lg:flex'>
@@ -57,7 +61,7 @@ export const ActionRail = () => {
         label='Send'
         icon={faArrowUp}
         isActive={pathname === RouteNamesEnum.send}
-        onClick={() => navigate(RouteNamesEnum.send)}
+        onClick={() => openToolModal(RouteNamesEnum.send)}
       />
       <ActionRailButton label='Receive' icon={faArrowDown} disabled />
       <ActionRailButton label='Swap' icon={faRotate} disabled />
@@ -66,7 +70,7 @@ export const ActionRail = () => {
           label='Sovereign Transfer'
           icon={faSitemap}
           isActive={pathname === RouteNamesEnum.sovereignTransfer}
-          onClick={() => navigate(RouteNamesEnum.sovereignTransfer)}
+          onClick={() => openToolModal(RouteNamesEnum.sovereignTransfer)}
         />
       )}
       <ActionRailButton

@@ -1,9 +1,11 @@
 export * from './Dashboard';
+export { Tokens as TokensPage } from './Tokens';
+export { NFTs as NFTsPage } from './NFTs';
+export { Transactions as TransactionsPage } from './Transactions';
 export * from './SovereignTransfer';
 export * from './Disclaimer';
 export * from './Home';
 export * from './Hook';
-export * from './IssueCollection';
 export * from './IssueNft';
 export * from './IssueToken';
 export * from './Logout';

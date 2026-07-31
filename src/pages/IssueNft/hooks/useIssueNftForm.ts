@@ -9,6 +9,7 @@ import {
   TransactionsFactoryConfig
 } from 'lib/sdkCore';
 import {
+  NftEnumType,
   useGetAccount,
   useGetAccountInfo,
   useGetNetworkConfig
@@ -24,13 +25,28 @@ import { IssueNftFieldsEnum } from '../types';
 type CollectionWithRole = CollectionType & {
   role?: {
     canCreate?: boolean;
+    canAddQuantity?: boolean;
   };
 };
 
-export const useIssueNftForm = () => {
+interface UseIssueNftFormOptions {
+  // Pre-resolves the collection field when this form is driven by the Issue
+  // NFT wizard (collection already chosen/created in an earlier step),
+  // instead of showing its own collection picker.
+  initialCollection?: { label: string; value: string };
+}
+
+export const useIssueNftForm = (options?: UseIssueNftFormOptions) => {
   const { address } = useGetAccount();
   const { websocketEvent } = useGetAccountInfo();
-  const { sendTransactions } = useSendTransactions();
+  const { sendTransactions, transactionStatus, resetTransactionStatus } =
+    useSendTransactions();
+  // Granting the create/add-quantity role is a separate, smaller action from
+  // the main "create NFT" submission — it needs its own independent status
+  // (surfaced via the existing isGrantingRole flag below) so that a
+  // successful role grant doesn't get treated as "the NFT was created" and
+  // close the whole modal before the user submits the actual item.
+  const { sendTransactions: sendRoleTransaction } = useSendTransactions();
   const { isLoading, data, refetch } = useGetCollectionsQuery(address);
   const {
     network: { chainId }
@@ -55,7 +71,10 @@ export const useIssueNftForm = () => {
       [IssueNftFieldsEnum.name]: '',
       [IssueNftFieldsEnum.quantity]: 1,
       [IssueNftFieldsEnum.royalties]: 1,
-      [IssueNftFieldsEnum.collection]: { label: '', value: '' },
+      [IssueNftFieldsEnum.collection]: options?.initialCollection ?? {
+        label: '',
+        value: ''
+      },
       [IssueNftFieldsEnum.imageUrl]: ''
     },
     validationSchema: object().shape({
@@ -97,9 +116,17 @@ export const useIssueNftForm = () => {
       );
 
       await sendTransactions([transaction]);
-      formik.resetForm();
     }
   });
+
+  // Only reset the form once the transaction is confirmed on-chain — resetting
+  // unconditionally right after sendTransactions() hid both success (no
+  // confirmation shown) and failure (form silently cleared as if it worked).
+  useEffect(() => {
+    if (transactionStatus === 'success') {
+      formik.resetForm();
+    }
+  }, [transactionStatus]);
 
   useEffect(() => {
     const collection = data?.find(
@@ -124,8 +151,17 @@ export const useIssueNftForm = () => {
   // role — that's a separate on-chain transaction. Default to permissive
   // (true) when role info is missing so we never block a collection that
   // already has the role just because the API omitted the field.
-  const canCreateOnSelectedCollection =
-    selectedCollection?.role?.canCreate !== false;
+  //
+  // SFT mints additionally require ESDTRoleNFTAddQuantity whenever quantity
+  // > 1 (protocol-enforced in the esdtNFTCreate builtin function) — this
+  // form only allows quantity > 1 for SemiFungibleESDT collections, so only
+  // gate on that role for that type.
+  const needsAddQuantityRole =
+    selectedCollection?.type === NftEnumType.SemiFungibleESDT;
+  const hasRequiredRoles =
+    selectedCollection?.role?.canCreate !== false &&
+    (!needsAddQuantityRole ||
+      selectedCollection?.role?.canAddQuantity !== false);
 
   const grantCreateRole = async () => {
     if (!selectedCollection) {
@@ -142,7 +178,7 @@ export const useIssueNftForm = () => {
         collection: selectedCollection
       });
 
-      await sendTransactions([roleTransaction]);
+      await sendRoleTransaction([roleTransaction]);
       setAwaitingRoleRefresh(true);
     } finally {
       setIsGrantingRole(false);
@@ -154,8 +190,10 @@ export const useIssueNftForm = () => {
     isLoading,
     collections,
     selectedCollection,
-    canCreateOnSelectedCollection,
+    hasRequiredRoles,
     grantCreateRole,
-    isGrantingRole
+    isGrantingRole,
+    transactionStatus,
+    resetTransactionStatus
   };
 };

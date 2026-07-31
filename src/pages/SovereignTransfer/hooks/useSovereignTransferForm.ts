@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import BigNumber from 'bignumber.js';
 import { useFormik } from 'formik';
 import { useSelector } from 'react-redux';
@@ -25,7 +26,8 @@ export const useSovereignTransferForm = () => {
     activeNetwork: { sovereignContractAddress, hrp }
   } = useSelector(networkSelector);
 
-  const { sendTransactions } = useSendTransactions();
+  const { sendTransactions, transactionStatus, resetTransactionStatus } =
+    useSendTransactions();
   const {
     allTokens,
     getTokenOptionsByType,
@@ -120,10 +122,17 @@ export const useSovereignTransferForm = () => {
       });
 
       await sendTransactions([transaction]);
-
-      formik.resetForm();
     }
   });
+
+  // Only reset the form once the transaction is confirmed on-chain — resetting
+  // unconditionally right after sendTransactions() hid both success (no
+  // confirmation shown) and failure (form silently cleared as if it worked).
+  useEffect(() => {
+    if (transactionStatus === 'success') {
+      formik.resetForm();
+    }
+  }, [transactionStatus]);
 
   const getSelectedToken = (selectedToken: string) =>
     allTokens?.find((token) => token.identifier === selectedToken);
@@ -170,6 +179,8 @@ export const useSovereignTransferForm = () => {
     getTokenOptionsByType,
     handleAddToken,
     handleRemoveToken,
-    isLoading
+    isLoading,
+    transactionStatus,
+    resetTransactionStatus
   };
 };

@@ -21,6 +21,12 @@ export const PemPanel = ({ onSubmit }: IPemPanelProps) => {
     }
   };
 
+  const handleFileRemove = () => {
+    setSelectedFile(null);
+    setFileName('');
+    setError('');
+  };
+
   const handleSubmit = async (values: FileLoginFormValues) => {
     const file = values.file || selectedFile;
 
@@ -46,6 +52,7 @@ export const PemPanel = ({ onSubmit }: IPemPanelProps) => {
       onSubmit={handleSubmit}
       fileName={fileName}
       onFileChange={handleFileChange}
+      onFileRemove={handleFileRemove}
       fileLabel='PEM File'
       fileTypeLabel='PEM'
       fileAccept='.pem'

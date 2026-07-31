@@ -1,6 +1,8 @@
 import classNames from 'classnames';
 import { Button } from 'components/Button';
 import { MxLink } from 'components/MxLink';
+import { TransactionProcessingScreen } from 'components/TransactionProcessingScreen';
+import { useCloseToolModal } from 'hooks';
 import { DataTestIdsEnum } from 'localConstants';
 
 import { RouteNamesEnum } from 'localConstants/routes';
@@ -9,7 +11,13 @@ import { useIssueTokenForm } from '../hooks';
 import { AssetClassificationEnum, IssueTokenFieldsEnum } from '../types';
 
 export const IssueTokenForm = () => {
-  const { assetClassificationState, formik } = useIssueTokenForm();
+  const {
+    assetClassificationState,
+    formik,
+    transactionStatus,
+    resetTransactionStatus
+  } = useIssueTokenForm();
+  const closeToolModal = useCloseToolModal();
 
   const checkFormHasError = getFormHasError(formik);
   const tokenNameHasError = checkFormHasError(IssueTokenFieldsEnum.tokenName);
@@ -72,6 +80,18 @@ export const IssueTokenForm = () => {
       testId: DataTestIdsEnum.canAddSpecialRolesInput
     }
   ];
+
+  if (transactionStatus !== 'idle') {
+    return (
+      <TransactionProcessingScreen
+        status={transactionStatus}
+        successMessage='Token created! It will show up in Tokens once confirmed on-chain.'
+        failMessage='Token creation failed. Please check your balance and try again.'
+        onDone={closeToolModal}
+        onTryAgain={resetTransactionStatus}
+      />
+    );
+  }
 
   return (
     <form

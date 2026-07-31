@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { useFormik } from 'formik';
 import { useSelector } from 'react-redux';
 import { boolean, object, string } from 'yup';
@@ -17,7 +18,8 @@ import { IssueCollectionFieldsEnum } from '../types';
 
 export const useIssueCollectionForm = () => {
   const { address } = useGetAccount();
-  const { sendTransactions } = useSendTransactions();
+  const { sendTransactions, transactionStatus, resetTransactionStatus } =
+    useSendTransactions();
   const { activeNetwork } = useSelector(networkSelector);
 
   const {
@@ -152,9 +154,17 @@ export const useIssueCollectionForm = () => {
           ));
 
       await sendTransactions([transaction]);
-      formik.resetForm();
     }
   });
+
+  // Only reset the form once the transaction is confirmed on-chain — resetting
+  // unconditionally right after sendTransactions() hid both success (no
+  // confirmation shown) and failure (form silently cleared as if it worked).
+  useEffect(() => {
+    if (transactionStatus === 'success') {
+      formik.resetForm();
+    }
+  }, [transactionStatus]);
 
   const assetClassificationState = getIssueTokenAssetClassificationState({
     regulatedAsset: formik.values[IssueCollectionFieldsEnum.regulatedAsset],
@@ -166,6 +176,8 @@ export const useIssueCollectionForm = () => {
 
   return {
     assetClassificationState,
-    formik
+    formik,
+    transactionStatus,
+    resetTransactionStatus
   };
 };

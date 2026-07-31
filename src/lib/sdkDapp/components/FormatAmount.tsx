@@ -10,6 +10,8 @@ interface FormatAmountPropsType
     WithClassnameType {
   egldLabel?: string;
   value: string;
+  decimals?: number;
+  digits?: number;
 }
 
 export const FormatAmount = (props: FormatAmountPropsType) => {

@@ -3,6 +3,7 @@ import { apiTimeout, transactionSize } from 'config';
 import {
   getInterpretedTransaction,
   getTransactions,
+  InterpretedTransactionType,
   ServerTransactionType,
   useGetAccount,
   useGetNetworkConfig
@@ -16,7 +17,9 @@ export const useGetTransactions = (payload?: TransactionsPropsType) => {
   } = useGetNetworkConfig();
 
   const [isLoading, setIsLoading] = useState(false);
-  const [transactions, setTransactions] = useState<ServerTransactionType[]>([]);
+  const [transactions, setTransactions] = useState<
+    InterpretedTransactionType[]
+  >([]);
 
   const fetchTransactions = async () => {
     try {

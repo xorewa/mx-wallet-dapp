@@ -9,11 +9,22 @@ import { RouteNamesEnum } from 'localConstants/routes';
 import { useLazyGetTokensQuery } from 'redux/endpoints';
 import { networkSelector } from 'redux/selectors';
 import { TokenRow } from './components';
+import { useCappedList } from '../../hooks';
 
-export const Tokens = () => {
+interface TokensProps {
+  // The Dashboard widget shows a capped preview with a "View All" link to
+  // the full /tokens page, which renders this same component uncapped.
+  capped?: boolean;
+}
+
+export const Tokens = ({ capped = true }: TokensProps) => {
   const { websocketEvent, address } = useGetAccountInfo();
   const [fetchTokens, { data: tokens, isLoading }] = useLazyGetTokensQuery();
   const { activeNetwork } = useSelector(networkSelector);
+  const { visibleItems, hasMore } = useCappedList(
+    tokens,
+    capped ? 5 : Infinity
+  );
 
   useEffect(() => {
     fetchTokens(address);
@@ -38,11 +49,28 @@ export const Tokens = () => {
 
   return (
     <div className='flex flex-col'>
+      {hasMore && (
+        <div className='mb-3 flex items-center justify-end gap-3'>
+          <span className='text-xs text-neutral-500'>{tokens?.length}</span>
+          <MxLink
+            className='rounded-low bg-neutral-800 px-3 py-1.5 text-xs text-neutral-200 hover:bg-neutral-700'
+            data-testid={DataTestIdsEnum.tokensViewAllBtn}
+            to={RouteNamesEnum.tokens}
+          >
+            View All
+          </MxLink>
+        </div>
+      )}
       <OutputContainer isLoading={isLoading} className='p-0'>
-        {tokens?.map((token: TokenType) => (
+        {visibleItems?.map((token: TokenType) => (
           <TokenRow key={token.identifier} token={token} />
         ))}
       </OutputContainer>
+      {hasMore && (
+        <p className='mt-3 text-center text-xs text-neutral-600'>
+          +{(tokens?.length ?? 0) - (visibleItems?.length ?? 0)} More...
+        </p>
+      )}
       <div className='mt-5'>
         <MxLink
           className='inline-block rounded-lg bg-blue-600 px-4 py-2 text-sm text-white'

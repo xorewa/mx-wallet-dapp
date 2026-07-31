@@ -10,6 +10,8 @@ export type SendAndTrackTransactionsType = {
   options?: {
     disableToasts?: boolean;
     transactionsDisplayInfo?: TransactionsDisplayInfoType;
+    onSuccess?: (sessionId: string) => Promise<void>;
+    onFail?: (sessionId: string) => Promise<void>;
   };
 };
 
@@ -40,7 +42,12 @@ export const sendAndTrackTransactions = async ({
   try {
     const signedTransactions = await signTxs(transactions);
     const sentTransactions = await txManager.send(signedTransactions);
-    const sessionId = await txManager.track(sentTransactions, options);
+    const sessionId = await txManager.track(sentTransactions, {
+      transactionsDisplayInfo: options?.transactionsDisplayInfo,
+      disableToasts: options?.disableToasts,
+      onSuccess: options?.onSuccess,
+      onFail: options?.onFail
+    });
 
     return sessionId;
   } catch (error) {

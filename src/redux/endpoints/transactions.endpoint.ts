@@ -20,9 +20,20 @@ const transactionsEndpoints = RootApi.injectEndpoints({
         method: 'GET',
         params: { size: MAX_API_SIZE }
       })
+    }),
+    getTransactionsCount: builder.query<number, string>({
+      keepUnusedDataFor: API_CACHE_DURATION_SECONDS,
+      query: (address) => ({
+        baseURL: getBaseURL(),
+        url: `/${ACCOUNTS_ENDPOINT}/${address}/${TRANSACTIONS_ENDPOINT}/count`,
+        method: 'GET'
+      })
     })
   })
 });
 
-export const { useLazyGetTransactionsQuery, useGetTransactionsQuery } =
-  transactionsEndpoints;
+export const {
+  useLazyGetTransactionsQuery,
+  useGetTransactionsQuery,
+  useGetTransactionsCountQuery
+} = transactionsEndpoints;

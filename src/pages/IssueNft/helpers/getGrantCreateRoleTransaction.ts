@@ -29,24 +29,30 @@ export const getGrantCreateRoleTransaction = ({
     );
   }
 
-  const semiFungibleRoles = {
-    user: owner,
-    tokenIdentifier: collection.collection,
-    addRoleNFTCreate: true,
-    addRoleNFTBurn: false,
-    addRoleNFTAddQuantity: false,
-    addRoleESDTTransferRole: false
-  };
-
   if (collection.type === NftEnumType.MetaESDT) {
-    return factory.createTransactionForSettingSpecialRoleOnMetaESDT(
-      owner,
-      semiFungibleRoles
-    );
+    return factory.createTransactionForSettingSpecialRoleOnMetaESDT(owner, {
+      user: owner,
+      tokenIdentifier: collection.collection,
+      addRoleNFTCreate: true,
+      addRoleNFTBurn: false,
+      addRoleNFTAddQuantity: false,
+      addRoleESDTTransferRole: false
+    });
   }
 
+  // SFT mints with quantity > 1 are rejected on-chain (esdtNFTCreate builtin
+  // function) unless the account also holds ESDTRoleNFTAddQuantity, not just
+  // ESDTRoleNFTCreate — grant both here since this form allows quantity > 1
+  // only for SemiFungibleESDT collections.
   return factory.createTransactionForSettingSpecialRoleOnSemiFungibleToken(
     owner,
-    semiFungibleRoles
+    {
+      user: owner,
+      tokenIdentifier: collection.collection,
+      addRoleNFTCreate: true,
+      addRoleNFTBurn: false,
+      addRoleNFTAddQuantity: true,
+      addRoleESDTTransferRole: false
+    }
   );
 };

@@ -21,14 +21,19 @@ import {
   Stake,
   LegacyDelegation,
   ValidatorDashboard,
-  StakingProvider
+  StakingProvider,
+  TokensPage,
+  NFTsPage,
+  TransactionsPage
 } from 'pages';
 import { CreateRecoverRoutes } from '../pages/CreateRecover/routes';
-import { IssueCollection } from '../pages/IssueCollection/IssueCollection';
 import { IssueToken } from '../pages/IssueToken/IssueToken';
 
 export interface RouteType {
   authenticatedRoute?: boolean;
+  // Tool routes render as a modal overlaying whatever authenticated page was
+  // active (background-location routing, see App.tsx) instead of replacing it.
+  isToolModal?: boolean;
   path: string;
   title: string;
   component: React.ComponentType;
@@ -66,6 +71,24 @@ const routesObject: Partial<Record<RouteNamesEnum | HooksPageEnum, RouteType>> =
       title: 'Dashboard',
       component: Dashboard
     },
+    [RouteNamesEnum.tokens]: {
+      path: RouteNamesEnum.tokens,
+      authenticatedRoute: true,
+      title: 'Tokens',
+      component: TokensPage
+    },
+    [RouteNamesEnum.nfts]: {
+      path: RouteNamesEnum.nfts,
+      authenticatedRoute: true,
+      title: 'NFTs',
+      component: NFTsPage
+    },
+    [RouteNamesEnum.transactions]: {
+      path: RouteNamesEnum.transactions,
+      authenticatedRoute: true,
+      title: 'Transactions',
+      component: TransactionsPage
+    },
     [RouteNamesEnum.disclaimer]: {
       path: RouteNamesEnum.disclaimer,
       title: 'Disclaimer',
@@ -74,6 +97,7 @@ const routesObject: Partial<Record<RouteNamesEnum | HooksPageEnum, RouteType>> =
     [RouteNamesEnum.send]: {
       path: RouteNamesEnum.send,
       authenticatedRoute: true,
+      isToolModal: true,
       title: 'Send',
       component: () => (
         <FeaturePageLayout title='Send'>
@@ -84,12 +108,14 @@ const routesObject: Partial<Record<RouteNamesEnum | HooksPageEnum, RouteType>> =
     [RouteNamesEnum.signMessage]: {
       path: RouteNamesEnum.signMessage,
       authenticatedRoute: true,
+      isToolModal: true,
       title: 'Sign Message',
       component: SignMessage
     },
     [RouteNamesEnum.sovereignTransfer]: {
       path: RouteNamesEnum.sovereignTransfer,
       authenticatedRoute: true,
+      isToolModal: true,
       title: 'Sovereign Transfer',
       component: () => (
         <FeaturePageLayout title='Sovereign Transfer'>
@@ -100,6 +126,7 @@ const routesObject: Partial<Record<RouteNamesEnum | HooksPageEnum, RouteType>> =
     [RouteNamesEnum.issueToken]: {
       path: RouteNamesEnum.issueToken,
       authenticatedRoute: true,
+      isToolModal: true,
       title: 'Issue Token',
       component: () => (
         <FeaturePageLayout title='Issue Token'>
@@ -107,22 +134,13 @@ const routesObject: Partial<Record<RouteNamesEnum | HooksPageEnum, RouteType>> =
         </FeaturePageLayout>
       )
     },
-    [RouteNamesEnum.issueCollection]: {
-      path: RouteNamesEnum.issueCollection,
-      authenticatedRoute: true,
-      title: 'Issue Collection',
-      component: () => (
-        <FeaturePageLayout title='Issue Collection'>
-          <IssueCollection />
-        </FeaturePageLayout>
-      )
-    },
     [RouteNamesEnum.createNft]: {
       path: RouteNamesEnum.createNft,
       authenticatedRoute: true,
-      title: 'Create NFT',
+      isToolModal: true,
+      title: 'Issue NFT',
       component: () => (
-        <FeaturePageLayout title='Create NFT'>
+        <FeaturePageLayout title='Issue NFT'>
           <IssueNft />
         </FeaturePageLayout>
       )
@@ -130,6 +148,7 @@ const routesObject: Partial<Record<RouteNamesEnum | HooksPageEnum, RouteType>> =
     [RouteNamesEnum.registerToken]: {
       path: RouteNamesEnum.registerToken,
       authenticatedRoute: true,
+      isToolModal: true,
       title: 'Register Token',
       component: () => (
         <FeaturePageLayout title='Register Sovereign Token'>
@@ -140,6 +159,7 @@ const routesObject: Partial<Record<RouteNamesEnum | HooksPageEnum, RouteType>> =
     [RouteNamesEnum.faucet]: {
       path: RouteNamesEnum.faucet,
       authenticatedRoute: true,
+      isToolModal: true,
       title: 'Faucet',
       component: () => (
         <FeaturePageLayout title='Faucet'>

@@ -1,1 +1,1 @@
-export { IssueNftForm as IssueNft } from './components';
+export { IssueNftWizard as IssueNft } from './components';
