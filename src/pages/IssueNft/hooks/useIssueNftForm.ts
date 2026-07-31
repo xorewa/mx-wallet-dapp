@@ -128,6 +128,11 @@ export const useIssueNftForm = (options?: UseIssueNftFormOptions) => {
     }
   }, [transactionStatus]);
 
+  // Re-derives whenever `data` changes too (not just the selected value) —
+  // otherwise a role-grant's refetch() updates `data` with the new role,
+  // but `selectedCollection` (and hasRequiredRoles below, computed from it)
+  // stays pinned to the stale pre-refetch snapshot forever, since nothing
+  // else re-triggers this effect for the same still-selected collection.
   useEffect(() => {
     const collection = data?.find(
       (col) =>
@@ -135,7 +140,7 @@ export const useIssueNftForm = (options?: UseIssueNftFormOptions) => {
     );
 
     setSelectedCollection(collection);
-  }, [formik.values[IssueNftFieldsEnum.collection]]);
+  }, [formik.values[IssueNftFieldsEnum.collection], data]);
 
   // Mirrors the Faucet/Dashboard pattern: a sent transaction doesn't confirm
   // synchronously, so wait for the next new-block websocket event (rather than

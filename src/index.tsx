@@ -1,6 +1,12 @@
 import './styles/globals.css';
 import { createRoot } from 'react-dom/client';
-import { checkTransactionStatus, initApp } from 'lib/sdkDapp';
+import {
+  checkTransactionStatus,
+  getState,
+  initApp,
+  pendingTransactionsSessionsSelector,
+  setWebsocketEvent
+} from 'lib/sdkDapp';
 import { FileProviderEnum, IFileProvider, IFileProviderOptions } from 'types';
 import { getCurrentNetwork } from 'utils/api/getCurrentNetwork';
 import { App } from './App';
@@ -71,9 +77,39 @@ async function start() {
     root.render(<App />);
 
     setInterval(() => {
-      checkTransactionStatus().catch((error) =>
-        console.error('Failed to poll transaction status', error)
+      // A dozen+ places across the app (Dashboard, Tokens, NFTs, IssueNft's
+      // collection step, RegisterToken, Faucet...) trigger their own refetch
+      // off useGetAccountInfo()'s websocketEvent changing, on the assumption
+      // that's how they'll learn "a transaction just resolved". That's only
+      // true when the real websocket delivers — checkTransactionStatus()
+      // resolving a session via polling updates sdk-dapp's own toast/session
+      // state correctly, but never touches websocketEvent itself, so none of
+      // those refetches fire (new collections/tokens/NFTs stay invisible
+      // until an unrelated manual reload happens to refetch everything).
+      // Synthesizing the same {timestamp, message} update setWebsocketEvent
+      // produces for a real message — only when a session actually left the
+      // pending set, not on every tick — unblocks all of them generically
+      // instead of patching each call site's trigger individually.
+      const pendingBefore = Object.keys(
+        pendingTransactionsSessionsSelector(getState())
       );
+
+      checkTransactionStatus()
+        .then(() => {
+          const pendingAfter = Object.keys(
+            pendingTransactionsSessionsSelector(getState())
+          );
+          const resolved = pendingBefore.some(
+            (id) => !pendingAfter.includes(id)
+          );
+
+          if (resolved) {
+            setWebsocketEvent('polled-transaction-status-update');
+          }
+        })
+        .catch((error) =>
+          console.error('Failed to poll transaction status', error)
+        );
     }, TRANSACTION_STATUS_POLL_INTERVAL_MS);
   });
 }
