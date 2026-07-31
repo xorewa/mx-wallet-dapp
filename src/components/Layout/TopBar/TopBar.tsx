@@ -5,15 +5,16 @@ import {
   faShieldHalved
 } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import {
   CopyButton,
   getAccountProvider,
   NotificationsFeedManager,
-  useGetAccountInfo,
-  useGetNetworkConfig
+  useGetAccountInfo
 } from 'lib/sdkDapp';
 import { RouteNamesEnum } from 'localConstants/routes/routeNames.enums';
+import { networkSelector } from 'redux/selectors';
 import MultiversXLogo from '../../../assets/img/multiversx-logo.svg?react';
 import { Button } from '../../Button/Button';
 import { MxLink } from '../../MxLink/MxLink';
@@ -26,7 +27,11 @@ export const TopBar = () => {
   const navigate = useNavigate();
   const provider = getAccountProvider();
   const { address } = useGetAccountInfo();
-  const { network } = useGetNetworkConfig();
+  // Reads from our own redux network state (the same source NetworkSwitcher
+  // writes to on switch) rather than sdk-dapp's useGetNetworkConfig(), which
+  // previously left this label showing the old network name after a switch
+  // even though the dropdown itself had already updated correctly.
+  const { activeNetwork: network } = useSelector(networkSelector);
 
   const handleLogout = async () => {
     try {
