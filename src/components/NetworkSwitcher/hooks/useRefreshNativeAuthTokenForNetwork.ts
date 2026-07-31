@@ -6,6 +6,8 @@ import {
   setNativeAuthConfig,
   refreshNativeAuthTokenLogin,
   getDefaultNativeAuthConfig,
+  getStore,
+  setAccountNonce,
   useGetLoginInfo
 } from 'lib/sdkDapp';
 import { initializeNetwork } from 'lib/sdkDapp/sdkDapp.actions';
@@ -47,6 +49,33 @@ export const useRefreshNativeAuthTokenForNetwork = () => {
       });
     } catch (error) {
       console.error('Could not initialize sdk-dapp network', error);
+    }
+
+    // sdk-dapp computes the nonce for the NEXT transaction as
+    // max(freshlyFetchedNonce, cachedAccountNonce, highestTrackedSessionNonce + 1)
+    // (see @multiversx/sdk-dapp's getLatestNonce) — a guard against reusing a
+    // nonce that was just sent but isn't indexed yet. Neither the cached
+    // account nonce nor the tracked-sessions slice is scoped per network, so
+    // anything recorded while on one chain silently inflates the nonce used
+    // on a totally different chain after switching (e.g. a real chain's
+    // nonce 1 leaking onto a fresh local chain-simulator account whose real
+    // nonce is 0, sent and stuck on-chain as a "probable higher nonce" gap).
+    // clearCompletedTransactions() only drops sessions that are already
+    // success/fail — a still-pending one (exactly what a stuck cross-chain
+    // mismatch looks like) survives it forever, so it can't be used here.
+    // Resetting both to 0 is always safe: refreshAccount() (called right
+    // after this hook returns) immediately re-derives the real nonce via
+    // Math.max against the freshly fetched account, so this only ever acts
+    // as a floor, never a value that could override the true nonce.
+    getStore().setState((state) => {
+      state.transactions = {};
+    });
+
+    // setAccountNonce assumes state.account.accounts[address] already exists
+    // (it writes straight into that entry), so it's only safe once logged in
+    // — same gate the nativeAuth refresh below already relies on.
+    if (isLoggedIn) {
+      setAccountNonce(0);
     }
 
     // Only after the sdk-dapp store is re-pointed do we switch wallet redux, so
