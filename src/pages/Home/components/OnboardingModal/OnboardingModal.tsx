@@ -67,14 +67,14 @@ export const OnboardingModal = ({ onClose }: OnboardingModalProps) => {
         )}
 
         {step === 0 && (
-          <div className='flex flex-col items-center gap-4 pt-6 text-center'>
+          <div className='flex flex-col items-center gap-5 pt-8 text-center'>
+            <h2 className='text-2xl font-medium text-neutral-100'>
+              Welcome to the MultiversX wallet!
+            </h2>
             <span className='flex h-16 w-16 items-center justify-center rounded-full border-2 border-brand'>
               <MultiversXLogo className='h-7' />
             </span>
-            <h2 className='text-xl font-semibold text-neutral-100'>
-              Welcome to the MultiversX wallet!
-            </h2>
-            <p className='max-w-sm text-sm text-neutral-400'>
+            <p className='max-w-[560px] text-sm text-neutral-400'>
               This is the place where you can store your MultiversX tokens, so
               it&apos;s of utmost importance that you guard it safely. Next,
               we&apos;ll show you the best way to do so.
@@ -90,8 +90,8 @@ export const OnboardingModal = ({ onClose }: OnboardingModalProps) => {
         )}
 
         {step === 1 && (
-          <div className='flex flex-col items-center gap-4 pt-6 text-center'>
-            <h2 className='text-xl font-semibold text-neutral-100'>
+          <div className='flex flex-col items-center gap-5 pt-8 text-center'>
+            <h2 className='text-2xl font-medium text-neutral-100'>
               Differences between the MultiversX wallet and internet banking
             </h2>
             <p className='max-w-md text-sm text-neutral-400'>
@@ -133,8 +133,8 @@ export const OnboardingModal = ({ onClose }: OnboardingModalProps) => {
         )}
 
         {step === 2 && (
-          <div className='flex flex-col items-center gap-4 pt-6 text-center'>
-            <h2 className='text-xl font-semibold text-neutral-100'>
+          <div className='flex flex-col items-center gap-5 pt-8 text-center'>
+            <h2 className='text-2xl font-medium text-neutral-100'>
               Your security is paramount to us
             </h2>
             <p className='max-w-md text-sm text-neutral-400'>
@@ -170,14 +170,14 @@ export const OnboardingModal = ({ onClose }: OnboardingModalProps) => {
         )}
 
         {step === 3 && (
-          <div className='flex flex-col items-center gap-4 pt-6 text-center'>
-            <h2 className='text-xl font-semibold text-neutral-100'>
+          <div className='flex flex-col items-center gap-5 pt-8 text-center'>
+            <h2 className='text-2xl font-medium text-neutral-100'>
               You&apos;re awesome!
             </h2>
             <span className='flex h-16 w-16 items-center justify-center rounded-full border-2 border-brand'>
               <FontAwesomeIcon icon={faCheck} className='h-6 w-6 text-brand' />
             </span>
-            <p className='max-w-sm text-sm text-neutral-400'>
+            <p className='max-w-[560px] text-sm text-neutral-400'>
               Now you&apos;re ready to login to the MultiversX wallet.
             </p>
             <button
