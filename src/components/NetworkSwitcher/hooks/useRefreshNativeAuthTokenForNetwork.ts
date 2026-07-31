@@ -8,6 +8,9 @@ import {
   getDefaultNativeAuthConfig,
   getStore,
   setAccountNonce,
+  getAddress,
+  registerWebsocketListener,
+  websocketManager,
   useGetLoginInfo
 } from 'lib/sdkDapp';
 import { initializeNetwork } from 'lib/sdkDapp/sdkDapp.actions';
@@ -76,6 +79,28 @@ export const useRefreshNativeAuthTokenForNetwork = () => {
     // — same gate the nativeAuth refresh below already relies on.
     if (isLoggedIn) {
       setAccountNonce(0);
+    }
+
+    // sdk-dapp's websocket (real-time tx-completion push, used by both its own
+    // toast/tracking and our websocketEvent-driven refetches) is opened once
+    // and never re-pointed on a network switch: initializeWebsocketConnection
+    // only reconnects when its status is NOT_INITIALIZED and no instance is
+    // already .active, which is never true here since the connection to the
+    // OLD network is still alive — it just silently no-ops instead of
+    // reconnecting to the new network's websocketUrl. Without this, a
+    // transaction that genuinely succeeds on the new chain never gets its
+    // completion event delivered, so the toast (and anything waiting on
+    // websocketEvent, like collection-list refetches) stays stuck pending
+    // until an unrelated page reload happens to pick up the real state.
+    // Closing first forces the guard to see NOT_INITIALIZED again so the
+    // re-register actually opens a fresh connection against the network
+    // initializeNetwork() already re-pointed the store at, above.
+    if (isLoggedIn) {
+      const address = getAddress();
+      if (address) {
+        websocketManager.closeConnectionRef?.();
+        await registerWebsocketListener(address);
+      }
     }
 
     // Only after the sdk-dapp store is re-pointed do we switch wallet redux, so

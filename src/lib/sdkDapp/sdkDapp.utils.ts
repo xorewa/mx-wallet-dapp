@@ -26,3 +26,8 @@ export { setNativeAuthConfig } from '@multiversx/sdk-dapp/out/store/actions/conf
 export { getDefaultNativeAuthConfig } from '@multiversx/sdk-dapp/out/services/nativeAuth/methods/getDefaultNativeAuthConfig';
 export { getStore } from '@multiversx/sdk-dapp/out/store/store';
 export { setAccountNonce } from '@multiversx/sdk-dapp/out/store/actions/account/accountActions';
+export {
+  registerWebsocketListener,
+  websocketManager
+} from '@multiversx/sdk-dapp/out/methods/initApp/websocket/registerWebsocket';
+export { checkTransactionStatus } from '@multiversx/sdk-dapp/out/methods/trackTransactions/helpers/checkTransactionStatus';
