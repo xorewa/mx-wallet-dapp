@@ -66,23 +66,23 @@ export const sharedNetworks: NetworkType[] = [
     default: false,
     id: 'ldevnet',
     name: 'LDevnet',
-    apiAddress: 'https://curtis-meet-gene-crop.trycloudflare.com',
-    // No gatewayUrl: the ldevnet gateway (chain-simulator) emits no CORS headers,
-    // so any request rerouted there by the gatewayAdapter fails preflight. The
+    apiAddress: 'https://192.168.1.147:3001',
+    // No gatewayUrl: the ldevnet gateway (chain-simulator, now a plain http://
+    // LAN address) emits no CORS headers and — being http:// on an https://
+    // page — would also be blocked as mixed content by the browser. The
     // apiAddress above is a full mx-api-service (CORS-enabled) that serves
     // accounts/network-config/tx-broadcast — same pattern as devnet/testnet/
     // mainnet, which also use gatewayUrl: ''. Empty string keeps the
     // gatewayAdapter inactive (its request interceptor early-returns when
-    // apiAddress is set and gatewayUrl is falsy).
+    // apiAddress is set and gatewayUrl is falsy). The raw gateway
+    // (192.168.1.147:7950) is wired into mx-extras-service's GATEWAY_URL
+    // instead, where CORS/mixed-content don't apply (Node, not a browser).
     gatewayUrl: '',
-    explorerAddress:
-      'https://arrangement-sticky-speaker-first.trycloudflare.com',
-    websocketUrl: 'https://mpeg-download-grass-medications.trycloudflare.com',
+    explorerAddress: 'https://192.168.1.147:3003',
+    websocketUrl: 'https://192.168.1.147:6002',
     // Dedicated ldevnet extras (funds chain 'L') on :3029.
     extrasApi: 'http://localhost:3029',
-    sampleAuthenticatedDomains: [
-      'https://curtis-meet-gene-crop.trycloudflare.com'
-    ],
+    sampleAuthenticatedDomains: ['https://192.168.1.147:3001'],
     sovereignContractAddress: '',
     walletAddress: 'https://localhost:3000',
     hrp: 'erd',
