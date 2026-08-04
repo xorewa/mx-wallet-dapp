@@ -16,7 +16,11 @@ module.exports = {
   transformIgnorePatterns: ['node_modules/(^.+\\\\.(ts|js)$)'],
   testMatch: ['**/src/**/?(*.)+(spec|test|bgTest).ts?(x)'],
   moduleNameMapper: {
-    '\\.(css|sass|scss)$': 'identity-obj-proxy'
+    '\\.(css|sass|scss)$': 'identity-obj-proxy',
+    // Vite-only `?url` asset-import syntax (see src/lib/blsWasm/patchBlsWasmFetch.ts)
+    // -- Jest doesn't understand it natively, this just satisfies module
+    // resolution for the (browser-only, unused-in-Node) binding.
+    '\\.wasm\\?url$': '<rootDir>/src/__mocks__/viteAssetUrl.ts'
   },
   moduleFileExtensions: [
     // Place tsx and ts to beginning as suggestion from Jest team

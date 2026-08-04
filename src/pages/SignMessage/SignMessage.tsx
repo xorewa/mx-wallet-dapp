@@ -17,7 +17,12 @@ import { parseQueryParams } from 'lib/sdkJsWebWalletIo';
 import { DataTestIdsEnum } from 'localConstants/dataTestIds.enum';
 import { hookSelector } from 'redux/selectors';
 import { resetHook } from 'redux/slices';
-import { SignFailure, SignStepIndicator, SignSuccess } from './components';
+import {
+  SignFailure,
+  SignStepIndicator,
+  SignSuccess,
+  VerifySignature
+} from './components';
 
 export const SignMessage = () => {
   const { hookUrl } = useSelector(hookSelector);
@@ -26,6 +31,7 @@ export const SignMessage = () => {
   const replyWithCancelled = useReplyWithCancelled({
     caller: 'SignMessage'
   });
+  const [mode, setMode] = useState<'sign' | 'verify'>('sign');
   const [message, setMessage] = useState('');
   const [signedMessage, setSignedMessage] = useState<Message | null>(null);
   const [state, setState] = useState<'pending' | 'success' | 'error'>(
@@ -146,76 +152,93 @@ export const SignMessage = () => {
           <FontAwesomeIcon icon={faXmark} className='h-4 w-4' />
         </button>
 
-        <SignStepIndicator step={step} />
-
-        {state === 'pending' && (
+        {mode === 'verify' ? (
+          <VerifySignature onSwitchToSign={() => setMode('sign')} />
+        ) : (
           <>
-            <div className='text-center'>
-              <h1 className='text-xl font-semibold text-neutral-100'>
-                Message Signing
-              </h1>
-              <p className='mt-1 text-sm text-neutral-500'>
-                Type in the message that you would like to sign
-              </p>
-            </div>
+            <SignStepIndicator step={step} />
 
-            <div>
-              <p className='mb-1 text-xs text-neutral-500'>Message to sign</p>
-              <textarea
-                placeholder='Write message here'
-                className='h-32 w-full resize-none rounded-low border border-neutral-700 bg-neutral-950 p-3 text-sm text-neutral-200 placeholder-neutral-600 focus:border-brand focus:outline-none'
-                value={message}
-                onChange={(event) => {
-                  setMessage(event.currentTarget.value);
-                }}
+            {state === 'pending' && (
+              <>
+                <div className='text-center'>
+                  <h1 className='text-xl font-semibold text-neutral-100'>
+                    Message Signing
+                  </h1>
+                  <p className='mt-1 text-sm text-neutral-500'>
+                    Type in the message that you would like to sign
+                  </p>
+                  <button
+                    type='button'
+                    onClick={() => setMode('verify')}
+                    className='mt-1 text-sm text-brand hover:underline'
+                  >
+                    ...or verify a signature
+                  </button>
+                </div>
+
+                <div>
+                  <p className='mb-1 text-xs text-neutral-500'>
+                    Message to sign
+                  </p>
+                  <textarea
+                    placeholder='Write message here'
+                    className='h-32 w-full resize-none rounded-low border border-neutral-700 bg-neutral-950 p-3 text-sm text-neutral-200 placeholder-neutral-600 focus:border-brand focus:outline-none'
+                    value={message}
+                    onChange={(event) => {
+                      setMessage(event.currentTarget.value);
+                    }}
+                  />
+                </div>
+              </>
+            )}
+
+            {state === 'success' && signedMessage != null && (
+              <SignSuccess
+                message={signedMessage}
+                signature={signature}
+                address={address}
               />
+            )}
+
+            {state === 'error' && <SignFailure />}
+
+            <div className='flex flex-col items-center gap-3'>
+              {state === 'pending' && (
+                <button
+                  type='button'
+                  data-testid={DataTestIdsEnum.signMessageBtn}
+                  onClick={handleSubmit}
+                  disabled={!message.trim()}
+                  className='w-full rounded-low bg-brand py-2.5 text-sm font-semibold text-neutral-900 disabled:cursor-not-allowed disabled:opacity-50'
+                >
+                  Sign
+                </button>
+              )}
+
+              {state === 'success' && (
+                <button
+                  type='button'
+                  onClick={handleClear}
+                  className='w-full rounded-low bg-brand py-2.5 text-sm font-semibold text-neutral-900'
+                >
+                  Sign another message
+                </button>
+              )}
+
+              {state === 'error' && (
+                <button
+                  type='button'
+                  onClick={handleClear}
+                  className='w-full rounded-low bg-brand py-2.5 text-sm font-semibold text-neutral-900'
+                >
+                  Try again
+                </button>
+              )}
             </div>
           </>
         )}
 
-        {state === 'success' && signedMessage != null && (
-          <SignSuccess
-            message={signedMessage}
-            signature={signature}
-            address={address}
-          />
-        )}
-
-        {state === 'error' && <SignFailure />}
-
         <div className='flex flex-col items-center gap-3'>
-          {state === 'pending' && (
-            <button
-              type='button'
-              data-testid={DataTestIdsEnum.signMessageBtn}
-              onClick={handleSubmit}
-              disabled={!message.trim()}
-              className='w-full rounded-low bg-brand py-2.5 text-sm font-semibold text-neutral-900 disabled:cursor-not-allowed disabled:opacity-50'
-            >
-              Sign
-            </button>
-          )}
-
-          {state === 'success' && (
-            <button
-              type='button'
-              onClick={handleClear}
-              className='w-full rounded-low bg-brand py-2.5 text-sm font-semibold text-neutral-900'
-            >
-              Sign another message
-            </button>
-          )}
-
-          {state === 'error' && (
-            <button
-              type='button'
-              onClick={handleClear}
-              className='w-full rounded-low bg-brand py-2.5 text-sm font-semibold text-neutral-900'
-            >
-              Try again
-            </button>
-          )}
-
           <button
             type='button'
             data-testid={DataTestIdsEnum.cancelSignMessageBtn}

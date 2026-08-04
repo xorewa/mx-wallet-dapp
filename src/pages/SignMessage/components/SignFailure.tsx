@@ -6,7 +6,7 @@ export const SignFailure = ({ errorMessage }: { errorMessage?: string }) => {
     <div className='flex flex-col items-center gap-4 text-center'>
       <FontAwesomeIcon
         icon={faCircleXmark}
-        className='h-10 w-10 text-red-400'
+        className='h-10 w-10 text-danger-400'
       />
       <p className='text-lg font-semibold text-neutral-100'>
         Message could not be signed

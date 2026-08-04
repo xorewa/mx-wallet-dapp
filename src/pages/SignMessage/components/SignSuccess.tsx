@@ -2,7 +2,7 @@ import { faCircleCheck } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { Message } from 'lib/sdkCore';
 import { CopyButton } from 'lib/sdkDapp';
-import { decodeMessage } from '../helpers';
+import { buildSignaturePayload } from '../helpers';
 
 interface VerifyMessagePropsType {
   message: Message;
@@ -15,14 +15,12 @@ export const SignSuccess = (props: VerifyMessagePropsType) => {
     return null;
   }
 
-  const { encodedMessage } = decodeMessage({
-    message: props.message,
-    signature: props.signature
-  });
-
-  const signaturePayload = JSON.stringify({
-    message: encodedMessage,
-    signature: `0x${props.signature}`
+  const signaturePayload = buildSignaturePayload({
+    data: props.message.data,
+    signature: props.signature,
+    address: props.address,
+    version: props.message.version,
+    signer: props.message.signer
   });
 
   return (
