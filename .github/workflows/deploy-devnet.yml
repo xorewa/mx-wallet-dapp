@@ -1,10 +1,10 @@
 name: deploy-devnet
 
+# Disabled automatic/remote triggers -- was `push: branches: [main]` plus a
+# multiversx-facing `repository_dispatch: types: deploy-devnet` hook, so any
+# push to this fork's main (or a stray cross-repo dispatch) would fire an
+# unreviewed deploy. Manual-only until Dharitri's own deploy infra exists.
 on:
-  push:
-    branches: [main]
-  repository_dispatch:
-    types: deploy-devnet
   workflow_dispatch:
 
 jobs:
@@ -25,20 +25,22 @@ jobs:
       - run: yarn build-devnet
         env:
           CI: false
-      - name: Configure AWS Credentials
-        uses: aws-actions/configure-aws-credentials@v1
-        with:
-          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
-          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-          aws-region: 'us-east-1'
-      - name: Deploy to S3 bucket
-        run: aws s3 sync ./build/ s3://${{ secrets.AWS_S3_BUCKET_DEVNET }} --delete
-      - name: Slack Notification
-        uses: rtCamp/action-slack-notify@master
-        env:
-          SLACK_ICON_EMOJI: ':nerd_face:'
-          SLACK_USERNAME: ${{ secrets.AWS_S3_BUCKET_DEVNET }}
-          SLACK_MESSAGE: ${{ secrets.AWS_S3_BUCKET_DEVNET }}
-          SLACK_FOOTER: ''
-          MSG_MINIMAL: true
-          SLACK_WEBHOOK: ${{ secrets.SLACK_WEBHOOK }}
+      # TODO(NewArc): re-enable once Dharitri deploy infra (S3/hosting + secrets) is ready.
+      # Upstream MultiversX AWS/Slack targets intentionally disabled.
+      # - name: Configure AWS Credentials
+      #   uses: aws-actions/configure-aws-credentials@v1
+      #   with:
+      #     aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+      #     aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+      #     aws-region: 'us-east-1'
+      # - name: Deploy to S3 bucket
+      #   run: aws s3 sync ./build/ s3://${{ secrets.AWS_S3_BUCKET_DEVNET }} --delete
+      # - name: Slack Notification
+      #   uses: rtCamp/action-slack-notify@master
+      #   env:
+      #     SLACK_ICON_EMOJI: ':nerd_face:'
+      #     SLACK_USERNAME: ${{ secrets.AWS_S3_BUCKET_DEVNET }}
+      #     SLACK_MESSAGE: ${{ secrets.AWS_S3_BUCKET_DEVNET }}
+      #     SLACK_FOOTER: ''
+      #     MSG_MINIMAL: true
+      #     SLACK_WEBHOOK: ${{ secrets.SLACK_WEBHOOK }}
