@@ -12,12 +12,16 @@ import {
   SignMessage,
   SignMessageHook,
   Send,
+  Receive,
+  Swap,
+  Buy,
   SovereignTransfer,
   RegisterToken,
   IssueNft,
   Faucet,
   Hub,
   Guardian,
+  SetGuardian,
   Stake,
   LegacyDelegation,
   ValidatorDashboard,
@@ -105,6 +109,39 @@ const routesObject: Partial<Record<RouteNamesEnum | HooksPageEnum, RouteType>> =
         </FeaturePageLayout>
       )
     },
+    [RouteNamesEnum.receive]: {
+      path: RouteNamesEnum.receive,
+      authenticatedRoute: true,
+      isToolModal: true,
+      title: 'Receive',
+      component: () => (
+        <FeaturePageLayout title='Receive'>
+          <Receive />
+        </FeaturePageLayout>
+      )
+    },
+    [RouteNamesEnum.swap]: {
+      path: RouteNamesEnum.swap,
+      authenticatedRoute: true,
+      isToolModal: true,
+      title: 'Swap',
+      component: () => (
+        <FeaturePageLayout title='Swap' className='max-w-2xl'>
+          <Swap />
+        </FeaturePageLayout>
+      )
+    },
+    [RouteNamesEnum.buy]: {
+      path: RouteNamesEnum.buy,
+      authenticatedRoute: true,
+      isToolModal: true,
+      title: 'Buy',
+      component: () => (
+        <FeaturePageLayout title='Buy' className='max-w-2xl'>
+          <Buy />
+        </FeaturePageLayout>
+      )
+    },
     [RouteNamesEnum.signMessage]: {
       path: RouteNamesEnum.signMessage,
       authenticatedRoute: true,
@@ -178,6 +215,17 @@ const routesObject: Partial<Record<RouteNamesEnum | HooksPageEnum, RouteType>> =
       authenticatedRoute: true,
       title: 'Guardian',
       component: Guardian
+    },
+    [RouteNamesEnum.setGuardian]: {
+      path: RouteNamesEnum.setGuardian,
+      authenticatedRoute: true,
+      isToolModal: true,
+      title: 'Set Guardian',
+      component: () => (
+        <FeaturePageLayout title='Set Guardian'>
+          <SetGuardian />
+        </FeaturePageLayout>
+      )
     },
     [RouteNamesEnum.stake]: {
       path: RouteNamesEnum.stake,

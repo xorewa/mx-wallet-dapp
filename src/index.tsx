@@ -1,5 +1,6 @@
 import './styles/globals.css';
 import { createRoot } from 'react-dom/client';
+import { networks } from 'config';
 import {
   checkTransactionStatus,
   getState,
@@ -7,12 +8,29 @@ import {
   pendingTransactionsSessionsSelector,
   setWebsocketEvent
 } from 'lib/sdkDapp';
+import { GuardianProvidersResolver } from 'lib/sdkGuardiansProvider';
 import { FileProviderEnum, IFileProvider, IFileProviderOptions } from 'types';
 import { getCurrentNetwork } from 'utils/api/getCurrentNetwork';
 import { App } from './App';
 import 'utils/adapter/gatewayAdapter';
 import { KeystoreProvider } from './providers/Keystore/KeystoreProvider';
 import { PemProvider } from './providers/Pem/PemProvider';
+
+// Register every network that has a self-hosted guardian co-signer configured
+// (see NetworkType.guardianServiceUrl) with the official provider resolver, so
+// GuardianProviderFactory.createProvider() can find it. Networks without one
+// (devnet/mainnet/testnet, which point at MultiversX's own extras-api with no
+// guardian endpoints) are simply never registered here -- the Guardian
+// feature stays honestly unavailable there instead of probing a URL that
+// doesn't exist.
+for (const network of networks) {
+  if (network.guardianServiceUrl && network.guardianServiceId) {
+    GuardianProvidersResolver.extendProviderInfoNetworkUrls({
+      serviceId: network.guardianServiceId,
+      network: { networkId: network.id, url: network.guardianServiceUrl }
+    });
+  }
+}
 
 // sdk-dapp tracks transaction completion via a real-time websocket push
 // event, falling back to REST polling only while that websocket is still

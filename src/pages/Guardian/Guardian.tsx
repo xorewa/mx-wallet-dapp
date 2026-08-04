@@ -5,7 +5,22 @@ import {
 } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import classNames from 'classnames';
-import { useGetAccountInfo } from 'lib/sdkDapp';
+import { useSelector } from 'react-redux';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { useSendTransactions } from 'hooks';
+import {
+  AccountTransactionsFactory,
+  Address,
+  TransactionsFactoryConfig
+} from 'lib/sdkCore';
+import {
+  useGetAccount,
+  useGetAccountInfo,
+  useGetNetworkConfig
+} from 'lib/sdkDapp';
+import { RouteNamesEnum } from 'localConstants/routes';
+import { useGetNetworkStatsQuery } from 'redux/endpoints';
+import { networkSelector } from 'redux/selectors';
 import { AuthRedirectWrapper } from 'wrappers';
 
 interface AccordionRowProps {
@@ -33,11 +48,57 @@ const AccordionRow = ({ title, isOpen, onToggle }: AccordionRowProps) => (
 );
 
 export const Guardian = () => {
+  const { address } = useGetAccount();
   const { account } = useGetAccountInfo();
+  const {
+    network: { chainId }
+  } = useGetNetworkConfig();
+  const { activeNetwork } = useSelector(networkSelector);
+  const { data: networkStats } = useGetNetworkStatsQuery();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const { sendTransactions, transactionStatus } = useSendTransactions();
   const [openSection, setOpenSection] = useState<string | null>(null);
 
   const toggleSection = (section: string) =>
     setOpenSection((current) => (current === section ? null : section));
+
+  const guardianAvailable = Boolean(activeNetwork.guardianServiceUrl);
+  const hasPendingGuardian = Boolean(account.pendingGuardianAddress);
+  const pendingActivationEpoch = account.pendingGuardianActivationEpoch ?? 0;
+  const canActivate =
+    hasPendingGuardian &&
+    networkStats !== undefined &&
+    networkStats.epoch >= pendingActivationEpoch;
+
+  const openSetGuardian = () =>
+    navigate(RouteNamesEnum.setGuardian, {
+      state: { backgroundLocation: location }
+    });
+
+  const handleActivate = async () => {
+    const factory = new AccountTransactionsFactory({
+      config: new TransactionsFactoryConfig({ chainID: chainId })
+    });
+    const transaction = await factory.createTransactionForGuardingAccount(
+      new Address(address)
+    );
+    await sendTransactions([transaction]);
+  };
+
+  const handleRemove = async () => {
+    const factory = new AccountTransactionsFactory({
+      config: new TransactionsFactoryConfig({ chainID: chainId })
+    });
+    // No `guardian` option -> owner-only signature, subject to the same
+    // cooldown as SetGuardian. Works even if our guardian service is
+    // unreachable, so this can never be blocked by our own infrastructure.
+    const transaction = await factory.createTransactionForUnguardingAccount(
+      new Address(address),
+      {}
+    );
+    await sendTransactions([transaction]);
+  };
 
   return (
     <AuthRedirectWrapper>
@@ -55,14 +116,69 @@ export const Guardian = () => {
             Secure your wallet and funds with a 2-factor authentication
             guardian.
           </h1>
-          <button
-            className='mt-6 rounded-low bg-brand px-5 py-3 text-sm font-semibold text-neutral-900 disabled:cursor-not-allowed disabled:opacity-60'
-            disabled
-            title='Coming in a later phase'
-            type='button'
-          >
-            Add a guardian to this wallet
-          </button>
+
+          {!guardianAvailable && !account.isGuarded && (
+            <p className='mt-4 max-w-xl text-sm text-neutral-500'>
+              Guardian isn&apos;t available on this network yet.
+            </p>
+          )}
+
+          {account.isGuarded && (
+            <>
+              <p className='mt-4 max-w-xl text-sm text-neutral-500'>
+                Removing your guardian is subject to a cooldown period before it
+                takes effect, same as setting one. This works even if the
+                guardian service itself is unreachable — it only needs your own
+                signature.
+                {!guardianAvailable &&
+                  ' (Guardian setup is not available on this network, but removal still is — it never depends on our guardian service.)'}
+              </p>
+              <button
+                onClick={handleRemove}
+                disabled={transactionStatus === 'pending'}
+                className='mt-6 rounded-low bg-neutral-800 px-5 py-3 text-sm font-semibold text-neutral-100 disabled:cursor-not-allowed disabled:opacity-60'
+                type='button'
+              >
+                {transactionStatus === 'pending'
+                  ? 'Removing...'
+                  : 'Remove guardian'}
+              </button>
+            </>
+          )}
+
+          {guardianAvailable && !account.isGuarded && !hasPendingGuardian && (
+            <button
+              className='mt-6 rounded-low bg-brand px-5 py-3 text-sm font-semibold text-neutral-900 disabled:cursor-not-allowed disabled:opacity-60'
+              onClick={openSetGuardian}
+              type='button'
+            >
+              Add a guardian to this wallet
+            </button>
+          )}
+
+          {guardianAvailable && !account.isGuarded && hasPendingGuardian && (
+            <>
+              <p className='mt-4 max-w-xl text-sm text-neutral-500'>
+                {canActivate
+                  ? 'Your guardian cooldown period has passed — you can now activate it.'
+                  : `Your guardian is set and pending activation at epoch ${pendingActivationEpoch}${
+                      networkStats
+                        ? ` (currently epoch ${networkStats.epoch})`
+                        : ''
+                    }.`}
+              </p>
+              <button
+                onClick={handleActivate}
+                disabled={!canActivate || transactionStatus === 'pending'}
+                className='mt-6 rounded-low bg-brand px-5 py-3 text-sm font-semibold text-neutral-900 disabled:cursor-not-allowed disabled:opacity-60'
+                type='button'
+              >
+                {transactionStatus === 'pending'
+                  ? 'Activating...'
+                  : 'Activate guardian'}
+              </button>
+            </>
+          )}
         </div>
 
         <div className='rounded-medium bg-neutral-825 px-6'>

@@ -9,6 +9,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import classNames from 'classnames';
 import { useSelector } from 'react-redux';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { useGetAccountInfo } from 'lib/sdkDapp';
 import { RouteNamesEnum } from 'localConstants/routes';
 import { networkSelector } from 'redux/selectors';
 
@@ -18,6 +19,7 @@ interface ActionRailButtonProps {
   onClick?: () => void;
   isActive?: boolean;
   disabled?: boolean;
+  disabledReason?: string;
 }
 
 const ActionRailButton = ({
@@ -25,13 +27,14 @@ const ActionRailButton = ({
   icon,
   onClick,
   isActive,
-  disabled
+  disabled,
+  disabledReason
 }: ActionRailButtonProps) => (
   <button
     type='button'
     onClick={onClick}
     disabled={disabled}
-    title={disabled ? `${label} (coming soon)` : label}
+    title={disabled ? disabledReason ?? `${label} (coming soon)` : label}
     className={classNames(
       'flex flex-col items-center gap-1 rounded-low py-2 px-1 text-[10px]',
       disabled
@@ -51,6 +54,7 @@ export const ActionRail = () => {
   const location = useLocation();
   const { pathname } = location;
   const { activeNetwork } = useSelector(networkSelector);
+  const { account } = useGetAccountInfo();
 
   const openToolModal = (path: string) =>
     navigate(path, { state: { backgroundLocation: location } });
@@ -63,8 +67,20 @@ export const ActionRail = () => {
         isActive={pathname === RouteNamesEnum.send}
         onClick={() => openToolModal(RouteNamesEnum.send)}
       />
-      <ActionRailButton label='Receive' icon={faArrowDown} disabled />
-      <ActionRailButton label='Swap' icon={faRotate} disabled />
+      <ActionRailButton
+        label='Receive'
+        icon={faArrowDown}
+        isActive={pathname === RouteNamesEnum.receive}
+        onClick={() => openToolModal(RouteNamesEnum.receive)}
+      />
+      <ActionRailButton
+        label='Swap'
+        icon={faRotate}
+        isActive={pathname === RouteNamesEnum.swap}
+        disabled={!activeNetwork.swapUrl}
+        disabledReason='Swap is not available on this network'
+        onClick={() => openToolModal(RouteNamesEnum.swap)}
+      />
       {activeNetwork.hasSovereignTransfer && (
         <ActionRailButton
           label='Sovereign Transfer'
@@ -74,7 +90,7 @@ export const ActionRail = () => {
         />
       )}
       <ActionRailButton
-        label='Not Guarded'
+        label={account.isGuarded ? 'Guarded' : 'Not Guarded'}
         icon={faShieldHalved}
         isActive={pathname === RouteNamesEnum.guardian}
         onClick={() => navigate(RouteNamesEnum.guardian)}

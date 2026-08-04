@@ -1,4 +1,5 @@
 import { EnvironmentsEnum } from 'lib/sdkDapp';
+import { DEFAULT_SERVICE_ID } from 'lib/sdkGuardiansProvider';
 import { NetworkType } from 'types';
 
 export const sharedNetworks: NetworkType[] = [
@@ -19,7 +20,9 @@ export const sharedNetworks: NetworkType[] = [
     sovereignContractAddress: '',
     walletAddress: 'https://devnet-wallet.multiversx.com',
     faucet: true,
-    hasSovereignTransfer: true
+    hasSovereignTransfer: true,
+    swapUrl: 'https://devnet.xexchange.com/swap',
+    iframeWalletAddress: 'https://devnet-snap.multiversx.com'
   },
   {
     default: false,
@@ -31,7 +34,9 @@ export const sharedNetworks: NetworkType[] = [
     sampleAuthenticatedDomains: ['https://api.multiversx.com'],
     sovereignContractAddress: '',
     walletAddress: 'https://wallet.multiversx.com',
-    hasSovereignTransfer: true
+    hasSovereignTransfer: true,
+    swapUrl: 'https://xexchange.com/swap',
+    iframeWalletAddress: 'https://snap.multiversx.com'
   },
   {
     default: false,
@@ -44,7 +49,9 @@ export const sharedNetworks: NetworkType[] = [
     sovereignContractAddress: '',
     walletAddress: 'https://testnet-wallet.multiversx.com',
     faucet: true,
-    hasSovereignTransfer: true
+    hasSovereignTransfer: true,
+    swapUrl: 'https://testnet.xexchange.com/swap',
+    iframeWalletAddress: 'https://testnet-snap.multiversx.com'
   },
   {
     default: false,
@@ -82,6 +89,17 @@ export const sharedNetworks: NetworkType[] = [
     websocketUrl: 'https://192.168.1.147:6002',
     // Dedicated ldevnet extras (funds chain 'L') on :3029.
     extrasApi: 'http://localhost:3029',
+    // Self-hosted mx-multi-factor-auth-go-service (Guardian on-chain 2FA
+    // co-signer) -- see NewArc/ocelot/mx-multi-factor-auth-go-service.
+    // Reuses DEFAULT_SERVICE_ID rather than a made-up id: the resolver's
+    // extendProviderInfoNetworkUrls() only ADDS a network URL to an EXISTING
+    // registry entry, it never registers a brand-new serviceId -- and
+    // DEFAULT_SERVICE_ID is the only entry the library ships. Our backend
+    // speaks the identical TCSGuardianProvider wire contract, so mapping this
+    // network's traffic for that same id to our own URL is exactly what the
+    // API is for.
+    guardianServiceUrl: 'http://localhost:3030',
+    guardianServiceId: DEFAULT_SERVICE_ID,
     sampleAuthenticatedDomains: ['https://192.168.1.147:3001'],
     sovereignContractAddress: '',
     walletAddress: 'https://localhost:3000',
