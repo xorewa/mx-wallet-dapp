@@ -1,0 +1,33 @@
+name: CI
+
+# Verification only -- no deploy, no secrets, no publish steps. Scoped to
+# NewArc exclusively (this fork's real working branch); intentionally does
+# not trigger on main or any other branch.
+on:
+  push:
+    branches: [NewArc]
+  pull_request:
+    branches: [NewArc]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - name: Use Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20.x'
+          cache: 'pnpm'
+      - run: pnpm install --frozen-lockfile
+      # src/config/index.ts is gitignored (network-specific, copied in
+      # locally by the copy-*-config scripts) -- tsc/build need it present.
+      - run: pnpm run copy-devnet-config
+      - run: npx tsc --noEmit
+      # Plain eslint, not `pnpm lint` -- the lint script runs with --fix,
+      # which rewrites files in place in CI instead of failing cleanly.
+      - run: npx eslint --ext js,ts,tsx src
+      - run: pnpm test --ci
+      - run: pnpm run build
