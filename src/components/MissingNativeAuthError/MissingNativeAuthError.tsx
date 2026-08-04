@@ -5,11 +5,11 @@ export const MissingNativeAuthError = () => (
     <div className='flex items-center gap-1'>
       <p>
         Information could
-        <span className='ml-1 mr-1 inline-block px-2 py-1 text-sm font-semibold leading-none bg-red-500 text-white rounded'>
+        <span className='ml-1 mr-1 inline-block px-2 py-1 text-sm font-semibold leading-none bg-danger-500 text-white rounded'>
           NOT
         </span>
         be displayed because
-        <span className='ml-1 mr-1 inline-block px-2 py-1 text-sm font-semibold leading-none bg-blue-600 text-white rounded'>
+        <span className='ml-1 mr-1 inline-block px-2 py-1 text-sm font-semibold leading-none bg-neutral-800 text-neutral-200 rounded'>
           nativeAuth
         </span>
         is not active

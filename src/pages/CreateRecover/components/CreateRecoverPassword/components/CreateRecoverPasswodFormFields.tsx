@@ -56,7 +56,7 @@ export const CreateRecoverPasswordFormFields = ({
                 className={classNames(
                   'block w-full rounded-low border border-neutral-700 bg-neutral-950 p-2 text-sm text-neutral-200 placeholder-neutral-600 relative',
                   {
-                    'border-red-600': hasError
+                    'border-danger-600': hasError
                   }
                 )}
                 data-testid={DataTestIdsEnum[field.name]}
@@ -74,7 +74,7 @@ export const CreateRecoverPasswordFormFields = ({
               {hasError && (
                 <div
                   data-testid={DataTestIdsEnum.passwordError}
-                  className='text-red-600 text-sm mt-1'
+                  className='text-danger-600 text-sm mt-1'
                 >
                   {formikProps.errors[field.name]}
                 </div>

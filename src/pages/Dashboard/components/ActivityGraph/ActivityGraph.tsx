@@ -63,7 +63,7 @@ export const ActivityGraph = ({ hasBalance }: ActivityGraphProps) => {
           <polyline
             points={points.map((point) => `${point.x},${point.y}`).join(' ')}
             fill='none'
-            stroke='rgb(35 247 221)'
+            stroke='rgb(82 196 138)'
             strokeWidth='2.5'
             strokeLinecap='round'
             strokeLinejoin='round'
@@ -79,7 +79,7 @@ export const ActivityGraph = ({ hasBalance }: ActivityGraphProps) => {
           <polyline
             points='0,36 100,4'
             fill='none'
-            stroke='rgb(35 247 221)'
+            stroke='rgb(82 196 138)'
             strokeWidth='2.5'
             strokeLinecap='round'
             strokeLinejoin='round'

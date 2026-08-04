@@ -144,7 +144,7 @@ export const AddressScreens = ({
     <>
       {accounts.length > 0 && (
         <p
-          className='mb-3 text-sm text-gray-400'
+          className='mb-3 text-sm text-neutral-500'
           data-testid={DataTestIdsEnum.drwaAddressPageInfo}
         >
           Showing derived addresses {first}-{last}. Use pagination to inspect

@@ -51,9 +51,9 @@ export const RegisterTokenForm = () => {
           </label>
           <input
             className={classNames(
-              'block w-full p-2 text-sm text-gray-700 placeholder-gray-400 border border-gray-300 rounded',
+              'block w-full p-2 text-sm text-neutral-100 placeholder-neutral-500 border border-neutral-700 bg-neutral-900 rounded',
               {
-                'border-red-600': hasContractError
+                'border-danger-600': hasContractError
               }
             )}
             data-testid={DataTestIdsEnum.contractInput}
@@ -66,7 +66,7 @@ export const RegisterTokenForm = () => {
           />
           {hasContractError && (
             <div
-              className='text-red-600 text-sm mt-1'
+              className='text-danger-600 text-sm mt-1'
               data-testid={DataTestIdsEnum.contractError}
             >
               {formik.errors[RegisterTokenFormFieldsEnum.contract]}
@@ -84,7 +84,7 @@ export const RegisterTokenForm = () => {
             <div>
               <input
                 checked={!isNFT}
-                className='mr-2'
+                className='mr-2 accent-brand'
                 data-testid={DataTestIdsEnum.sendEsdtTypeInput}
                 id={SendTypeEnum.esdt}
                 name={RegisterTokenFormFieldsEnum.type}
@@ -99,7 +99,7 @@ export const RegisterTokenForm = () => {
             <div>
               <input
                 checked={isNFT}
-                className='mr-2'
+                className='mr-2 accent-brand'
                 data-testid={DataTestIdsEnum.sendNFtTypeInput}
                 id={SendTypeEnum.nft}
                 name={RegisterTokenFormFieldsEnum.type}
@@ -122,7 +122,7 @@ export const RegisterTokenForm = () => {
           </label>
           <div className='flex flex-col'>
             <Select
-              className='text-sm text-gray-700 placeholder-gray-400'
+              className='text-sm'
               isLoading={isLoading}
               options={tokenOptions}
               name={RegisterTokenFormFieldsEnum.token}
@@ -133,20 +133,45 @@ export const RegisterTokenForm = () => {
                 formik.setFieldTouched(RegisterTokenFormFieldsEnum.token, true)
               }
               value={formik.values[RegisterTokenFormFieldsEnum.token]}
+              styles={{
+                control: (base) => ({
+                  ...base,
+                  backgroundColor: '#0b1410',
+                  borderColor: '#2a4235',
+                  minHeight: '38px'
+                }),
+                singleValue: (base) => ({ ...base, color: '#e8f2eb' }),
+                input: (base) => ({ ...base, color: '#e8f2eb' }),
+                placeholder: (base) => ({ ...base, color: '#4a6b58' }),
+                menu: (base) => ({
+                  ...base,
+                  backgroundColor: '#132218',
+                  border: '1px solid #2a4235'
+                }),
+                option: (base, state) => ({
+                  ...base,
+                  backgroundColor: state.isFocused ? '#1c3025' : '#132218',
+                  color: '#e8f2eb'
+                }),
+                indicatorSeparator: (base) => ({
+                  ...base,
+                  backgroundColor: '#2a4235'
+                })
+              }}
             />
           </div>
         </div>
       </div>
       <div className='mt-4 flex flex-col align-middle'>
         <Button
-          className='mt-4 mx-auto rounded-lg bg-blue-600 px-4 py-2 text-white'
+          className='mt-4 mx-auto rounded-lg bg-brand px-4 py-2 text-neutral-900'
           data-testid={DataTestIdsEnum.sendBtn}
           type='submit'
         >
           Send
         </Button>
         <MxLink
-          className='block w-full mt-2 px-4 py-2 text-sm text-center text-blue-600'
+          className='block w-full mt-2 px-4 py-2 text-sm text-center text-neutral-400'
           data-testid={DataTestIdsEnum.cancelBtn}
           to={RouteNamesEnum.dashboard}
         >

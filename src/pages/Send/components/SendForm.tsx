@@ -59,9 +59,9 @@ export const SendForm = () => {
           </label>
           <input
             className={classNames(
-              'block w-full p-2 text-sm text-gray-700 placeholder-gray-400 border border-gray-300 rounded',
+              'block w-full p-2 text-sm text-neutral-100 placeholder-neutral-500 border border-neutral-700 bg-neutral-900 rounded',
               {
-                'border-red-600': receiverHasError
+                'border-danger-600': receiverHasError
               }
             )}
             data-testid={DataTestIdsEnum.receiverInput}
@@ -74,7 +74,7 @@ export const SendForm = () => {
           />
           {receiverHasError && (
             <div
-              className='text-red-600 text-sm mt-1'
+              className='text-danger-600 text-sm mt-1'
               data-testid={DataTestIdsEnum.receiverError}
             >
               {formik.errors[FormFieldsEnum.receiver]}
@@ -92,7 +92,7 @@ export const SendForm = () => {
             <div>
               <input
                 checked={!isNFT}
-                className='mr-2'
+                className='mr-2 accent-brand'
                 data-testid={DataTestIdsEnum.sendEsdtTypeInput}
                 id={SendTypeEnum.esdt}
                 name={FormFieldsEnum.type}
@@ -107,7 +107,7 @@ export const SendForm = () => {
             <div>
               <input
                 checked={isNFT}
-                className='mr-2'
+                className='mr-2 accent-brand'
                 data-testid={DataTestIdsEnum.sendNFtTypeInput}
                 id={SendTypeEnum.nft}
                 name={FormFieldsEnum.type}
@@ -132,9 +132,9 @@ export const SendForm = () => {
             <div className='flex flex-col w-full'>
               <input
                 className={classNames(
-                  'block w-full p-2 text-sm text-gray-700 placeholder-gray-400 border border-gray-300 rounded',
+                  'block w-full p-2 text-sm text-neutral-100 placeholder-neutral-500 border border-neutral-700 bg-neutral-900 rounded',
                   {
-                    'border-red-600': amountHasError
+                    'border-danger-600': amountHasError
                   }
                 )}
                 disabled={isNFT && !canEditNftAmount}
@@ -150,7 +150,7 @@ export const SendForm = () => {
               {formik.values[FormFieldsEnum.token] &&
                 !formik.errors[FormFieldsEnum.amount] && (
                   <div
-                    className='text-sm text-gray-400 mt-1'
+                    className='text-sm text-neutral-500 mt-1'
                     data-testid={DataTestIdsEnum.availableAmount}
                   >
                     Available: {availableAmount}{' '}
@@ -159,7 +159,7 @@ export const SendForm = () => {
                 )}
               {amountHasError && (
                 <div
-                  className='text-red-600 text-sm mt-1'
+                  className='text-danger-600 text-sm mt-1'
                   data-testid={DataTestIdsEnum.amountError}
                 >
                   {formik.errors[FormFieldsEnum.amount]}
@@ -168,7 +168,7 @@ export const SendForm = () => {
             </div>
             <div className='flex flex-col w-1/2'>
               <Select
-                className='text-sm text-gray-700 placeholder-gray-400'
+                className='text-sm'
                 isLoading={isLoading}
                 options={tokenOptions}
                 name={FormFieldsEnum.token}
@@ -179,10 +179,35 @@ export const SendForm = () => {
                   formik.setFieldTouched(FormFieldsEnum.token, true)
                 }
                 value={formik.values[FormFieldsEnum.token]}
+                styles={{
+                  control: (base) => ({
+                    ...base,
+                    backgroundColor: '#0b1410',
+                    borderColor: '#2a4235',
+                    minHeight: '38px'
+                  }),
+                  singleValue: (base) => ({ ...base, color: '#e8f2eb' }),
+                  input: (base) => ({ ...base, color: '#e8f2eb' }),
+                  placeholder: (base) => ({ ...base, color: '#4a6b58' }),
+                  menu: (base) => ({
+                    ...base,
+                    backgroundColor: '#132218',
+                    border: '1px solid #2a4235'
+                  }),
+                  option: (base, state) => ({
+                    ...base,
+                    backgroundColor: state.isFocused ? '#1c3025' : '#132218',
+                    color: '#e8f2eb'
+                  }),
+                  indicatorSeparator: (base) => ({
+                    ...base,
+                    backgroundColor: '#2a4235'
+                  })
+                }}
               />
               {tokenHasError && (
                 <div
-                  className='text-red-600 text-sm mt-1'
+                  className='text-danger-600 text-sm mt-1'
                   data-testid={DataTestIdsEnum.tokenError}
                 >
                   {formik.errors[FormFieldsEnum.token]}
@@ -200,9 +225,9 @@ export const SendForm = () => {
           </label>
           <input
             className={classNames(
-              'block w-full p-2 text-sm text-gray-700 placeholder-gray-400 border border-gray-300 rounded',
+              'block w-full p-2 text-sm text-neutral-100 placeholder-neutral-500 border border-neutral-700 bg-neutral-900 rounded',
               {
-                'border-red-600': gasLimitHasError
+                'border-danger-600': gasLimitHasError
               }
             )}
             data-testid={DataTestIdsEnum.gasLimitInput}
@@ -217,7 +242,7 @@ export const SendForm = () => {
           />
           {gasLimitHasError && (
             <div
-              className='text-red-600 text-sm mt-1'
+              className='text-danger-600 text-sm mt-1'
               data-testid={DataTestIdsEnum.gasLimitError}
             >
               {formik.errors[FormFieldsEnum.gasLimit]}
@@ -232,7 +257,7 @@ export const SendForm = () => {
             Data:
           </label>
           <textarea
-            className='block w-full p-2 text-sm text-gray-700 placeholder-gray-400 border border-gray-300 rounded'
+            className='block w-full p-2 text-sm text-neutral-100 placeholder-neutral-500 border border-neutral-700 bg-neutral-900 rounded'
             data-testid={DataTestIdsEnum.dataInput}
             disabled={!isEgldToken}
             id={FormFieldsEnum.data}
@@ -246,9 +271,9 @@ export const SendForm = () => {
         {drwaSendNotice && (
           <div
             className={classNames('rounded border p-3 text-sm', {
-              'border-red-600 bg-red-50 text-red-700': isDrwaSendBlocked,
-              'border-purple-300 bg-purple-50 text-purple-700':
-                !isDrwaSendBlocked
+              'border-danger-600 bg-danger-50 text-danger-700':
+                isDrwaSendBlocked,
+              'border-gold/40 bg-gold/10 text-gold': !isDrwaSendBlocked
             })}
             data-testid={DataTestIdsEnum.drwaSendNotice}
           >
@@ -258,7 +283,7 @@ export const SendForm = () => {
       </div>
       <div className='mt-4 flex flex-col align-middle'>
         <Button
-          className='mt-4 mx-auto rounded-lg bg-blue-600 px-4 py-2 text-white'
+          className='mt-4 mx-auto rounded-lg bg-brand px-4 py-2 text-neutral-900'
           data-testid={DataTestIdsEnum.sendBtn}
           disabled={isDrwaSendBlocked}
           type='submit'
@@ -266,7 +291,7 @@ export const SendForm = () => {
           Send
         </Button>
         <MxLink
-          className='block w-full mt-2 px-4 py-2 text-sm text-center text-blue-600'
+          className='block w-full mt-2 px-4 py-2 text-sm text-center text-neutral-400'
           data-testid={DataTestIdsEnum.cancelBtn}
           to={RouteNamesEnum.dashboard}
         >

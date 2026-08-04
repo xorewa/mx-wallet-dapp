@@ -36,7 +36,7 @@ export const Tokens = ({ capped = true }: TokensProps) => {
         <EmptyState text='No tokens owned! Your tokens will appear here.' />
         <div className='mt-5'>
           <MxLink
-            className='inline-block rounded-lg bg-blue-600 px-4 py-2 text-sm text-white'
+            className='inline-block rounded-lg bg-brand px-4 py-2 text-sm text-neutral-900'
             data-testid={DataTestIdsEnum.issueTokenBtn}
             to={RouteNamesEnum.issueToken}
           >
@@ -73,7 +73,7 @@ export const Tokens = ({ capped = true }: TokensProps) => {
       )}
       <div className='mt-5'>
         <MxLink
-          className='inline-block rounded-lg bg-blue-600 px-4 py-2 text-sm text-white'
+          className='inline-block rounded-lg bg-brand px-4 py-2 text-sm text-neutral-900'
           data-testid={DataTestIdsEnum.issueTokenBtn}
           to={RouteNamesEnum.issueToken}
         >

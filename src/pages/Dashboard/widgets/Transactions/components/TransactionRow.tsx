@@ -41,7 +41,7 @@ export const TransactionRow = ({
       </span>
       <span
         className={classNames('flex items-center gap-1.5 truncate', {
-          'text-red-400': isFailed,
+          'text-danger-400': isFailed,
           'text-neutral-200': !isFailed
         })}
       >
@@ -63,7 +63,7 @@ export const TransactionRow = ({
       </span>
       <span
         className={classNames('text-right', {
-          'text-red-400': isFailed,
+          'text-danger-400': isFailed,
           'text-neutral-200': !isFailed
         })}
       >

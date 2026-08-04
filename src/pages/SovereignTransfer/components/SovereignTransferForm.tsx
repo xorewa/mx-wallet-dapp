@@ -59,9 +59,9 @@ export const SovereignTransferForm = () => {
           </label>
           <input
             className={classNames(
-              'block w-full p-2 text-sm text-gray-700 placeholder-gray-400 border border-gray-300 rounded',
+              'block w-full p-2 text-sm text-neutral-100 placeholder-neutral-500 border border-neutral-700 bg-neutral-900 rounded',
               {
-                'border-red-600': contractHasError
+                'border-danger-600': contractHasError
               }
             )}
             data-testid={DataTestIdsEnum.contractInput}
@@ -74,7 +74,7 @@ export const SovereignTransferForm = () => {
           />
           {contractHasError && (
             <div
-              className='text-red-600 text-sm mt-1'
+              className='text-danger-600 text-sm mt-1'
               data-testid={DataTestIdsEnum.contractError}
             >
               {formik.errors[SovereignTransferFormFieldsEnum.contract]}
@@ -90,9 +90,9 @@ export const SovereignTransferForm = () => {
           </label>
           <input
             className={classNames(
-              'block w-full p-2 text-sm text-gray-700 placeholder-gray-400 border border-gray-300 rounded',
+              'block w-full p-2 text-sm text-neutral-100 placeholder-neutral-500 border border-neutral-700 bg-neutral-900 rounded',
               {
-                'border-red-600': checkFormHasError(
+                'border-danger-600': checkFormHasError(
                   SovereignTransferFormFieldsEnum.receiver
                 )
               }
@@ -107,7 +107,7 @@ export const SovereignTransferForm = () => {
           />
           {contractHasError && (
             <div
-              className='text-red-600 text-sm mt-1'
+              className='text-danger-600 text-sm mt-1'
               data-testid={DataTestIdsEnum.receiverError}
             >
               {formik.errors[SovereignTransferFormFieldsEnum.receiver]}
@@ -192,7 +192,7 @@ export const SovereignTransferForm = () => {
                     <div>
                       <input
                         checked={!isNFT}
-                        className='mr-2'
+                        className='mr-2 accent-brand'
                         data-testid={`${DataTestIdsEnum.sendEsdtTypeInput}${index}`}
                         id={`${SendTypeEnum.esdt}${index}`}
                         name={typeFieldName}
@@ -207,7 +207,7 @@ export const SovereignTransferForm = () => {
                     <div>
                       <input
                         checked={isNFT}
-                        className='mr-2'
+                        className='mr-2 accent-brand'
                         data-testid={`${DataTestIdsEnum.sendNFtTypeInput}${index}`}
                         id={`${SendTypeEnum.nft}${index}`}
                         name={typeFieldName}
@@ -232,9 +232,9 @@ export const SovereignTransferForm = () => {
                     <div className='flex flex-col w-full'>
                       <input
                         className={classNames(
-                          'block w-full p-2 text-sm text-gray-700 placeholder-gray-400 border border-gray-300 rounded',
+                          'block w-full p-2 text-sm text-neutral-100 placeholder-neutral-500 border border-neutral-700 bg-neutral-900 rounded',
                           {
-                            'border-red-600': hasAmountError
+                            'border-danger-600': hasAmountError
                           }
                         )}
                         disabled={isNFT && !canEditNftAmount}
@@ -249,7 +249,7 @@ export const SovereignTransferForm = () => {
                       />
                       {!hasAmountError && (
                         <div
-                          className='text-sm text-gray-400 mt-1'
+                          className='text-sm text-neutral-500 mt-1'
                           data-testid={`${DataTestIdsEnum.availableAmount}${index}`}
                         >
                           Available: {availableAmount}{' '}
@@ -258,7 +258,7 @@ export const SovereignTransferForm = () => {
                       )}
                       {hasAmountError && (
                         <div
-                          className='text-red-600 text-sm mt-1'
+                          className='text-danger-600 text-sm mt-1'
                           data-testid={`${DataTestIdsEnum.amountError}${index}`}
                         >
                           {tokenError?.amount}
@@ -267,7 +267,7 @@ export const SovereignTransferForm = () => {
                     </div>
                     <div className='flex flex-col w-1/2'>
                       <Select
-                        className='text-sm text-gray-700 placeholder-gray-400'
+                        className='text-sm'
                         isLoading={isLoading}
                         options={tokenOptions}
                         name={tokenFieldName}
@@ -284,11 +284,44 @@ export const SovereignTransferForm = () => {
                           formik.setFieldTouched(tokenFieldName, true)
                         }
                         value={token[SovereignTransferFormFieldsEnum.token]}
+                        styles={{
+                          control: (base) => ({
+                            ...base,
+                            backgroundColor: '#0b1410',
+                            borderColor: '#2a4235',
+                            minHeight: '38px'
+                          }),
+                          singleValue: (base) => ({
+                            ...base,
+                            color: '#e8f2eb'
+                          }),
+                          input: (base) => ({ ...base, color: '#e8f2eb' }),
+                          placeholder: (base) => ({
+                            ...base,
+                            color: '#4a6b58'
+                          }),
+                          menu: (base) => ({
+                            ...base,
+                            backgroundColor: '#132218',
+                            border: '1px solid #2a4235'
+                          }),
+                          option: (base, state) => ({
+                            ...base,
+                            backgroundColor: state.isFocused
+                              ? '#1c3025'
+                              : '#132218',
+                            color: '#e8f2eb'
+                          }),
+                          indicatorSeparator: (base) => ({
+                            ...base,
+                            backgroundColor: '#2a4235'
+                          })
+                        }}
                       />
                       {tokenTouched?.[SovereignTransferFormFieldsEnum.token] &&
                         tokenError?.[SovereignTransferFormFieldsEnum.token] && (
                           <div
-                            className='text-red-600 text-sm mt-1'
+                            className='text-danger-600 text-sm mt-1'
                             data-testid={`${DataTestIdsEnum.tokenError}${index}`}
                           >
                             {
@@ -304,7 +337,7 @@ export const SovereignTransferForm = () => {
                 <div className='flex flex-row gap-2'>
                   {index === array.length - 1 && (
                     <Button
-                      className='mt-4 rounded-lg bg-blue-600 px-4 py-2 text-white'
+                      className='mt-4 rounded-lg bg-brand px-4 py-2 text-neutral-900'
                       data-testid={DataTestIdsEnum.addTokenBtn}
                       onClick={handleAddToken}
                     >
@@ -313,7 +346,7 @@ export const SovereignTransferForm = () => {
                   )}
                   {index > 0 && (
                     <Button
-                      className='mt-4 rounded-lg bg-red-600 px-4 py-2 text-white'
+                      className='mt-4 rounded-lg bg-danger-600 px-4 py-2 text-white'
                       data-testid={`${DataTestIdsEnum.removeTokenBtn}${index}`}
                       onClick={handleRemoveToken(index)}
                     >
@@ -328,14 +361,14 @@ export const SovereignTransferForm = () => {
       </div>
       <div className='mt-4 flex flex-col align-middle'>
         <Button
-          className='mt-4 mx-auto rounded-lg bg-blue-600 px-4 py-2 text-white'
+          className='mt-4 mx-auto rounded-lg bg-brand px-4 py-2 text-neutral-900'
           data-testid={DataTestIdsEnum.sendBtn}
           type='submit'
         >
           Send
         </Button>
         <MxLink
-          className='block w-full mt-2 px-4 py-2 text-sm text-center text-blue-600'
+          className='block w-full mt-2 px-4 py-2 text-sm text-center text-neutral-400'
           data-testid={DataTestIdsEnum.cancelBtn}
           to={RouteNamesEnum.dashboard}
         >

@@ -34,7 +34,7 @@ export const TokenRow = ({ token }: { token: TokenType }) => {
   };
 
   return (
-    <div className='flex items-center justify-between p-4 rounded-lg border-b border-gray-200'>
+    <div className='flex items-center justify-between p-4 rounded-lg border-b border-neutral-800'>
       <div className='flex items-center space-x-4'>
         {logo ? (
           <img src={logo} alt={token.ticker} className='w-8 h-8' />
@@ -44,7 +44,7 @@ export const TokenRow = ({ token }: { token: TokenType }) => {
         <div className='flex items-center gap-2'>
           <span>{token.ticker}</span>
           {drwaPolicy?.regulated && (
-            <span className='rounded border border-purple-300 bg-purple-50 px-2 py-0.5 text-xs font-semibold text-purple-700'>
+            <span className='rounded border border-gold/40 bg-gold/10 px-2 py-0.5 text-xs font-semibold text-gold'>
               DRWA
             </span>
           )}
@@ -57,7 +57,7 @@ export const TokenRow = ({ token }: { token: TokenType }) => {
           </div>
         )}
         <button
-          className='text-white rounded bg-blue-600 px-2 py-1'
+          className='text-neutral-900 rounded bg-brand px-2 py-1'
           data-testid={`send-${token.identifier}`}
           onClick={handleSend}
         >

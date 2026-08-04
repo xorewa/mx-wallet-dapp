@@ -36,7 +36,7 @@ export const NFTs = ({ capped = true }: NFTsProps) => {
         <EmptyState text='No NFTs or SFTs owned! Your NFTs and SFTs will appear here.' />
         <div className='mt-5 flex flex-row gap-4'>
           <MxLink
-            className='inline-block rounded-lg bg-blue-600 px-4 py-2 text-sm text-white'
+            className='inline-block rounded-lg bg-brand px-4 py-2 text-sm text-neutral-900'
             data-testid={DataTestIdsEnum.issueNftBtn}
             to={RouteNamesEnum.createNft}
           >
@@ -79,7 +79,7 @@ export const NFTs = ({ capped = true }: NFTsProps) => {
         ))}
       <div className='mt-5 flex flex-row gap-4'>
         <MxLink
-          className='inline-block rounded-lg bg-blue-600 px-4 py-2 text-sm text-white'
+          className='inline-block rounded-lg bg-brand px-4 py-2 text-sm text-neutral-900'
           data-testid={DataTestIdsEnum.issueNftBtn}
           to={RouteNamesEnum.createNft}
         >

@@ -37,7 +37,7 @@ export const StakingProvider = () => {
   return (
     <AuthRedirectWrapper>
       <div className='flex w-full flex-col gap-6'>
-        <div className='flex items-center gap-2 rounded-medium bg-amber-950 px-6 py-4 text-sm text-amber-200'>
+        <div className='flex items-center gap-2 rounded-medium bg-warning-950 px-6 py-4 text-sm text-warning-200'>
           <FontAwesomeIcon icon={faShareNodes} className='h-4 w-4' />
           Your Staking Provider
         </div>
@@ -45,7 +45,7 @@ export const StakingProvider = () => {
         {hasInsufficientFunds ? (
           <div className='rounded-medium bg-neutral-950 p-8'>
             <h1 className='text-3xl font-semibold'>
-              <span className='text-amber-400'>Insufficient funds</span>{' '}
+              <span className='text-warning-400'>Insufficient funds</span>{' '}
               <span className='text-neutral-100'>
                 to deploy a delegation contract! Add more funds below.
               </span>

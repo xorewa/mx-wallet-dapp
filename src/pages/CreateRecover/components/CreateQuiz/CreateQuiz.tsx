@@ -100,41 +100,41 @@ export const CreateQuiz = ({
                         styles={{
                           control: (base) => ({
                             ...base,
-                            backgroundColor: '#0a0a0a',
-                            borderColor: '#404040',
+                            backgroundColor: '#030504',
+                            borderColor: '#2a4235',
                             minHeight: '38px'
                           }),
                           singleValue: (base) => ({
                             ...base,
-                            color: '#e5e5e5'
+                            color: '#e8f2eb'
                           }),
-                          input: (base) => ({ ...base, color: '#e5e5e5' }),
+                          input: (base) => ({ ...base, color: '#e8f2eb' }),
                           placeholder: (base) => ({
                             ...base,
-                            color: '#525252'
+                            color: '#3f5d4c'
                           }),
                           menu: (base) => ({
                             ...base,
-                            backgroundColor: '#202020',
-                            border: '1px solid #404040'
+                            backgroundColor: '#132218',
+                            border: '1px solid #2a4235'
                           }),
                           option: (base, state) => ({
                             ...base,
                             backgroundColor: state.isFocused
-                              ? '#262626'
-                              : '#202020',
-                            color: '#e5e5e5'
+                              ? '#1c3025'
+                              : '#132218',
+                            color: '#e8f2eb'
                           }),
                           indicatorSeparator: (base) => ({
                             ...base,
-                            backgroundColor: '#404040'
+                            backgroundColor: '#2a4235'
                           })
                         }}
                       />
 
                       {touched[inputKey] && errors[inputKey] && (
                         <div
-                          className='text-red-600 text-sm mt-1'
+                          className='text-danger-600 text-sm mt-1'
                           data-testid={DataTestIdsEnum.tokenError}
                         >
                           {errors[inputKey]}

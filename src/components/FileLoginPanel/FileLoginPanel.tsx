@@ -150,11 +150,11 @@ export const FileLoginPanel = ({
             </div>
 
             {formikProps.errors.file && formikProps.touched.file && (
-              <div className='text-sm text-red-500'>
+              <div className='text-sm text-danger-500'>
                 {formikProps.errors.file}
               </div>
             )}
-            {error && <div className='text-sm text-red-500'>{error}</div>}
+            {error && <div className='text-sm text-danger-500'>{error}</div>}
 
             {children &&
               typeof children === 'function' &&

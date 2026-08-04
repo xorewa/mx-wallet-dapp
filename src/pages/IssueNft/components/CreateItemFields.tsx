@@ -41,7 +41,7 @@ export const CreateItemFields = ({
             className={classNames(
               'block w-full rounded-low border border-neutral-700 bg-neutral-950 p-2 text-sm text-neutral-200 placeholder-neutral-600',
               {
-                'border-red-600': nameHasError
+                'border-danger-600': nameHasError
               }
             )}
             data-testid={DataTestIdsEnum.nameInput}
@@ -54,7 +54,7 @@ export const CreateItemFields = ({
           />
           {nameHasError && (
             <div
-              className='text-red-600 text-sm mt-1'
+              className='text-danger-600 text-sm mt-1'
               data-testid={DataTestIdsEnum.nameError}
             >
               {formik.errors[IssueNftFieldsEnum.name]}
@@ -73,7 +73,7 @@ export const CreateItemFields = ({
               className={classNames(
                 'block w-full rounded-low border border-neutral-700 bg-neutral-950 p-2 text-sm text-neutral-200 placeholder-neutral-600',
                 {
-                  'border-red-600': quantityHasError
+                  'border-danger-600': quantityHasError
                 }
               )}
               data-testid={DataTestIdsEnum.quantityInput}
@@ -87,7 +87,7 @@ export const CreateItemFields = ({
             />
             {quantityHasError && (
               <div
-                className='text-red-600 text-sm mt-1'
+                className='text-danger-600 text-sm mt-1'
                 data-testid={DataTestIdsEnum.quantityError}
               >
                 {formik.errors[IssueNftFieldsEnum.quantity]}
@@ -106,7 +106,7 @@ export const CreateItemFields = ({
             className={classNames(
               'block w-full rounded-low border border-neutral-700 bg-neutral-950 p-2 text-sm text-neutral-200 placeholder-neutral-600',
               {
-                'border-red-600': royaltiesHasError
+                'border-danger-600': royaltiesHasError
               }
             )}
             data-testid={DataTestIdsEnum.royaltiesInput}
@@ -120,7 +120,7 @@ export const CreateItemFields = ({
           />
           {royaltiesHasError && (
             <div
-              className='text-red-600 text-sm mt-1'
+              className='text-danger-600 text-sm mt-1'
               data-testid={DataTestIdsEnum.royaltiesError}
             >
               {formik.errors[IssueNftFieldsEnum.royalties]}
@@ -138,7 +138,7 @@ export const CreateItemFields = ({
             className={classNames(
               'block w-full rounded-low border border-neutral-700 bg-neutral-950 p-2 text-sm text-neutral-200 placeholder-neutral-600',
               {
-                'border-red-600': imageUrlHasError
+                'border-danger-600': imageUrlHasError
               }
             )}
             data-testid={DataTestIdsEnum.imageUrlInput}
@@ -151,7 +151,7 @@ export const CreateItemFields = ({
           />
           {imageUrlHasError && (
             <div
-              className='text-red-600 text-sm mt-1'
+              className='text-danger-600 text-sm mt-1'
               data-testid={DataTestIdsEnum.imageUrlError}
             >
               {formik.errors[IssueNftFieldsEnum.imageUrl]}

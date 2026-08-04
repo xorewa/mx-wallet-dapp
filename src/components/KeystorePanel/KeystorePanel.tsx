@@ -95,7 +95,16 @@ export const KeystorePanel = ({
     if (file) {
       keystoreDataParsed = await parseKeystoreJSON(file);
     } else if (savedFileContent) {
-      keystoreDataParsed = JSON.parse(savedFileContent);
+      // savedFileContent comes back out of persisted storage -- mirror
+      // parseKeystoreJSON's own convention (resolve to a falsy value on a
+      // parse failure, handled uniformly by the `!keystoreDataParsed` check
+      // below) instead of letting a corrupted/tampered stored value throw
+      // an uncaught SyntaxError here.
+      try {
+        keystoreDataParsed = JSON.parse(savedFileContent);
+      } catch (parseError) {
+        keystoreDataParsed = null;
+      }
     }
 
     if (!keystoreDataParsed) {
@@ -214,11 +223,11 @@ export const KeystorePanel = ({
             </button>
           </div>
           {formikProps.errors.password && formikProps.touched.password && (
-            <div className='mt-1 text-sm text-red-500'>
+            <div className='mt-1 text-sm text-danger-500'>
               {formikProps.errors.password}
             </div>
           )}
-          {error && <div className='mt-1 text-sm text-red-500'>{error}</div>}
+          {error && <div className='mt-1 text-sm text-danger-500'>{error}</div>}
         </div>
       )}
     </FileLoginPanel>

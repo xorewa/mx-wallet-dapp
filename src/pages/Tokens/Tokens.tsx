@@ -17,7 +17,7 @@ type SortKey = 'ticker' | 'holdings';
 type SortDirection = 'asc' | 'desc';
 
 const CHART_COLORS = [
-  '#23f7dd',
+  '#52c48a',
   '#7c5cff',
   '#ff5c8a',
   '#ffb020',
@@ -201,7 +201,7 @@ export const Tokens = () => {
                   cy='70'
                   r={radius}
                   fill='none'
-                  stroke='#262626'
+                  stroke='#1c3025'
                   strokeWidth='10'
                 />
                 {chartSegments.map((segment) => (

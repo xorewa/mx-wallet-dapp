@@ -59,7 +59,9 @@ export const ProviderCards = ({ onLoginSuccess }: ProviderCardsProps) => {
 
   return (
     <div className='grid grid-cols-1 gap-4 sm:grid-cols-3'>
-      {error && <p className='col-span-full text-xs text-red-400'>{error}</p>}
+      {error && (
+        <p className='col-span-full text-xs text-danger-400'>{error}</p>
+      )}
       {cards.map((card) => {
         const isKnownInstalled = installed[card.type];
 

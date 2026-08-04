@@ -124,8 +124,8 @@ export const TransactionDetailsModal = ({
           className={classNames(
             'mt-4 inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-sm font-semibold',
             {
-              'bg-red-950 text-red-400': isFailed,
-              'bg-emerald-950 text-emerald-400': !isFailed
+              'bg-danger-950 text-danger-400': isFailed,
+              'bg-success-950 text-success-400': !isFailed
             }
           )}
         >
@@ -139,7 +139,7 @@ export const TransactionDetailsModal = ({
             <span
               className={classNames(
                 'text-sm font-semibold',
-                isOutgoing ? 'text-neutral-200' : 'text-emerald-400'
+                isOutgoing ? 'text-neutral-200' : 'text-success-400'
               )}
             >
               {isOutgoing ? '-' : '+'}

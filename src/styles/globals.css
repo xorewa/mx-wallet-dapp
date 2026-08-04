@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -7,8 +7,13 @@
 /*
  * Dark-theme design tokens, measured from the live reference wallet's
  * production CSS (see Architectures/mx_Reference_Wallet_Verified_Truth-V1.md §9).
- * This app uses Inter (not Roobert) by deliberate choice — Roobert is
- * MultiversX's commercial/licensed font.
+ * This app uses Plus Jakarta Sans (not Roobert) by deliberate choice —
+ * Roobert is MultiversX's commercial/licensed font (chosen 2026-08-01 after
+ * live comparison against IBM Plex Sans and Switzer, both also real
+ * candidates -- see §11 for the full comparison). Google Fonts, SIL Open
+ * Font License. Dharitri brand font, English/Latin-script only for now; a
+ * Noto Sans multilingual fallback chain is planned but deliberately
+ * deferred until real non-English content exists to justify it.
  */
 :root {
   --body-bg: theme('colors.neutral.900');
@@ -137,7 +142,7 @@ body {
 }
 
 .dapp-core-component__balanceStyles__balanceSymbol {
-  color: #0ac2ae !important;
+  color: theme('colors.brand.dark') !important;
 }
 
 .password-visibility-toggle {

@@ -34,7 +34,7 @@ export const Layout = ({ children }: PropsWithChildren) => {
   const requireAuth = !PUBLIC_NO_REDIRECT_ROUTES.includes(pathname);
 
   return (
-    <div className='flex min-h-screen flex-col bg-slate-200'>
+    <div className='flex min-h-screen flex-col bg-neutral-900'>
       <Header />
       <main className='flex flex-grow items-stretch justify-center py-6 px-3'>
         <AuthRedirectWrapper requireAuth={requireAuth}>

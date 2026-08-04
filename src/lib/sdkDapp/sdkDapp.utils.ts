@@ -24,7 +24,6 @@ export { trimUsernameDomain } from '@multiversx/sdk-dapp/out/utils/account/trimU
 export { checkIsValidSender } from '@multiversx/sdk-dapp/out/providers/strategies/helpers/signTransactions/helpers/getCommonData/helpers/checkIsValidSender';
 export { setNativeAuthConfig } from '@multiversx/sdk-dapp/out/store/actions/config/configActions';
 export { getDefaultNativeAuthConfig } from '@multiversx/sdk-dapp/out/services/nativeAuth/methods/getDefaultNativeAuthConfig';
-export { getStore, getState } from '@multiversx/sdk-dapp/out/store/store';
 export {
   setAccountNonce,
   setWebsocketEvent

@@ -13,7 +13,7 @@ export const FaucetButton = () => {
 
   return (
     <MxLink
-      className='inline-block rounded-lg bg-blue-600 px-4 py-2 text-sm text-white'
+      className='inline-block rounded-lg bg-brand px-4 py-2 text-sm text-neutral-900'
       data-testid={DataTestIdsEnum.faucetBtn}
       to={RouteNamesEnum.faucet}
     >

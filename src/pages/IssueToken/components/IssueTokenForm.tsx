@@ -150,7 +150,7 @@ export const IssueTokenForm = () => {
               className={classNames('mt-2 rounded-low border p-3 text-sm', {
                 'border-neutral-700 bg-neutral-950 text-neutral-400':
                   assetClassificationState.isRegistrySupported,
-                'border-amber-700 bg-amber-950 text-amber-400':
+                'border-warning-700 bg-warning-950 text-warning-400':
                   !assetClassificationState.isRegistrySupported
               })}
               data-testid={DataTestIdsEnum.drwaMrvCategoryNotice}
@@ -170,7 +170,7 @@ export const IssueTokenForm = () => {
             className={classNames(
               'block w-full rounded-low border border-neutral-700 bg-neutral-950 p-2 text-sm text-neutral-200 placeholder-neutral-600',
               {
-                'border-red-600': tokenNameHasError
+                'border-danger-600': tokenNameHasError
               }
             )}
             data-testid={DataTestIdsEnum.tokenNameInput}
@@ -183,7 +183,7 @@ export const IssueTokenForm = () => {
           />
           {tokenNameHasError && (
             <div
-              className='text-red-600 text-sm mt-1'
+              className='text-danger-600 text-sm mt-1'
               data-testid={DataTestIdsEnum.tokenNameError}
             >
               {formik.errors[IssueTokenFieldsEnum.tokenName]}
@@ -201,7 +201,7 @@ export const IssueTokenForm = () => {
             className={classNames(
               'block w-full rounded-low border border-neutral-700 bg-neutral-950 p-2 text-sm text-neutral-200 placeholder-neutral-600',
               {
-                'border-red-600': tokenTickerHasError
+                'border-danger-600': tokenTickerHasError
               }
             )}
             data-testid={DataTestIdsEnum.tokenTickerInput}
@@ -214,7 +214,7 @@ export const IssueTokenForm = () => {
           />
           {tokenTickerHasError && (
             <div
-              className='text-red-600 text-sm mt-1'
+              className='text-danger-600 text-sm mt-1'
               data-testid={DataTestIdsEnum.tokenTickerError}
             >
               {formik.errors[IssueTokenFieldsEnum.tokenTicker]}
@@ -232,7 +232,7 @@ export const IssueTokenForm = () => {
             className={classNames(
               'block w-full rounded-low border border-neutral-700 bg-neutral-950 p-2 text-sm text-neutral-200 placeholder-neutral-600',
               {
-                'border-red-600': mintedValueHasError
+                'border-danger-600': mintedValueHasError
               }
             )}
             data-testid={DataTestIdsEnum.mintedValueInput}
@@ -246,7 +246,7 @@ export const IssueTokenForm = () => {
           />
           {mintedValueHasError && (
             <div
-              className='text-red-600 text-sm mt-1'
+              className='text-danger-600 text-sm mt-1'
               data-testid={DataTestIdsEnum.mintedValueError}
             >
               {formik.errors[IssueTokenFieldsEnum.mintedValue]}
@@ -264,7 +264,7 @@ export const IssueTokenForm = () => {
             className={classNames(
               'block w-full rounded-low border border-neutral-700 bg-neutral-950 p-2 text-sm text-neutral-200 placeholder-neutral-600',
               {
-                'border-red-600': numDecimalsHasError
+                'border-danger-600': numDecimalsHasError
               }
             )}
             data-testid={DataTestIdsEnum.numDecimalsInput}
@@ -278,7 +278,7 @@ export const IssueTokenForm = () => {
           />
           {numDecimalsHasError && (
             <div
-              className='text-red-600 text-sm mt-1'
+              className='text-danger-600 text-sm mt-1'
               data-testid={DataTestIdsEnum.numDecimalsError}
             >
               {formik.errors[IssueTokenFieldsEnum.numDecimals]}
@@ -344,7 +344,7 @@ export const IssueTokenForm = () => {
               className={classNames(
                 'block w-full rounded-low border border-neutral-700 bg-neutral-950 p-2 text-sm text-neutral-200 placeholder-neutral-600',
                 {
-                  'border-red-600': mrvEvidenceUriHasError
+                  'border-danger-600': mrvEvidenceUriHasError
                 }
               )}
               data-testid={DataTestIdsEnum.mrvEvidenceUriInput}
@@ -356,7 +356,7 @@ export const IssueTokenForm = () => {
               value={formik.values[IssueTokenFieldsEnum.mrvEvidenceUri]}
             />
             {mrvEvidenceUriHasError && (
-              <div className='text-red-600 text-sm mt-1'>
+              <div className='text-danger-600 text-sm mt-1'>
                 {formik.errors[IssueTokenFieldsEnum.mrvEvidenceUri]}
               </div>
             )}
@@ -374,7 +374,7 @@ export const IssueTokenForm = () => {
               className={classNames(
                 'block w-full rounded-low border border-neutral-700 bg-neutral-950 p-2 text-sm text-neutral-200 placeholder-neutral-600',
                 {
-                  'border-red-600': basketDescriptionHasError
+                  'border-danger-600': basketDescriptionHasError
                 }
               )}
               data-testid={DataTestIdsEnum.basketDescriptionInput}
@@ -386,7 +386,7 @@ export const IssueTokenForm = () => {
               value={formik.values[IssueTokenFieldsEnum.basketDescription]}
             />
             {basketDescriptionHasError && (
-              <div className='text-red-600 text-sm mt-1'>
+              <div className='text-danger-600 text-sm mt-1'>
                 {formik.errors[IssueTokenFieldsEnum.basketDescription]}
               </div>
             )}

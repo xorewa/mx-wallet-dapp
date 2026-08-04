@@ -19,14 +19,14 @@ export const Account = () => {
   const { hasRegisterToken } = activeNetwork as any;
 
   return (
-    <div className='rounded-xl bg-gray-950 p-6 text-white sm:text-left'>
+    <div className='rounded-xl bg-neutral-825 p-6 text-neutral-100 sm:text-left'>
       <div className='flex flex-col gap-6 sm:flex-row'>
         <div className='flex grow flex-col gap-4 overflow-hidden'>
           <div className='overflow-hidden text-ellipsis text-xl font-medium xs:text-2xl'>
             Account
           </div>
           <div>
-            <div className='text-sm text-gray-400'>Your address:</div>
+            <div className='text-sm text-neutral-500'>Your address:</div>
             <div
               className='overflow-hidden break-all text-sm'
               data-testid={DataTestIdsEnum.userAddress}
@@ -44,7 +44,7 @@ export const Account = () => {
             />
           </div>
           <div>
-            <div className='text-sm text-gray-400'>Your balance:</div>
+            <div className='text-sm text-neutral-500'>Your balance:</div>
             <div className='flex items-center justify-center sm:justify-start'>
               <div className='flex items-center justify-start gap-2 '>
                 <span className='text-xl'>
@@ -60,7 +60,7 @@ export const Account = () => {
           {hasRegisterToken && (
             <div className='flex flex-row flex-wrap gap-4'>
               <MxLink
-                className='inline-block rounded-lg bg-blue-600 px-4 py-2 text-sm text-white'
+                className='inline-block rounded-lg bg-brand px-4 py-2 text-sm text-neutral-900'
                 data-testid={DataTestIdsEnum.registerTokenBtn}
                 to={RouteNamesEnum.registerToken}
               >

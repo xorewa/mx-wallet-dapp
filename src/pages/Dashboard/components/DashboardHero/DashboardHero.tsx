@@ -6,12 +6,14 @@ import {
   faShieldHalved
 } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { useLocation, useNavigate } from 'react-router-dom';
 import {
   refreshAccount,
   useGetAccountInfo,
   useGetNetworkConfig
 } from 'lib/sdkDapp';
 import { formatAmount } from 'lib/sdkDappUtils';
+import { RouteNamesEnum } from 'localConstants/routes';
 import { useGetEconomicsQuery } from 'redux/endpoints';
 import { ActivityGraph } from '../ActivityGraph';
 
@@ -25,6 +27,8 @@ export const DashboardHero = () => {
   const { network } = useGetNetworkConfig();
   const { account } = useGetAccountInfo();
   const { data: economics } = useGetEconomicsQuery();
+  const navigate = useNavigate();
+  const location = useLocation();
 
   const balanceNumber = parseFloat(
     formatAmount({
@@ -54,18 +58,24 @@ export const DashboardHero = () => {
         <div className='flex gap-3'>
           <button
             type='button'
-            disabled
-            title='Coming in a later phase'
-            className='flex items-center gap-2 rounded-low bg-neutral-800 px-4 py-2 text-sm text-neutral-400 cursor-not-allowed'
+            onClick={() =>
+              navigate(RouteNamesEnum.receive, {
+                state: { backgroundLocation: location }
+              })
+            }
+            className='flex items-center gap-2 rounded-low bg-neutral-800 px-4 py-2 text-sm text-neutral-200 hover:bg-neutral-700'
           >
             <FontAwesomeIcon icon={faArrowDown} className='h-3.5 w-3.5' />
             Receive
           </button>
           <button
             type='button'
-            disabled
-            title='Coming in a later phase'
-            className='flex items-center gap-2 rounded-low bg-brand px-4 py-2 text-sm text-neutral-900 cursor-not-allowed opacity-60'
+            onClick={() =>
+              navigate(RouteNamesEnum.buy, {
+                state: { backgroundLocation: location }
+              })
+            }
+            className='flex items-center gap-2 rounded-low bg-brand px-4 py-2 text-sm text-neutral-900 hover:opacity-90'
           >
             <FontAwesomeIcon icon={faCreditCard} className='h-3.5 w-3.5' />
             Buy {network.egldLabel}

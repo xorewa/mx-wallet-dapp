@@ -58,7 +58,7 @@ export const TransactionProcessingScreen = ({
       <div className='flex flex-col items-center gap-4 py-6 text-center'>
         <FontAwesomeIcon
           icon={faCircleCheck}
-          className='h-10 w-10 text-emerald-400'
+          className='h-10 w-10 text-success-400'
         />
         <p className='text-sm text-neutral-200'>{successMessage}</p>
         <Button
@@ -78,7 +78,7 @@ export const TransactionProcessingScreen = ({
       <div className='flex flex-col items-center gap-4 py-6 text-center'>
         <FontAwesomeIcon
           icon={faCircleXmark}
-          className='h-10 w-10 text-red-400'
+          className='h-10 w-10 text-danger-400'
         />
         <p className='text-sm text-neutral-200'>{failMessage}</p>
         <div className='flex w-full gap-2'>

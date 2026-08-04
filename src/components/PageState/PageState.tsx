@@ -20,10 +20,10 @@ export const PageState = ({
     wrapper: classNames('mx-auto p-4 text-center', className),
     iconContainer: classNames(
       'flex items-center justify-center w-16 h-16 mx-auto mb-4 rounded-full',
-      iconBgClass || 'bg-gray-100'
+      iconBgClass || 'bg-neutral-800'
     ),
-    iconClass: classNames('text-gray-600', iconClass),
-    title: classNames('text-xl font-semibold my-4 text-gray-900'),
+    iconClass: classNames('text-neutral-400', iconClass),
+    title: classNames('text-xl font-semibold my-4 text-neutral-100'),
     description: classNames('mb-3')
   };
 

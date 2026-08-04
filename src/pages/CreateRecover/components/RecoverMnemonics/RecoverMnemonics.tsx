@@ -51,7 +51,7 @@ export const RecoverMnemonics = ({
 
       <div className='w-full mb-6'>
         {isChromeIOS() && (
-          <div className='p-2 border border-red-500 rounded bg-yellow-300 bg-y mb-spacer my-3'>
+          <div className='p-2 border border-warning-700 rounded bg-warning-300 mb-spacer my-3'>
             <p className='m-0 text-neutral-900'>
               Due to a{' '}
               <a
@@ -77,7 +77,7 @@ export const RecoverMnemonics = ({
             <div
               className={classNames(
                 'relative h-full rounded-low border border-neutral-800 bg-neutral-900 p-4',
-                { 'border-red-600': error, 'p-8': words.length === 0 }
+                { 'border-danger-600': error, 'p-8': words.length === 0 }
               )}
             >
               <DraggableArea
@@ -113,7 +113,7 @@ export const RecoverMnemonics = ({
             </div>
 
             {error && (
-              <span className='text-red-600 text-sm mt-1'>{error}</span>
+              <span className='text-danger-600 text-sm mt-1'>{error}</span>
             )}
           </div>
 
@@ -133,26 +133,26 @@ export const RecoverMnemonics = ({
               styles={{
                 control: (base) => ({
                   ...base,
-                  backgroundColor: '#0a0a0a',
-                  borderColor: '#404040',
+                  backgroundColor: '#030504',
+                  borderColor: '#2a4235',
                   minHeight: '38px'
                 }),
-                singleValue: (base) => ({ ...base, color: '#e5e5e5' }),
-                input: (base) => ({ ...base, color: '#e5e5e5' }),
-                placeholder: (base) => ({ ...base, color: '#525252' }),
+                singleValue: (base) => ({ ...base, color: '#e8f2eb' }),
+                input: (base) => ({ ...base, color: '#e8f2eb' }),
+                placeholder: (base) => ({ ...base, color: '#3f5d4c' }),
                 menu: (base) => ({
                   ...base,
-                  backgroundColor: '#202020',
-                  border: '1px solid #404040'
+                  backgroundColor: '#132218',
+                  border: '1px solid #2a4235'
                 }),
                 option: (base, state) => ({
                   ...base,
-                  backgroundColor: state.isFocused ? '#262626' : '#202020',
-                  color: '#e5e5e5'
+                  backgroundColor: state.isFocused ? '#1c3025' : '#132218',
+                  color: '#e8f2eb'
                 }),
                 indicatorSeparator: (base) => ({
                   ...base,
-                  backgroundColor: '#404040'
+                  backgroundColor: '#2a4235'
                 })
               }}
             />

@@ -59,7 +59,7 @@ export const FaucetScreen = ({
       )}
 
       {requiresCaptcha && !hasCaptchaSiteKey && (
-        <p className='mb-10 max-w-sm text-sm text-red-400 text-center'>
+        <p className='mb-10 max-w-sm text-sm text-danger-400 text-center'>
           Faucet is enabled, but reCAPTCHA is not configured for this wallet
           build.
         </p>

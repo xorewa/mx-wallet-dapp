@@ -14,7 +14,7 @@ import {
   CollectionType
 } from 'lib/sdkDapp';
 import { PartialNftType } from 'lib/sdkDappForm';
-import { SOVEREIGN_TRANSFER_GAS_LIMIT } from 'localConstants';
+import { REGISTER_TOKEN_GAS_LIMIT } from 'localConstants';
 import { RegisterTokenFormType } from '../types';
 
 const TokenTypeMap: Record<string, number> = {
@@ -67,7 +67,7 @@ export const getRegisterTokenTransaction = ({
   return factory.createTransactionForExecute(new Address(address), {
     contract: Address.newFromBech32(values.contract),
     function: 'registerToken',
-    gasLimit: BigInt(SOVEREIGN_TRANSFER_GAS_LIMIT),
+    gasLimit: BigInt(REGISTER_TOKEN_GAS_LIMIT),
     arguments: functionArgs,
     tokenTransfers: [egldTokenTransfer]
   });

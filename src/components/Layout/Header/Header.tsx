@@ -42,7 +42,7 @@ export const Header = () => {
               <NotificationsButton />
               <Button
                 onClick={handleLogout}
-                className='inline-block rounded-lg px-3 py-2 text-center hover:no-underline my-0 text-gray-600 hover:bg-slate-100 mx-0'
+                className='inline-block rounded-lg px-3 py-2 text-center hover:no-underline my-0 text-neutral-400 hover:bg-neutral-800 mx-0'
               >
                 Close
               </Button>
