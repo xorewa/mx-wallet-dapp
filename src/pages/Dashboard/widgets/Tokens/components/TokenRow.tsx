@@ -53,7 +53,23 @@ export const TokenRow = ({ token }: { token: TokenType }) => {
       <div className='flex items-center space-x-4'>
         {token.balance && (
           <div className='text-right'>
-            <FormatAmount value={token.balance} showLabel={false} />
+            {/* `showLabel` isn't a real prop of this FormatAmount (it wraps
+                sdk-dapp's FormatAmountController, which has no such option --
+                confirmed against its actual source: getLabel() only ever
+                looks at `token`/`egldLabel`, so passing showLabel here was
+                always a silent no-op). Worse, with neither `decimals` nor
+                `egldLabel`/`token` set, this fell back to the *network's*
+                defaults (18-decimal EGLD formatting and the "xEGLD" label)
+                for every ESDT regardless of its own decimals or ticker --
+                showing "1000000000.0000 xEGLD" for a token that isn't EGLD
+                and may not even have 18 decimals. `decimals` must come from
+                the token itself; `egldLabel=''` suppresses the unit suffix
+                since the ticker is already shown on the left of this row. */}
+            <FormatAmount
+              value={token.balance}
+              decimals={token.decimals}
+              egldLabel=''
+            />
           </div>
         )}
         <button

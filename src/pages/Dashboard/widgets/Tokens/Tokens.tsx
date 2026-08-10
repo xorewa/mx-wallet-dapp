@@ -1,6 +1,5 @@
 import { useEffect } from 'react';
 import { useSelector } from 'react-redux';
-import { EmptyState } from 'components/EmptyState';
 import { MxLink } from 'components/MxLink';
 import { OutputContainer } from 'components/OutputContainer';
 import { useGetAccountInfo, TokenType } from 'lib/sdkDapp';
@@ -9,6 +8,7 @@ import { RouteNamesEnum } from 'localConstants/routes';
 import { useLazyGetTokensQuery } from 'redux/endpoints';
 import { networkSelector } from 'redux/selectors';
 import { TokenRow } from './components';
+import { CanopyEmptyState } from '../../components';
 import { useCappedList } from '../../hooks';
 
 interface TokensProps {
@@ -30,30 +30,24 @@ export const Tokens = ({ capped = true }: TokensProps) => {
     fetchTokens(address);
   }, [address, websocketEvent, activeNetwork]);
 
+  // Issue Token already lives in the sidebar's Tools group -- dropped here
+  // to avoid duplicating that entry point inside the panel itself.
   if (!isLoading && tokens?.length === 0) {
     return (
-      <div className='flex flex-col'>
-        <EmptyState text='No tokens owned! Your tokens will appear here.' />
-        <div className='mt-5'>
-          <MxLink
-            className='inline-block rounded-lg bg-brand px-4 py-2 text-sm text-neutral-900'
-            data-testid={DataTestIdsEnum.issueTokenBtn}
-            to={RouteNamesEnum.issueToken}
-          >
-            Issue Token
-          </MxLink>
-        </div>
-      </div>
+      <CanopyEmptyState
+        headline='No tokens owned!'
+        description='Your tokens will appear here.'
+      />
     );
   }
 
   return (
-    <div className='flex flex-col'>
+    <div className='flex flex-col p-[22px] font-canopySans'>
       {hasMore && (
         <div className='mb-3 flex items-center justify-end gap-3'>
-          <span className='text-xs text-neutral-500'>{tokens?.length}</span>
+          <span className='text-xs text-canopy-offDim'>{tokens?.length}</span>
           <MxLink
-            className='rounded-low bg-neutral-800 px-3 py-1.5 text-xs text-neutral-200 hover:bg-neutral-700'
+            className='rounded-full border border-canopy-lineStrong px-3 py-1.5 text-xs text-canopy-offDim hover:border-canopy-forest hover:text-canopy-off'
             data-testid={DataTestIdsEnum.tokensViewAllBtn}
             to={RouteNamesEnum.tokens}
           >
@@ -67,19 +61,10 @@ export const Tokens = ({ capped = true }: TokensProps) => {
         ))}
       </OutputContainer>
       {hasMore && (
-        <p className='mt-3 text-center text-xs text-neutral-600'>
+        <p className='mt-3 text-center text-xs text-canopy-offDim'>
           +{(tokens?.length ?? 0) - (visibleItems?.length ?? 0)} More...
         </p>
       )}
-      <div className='mt-5'>
-        <MxLink
-          className='inline-block rounded-lg bg-brand px-4 py-2 text-sm text-neutral-900'
-          data-testid={DataTestIdsEnum.issueTokenBtn}
-          to={RouteNamesEnum.issueToken}
-        >
-          Issue Token
-        </MxLink>
-      </div>
     </div>
   );
 };

@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { useSelector } from 'react-redux';
-import { EmptyState } from 'components/EmptyState';
 import { MxLink } from 'components/MxLink';
 import { OutputContainer } from 'components/OutputContainer';
 import {
@@ -15,6 +14,7 @@ import { networkSelector } from 'redux/selectors';
 import { TransactionDetailsModal, TransactionRow } from './components';
 import { useGetTransactions } from './hooks';
 import { TransactionsPropsType } from './types';
+import { CanopyEmptyState } from '../../components';
 
 export const Transactions = (props: TransactionsPropsType) => {
   const { address } = useGetAccount();
@@ -38,9 +38,9 @@ export const Transactions = (props: TransactionsPropsType) => {
 
   if (!isLoading && transactions.length === 0) {
     return (
-      <EmptyState
-        text='No transactions available. You have not made any transactions as of yet.'
-        showViewAll={false}
+      <CanopyEmptyState
+        headline='No transactions available.'
+        description='You have not made any transactions as of yet.'
       />
     );
   }
@@ -48,12 +48,12 @@ export const Transactions = (props: TransactionsPropsType) => {
   const hasMore = Boolean(totalCount && totalCount > transactions.length);
 
   return (
-    <div className='flex flex-col'>
+    <div className='flex flex-col p-[22px] font-canopySans'>
       {hasMore && (
         <div className='mb-3 flex items-center justify-end gap-3'>
-          <span className='text-xs text-neutral-500'>{totalCount}</span>
+          <span className='text-xs text-canopy-offDim'>{totalCount}</span>
           <MxLink
-            className='rounded-low bg-neutral-800 px-3 py-1.5 text-xs text-neutral-200 hover:bg-neutral-700'
+            className='rounded-full border border-canopy-lineStrong px-3 py-1.5 text-xs text-canopy-offDim hover:border-canopy-forest hover:text-canopy-off'
             data-testid={DataTestIdsEnum.transactionsViewAllBtn}
             to={RouteNamesEnum.transactions}
           >
@@ -73,7 +73,7 @@ export const Transactions = (props: TransactionsPropsType) => {
         </div>
       </OutputContainer>
       {hasMore && (
-        <p className='mt-3 text-center text-xs text-neutral-600'>
+        <p className='mt-3 text-center text-xs text-canopy-offDim'>
           +{(totalCount ?? 0) - transactions.length} More...
         </p>
       )}

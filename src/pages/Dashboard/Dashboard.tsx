@@ -1,18 +1,30 @@
 import { useEffect } from 'react';
+import { useSelector } from 'react-redux';
+import { MxLink } from 'components/MxLink';
 import { useScrollToElement, useSignWithRedirect } from 'hooks';
 import { refreshAccount, useGetAccountInfo } from 'lib/sdkDapp';
+import { RouteNamesEnum } from 'localConstants/routes';
+import { networkSelector } from 'redux/selectors';
 import { AuthRedirectWrapper } from 'wrappers';
 import {
-  DashboardHero,
+  CanopyBalanceHero,
+  CanopyPanel,
+  CanopyStatRow,
   StakingCTA,
   ValidatorsCard,
-  Widget
+  canopyPanelPillClassName
 } from './components';
-import { Account, NFTs, Tokens, Transactions } from './widgets';
+import { NFTs, Tokens, Transactions } from './widgets';
 
+// "Canopy Dashboard" (canopy-dashboard-dev-spec.md §3.2 / prototype #d1):
+// hero -> stat row -> Tokens+Staking -> Validators+NFTs -> Transactions,
+// same order the spec requires. Register Token (previously a button in the
+// retired `Account` widget) moves into the Tokens panel header, gated by
+// the same real `activeNetwork.hasRegisterToken` flag as before.
 export const Dashboard = () => {
   useScrollToElement();
   const { websocketEvent } = useGetAccountInfo();
+  const { activeNetwork } = useSelector(networkSelector);
   useSignWithRedirect();
 
   useEffect(() => {
@@ -21,40 +33,70 @@ export const Dashboard = () => {
 
   return (
     <AuthRedirectWrapper>
-      <div className='flex flex-col gap-6 w-full'>
-        <DashboardHero />
+      <div className='flex w-full flex-col'>
+        <CanopyBalanceHero />
+        <CanopyStatRow />
 
-        <Account />
+        <div className='mb-4 grid grid-cols-1 gap-4 min-[960px]:grid-cols-[1.3fr_1fr]'>
+          <CanopyPanel
+            title='Tokens'
+            headerAction={
+              <div className='flex items-center gap-2'>
+                {activeNetwork.hasRegisterToken && (
+                  <MxLink
+                    to={RouteNamesEnum.registerToken}
+                    className={canopyPanelPillClassName}
+                  >
+                    Register Token
+                  </MxLink>
+                )}
+                <MxLink
+                  to={RouteNamesEnum.tokens}
+                  className={canopyPanelPillClassName}
+                >
+                  View All
+                </MxLink>
+              </div>
+            }
+          >
+            <Tokens />
+          </CanopyPanel>
 
-        <div className='flex flex-col gap-6 lg:flex-row'>
-          <div className='flex-1'>
-            <Widget
-              title='Tokens'
-              widget={Tokens}
-              description='Tokens for the connected account'
-              reference='https://api.multiversx.com/#/accounts/AccountController_getAccountTokens'
-            />
-          </div>
-          <div className='flex-1'>
-            <StakingCTA />
-          </div>
+          <StakingCTA />
         </div>
 
-        <ValidatorsCard />
+        <div className='mb-4 grid grid-cols-1 gap-4 min-[960px]:grid-cols-2'>
+          <ValidatorsCard />
 
-        <Widget
-          title='NFTs & SFTs'
-          widget={NFTs}
-          description='NFTs and SFTs for the connected account'
-          reference='https://api.multiversx.com/#/accounts/AccountController_getAccountNfts'
-        />
+          <CanopyPanel
+            title='NFTs & SFTs'
+            headerAction={
+              <MxLink
+                to={RouteNamesEnum.nfts}
+                className={canopyPanelPillClassName}
+              >
+                View All
+              </MxLink>
+            }
+          >
+            <NFTs />
+          </CanopyPanel>
+        </div>
 
-        <Widget
+        <CanopyPanel
           title='Transactions'
-          widget={Transactions}
-          description='Transactions list for the connected account'
-          reference='https://api.multiversx.com/#/accounts/AccountController_getAccountTransactions'
-        />
+          className='mb-4'
+          headerAction={
+            <MxLink
+              to={RouteNamesEnum.transactions}
+              className={canopyPanelPillClassName}
+            >
+              View All
+            </MxLink>
+          }
+        >
+          <Transactions />
+        </CanopyPanel>
       </div>
     </AuthRedirectWrapper>
   );

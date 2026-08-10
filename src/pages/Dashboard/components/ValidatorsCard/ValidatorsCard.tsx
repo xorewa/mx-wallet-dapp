@@ -1,73 +1,66 @@
-import BigNumber from 'bignumber.js';
 import { MxLink } from 'components/MxLink';
-import { useGetAccountInfo, useGetNetworkConfig } from 'lib/sdkDapp';
-import { formatAmount } from 'lib/sdkDappUtils';
+import { useGetNetworkConfig } from 'lib/sdkDapp';
 import { RouteNamesEnum } from 'localConstants/routes';
-import { useGetEconomicsQuery, useGetNodesByOwnerQuery } from 'redux/endpoints';
+import { useGetNodesCountQuery } from 'redux/endpoints';
+import { useStakedAmount } from '../../hooks';
+import { CanopyPanel, canopyPanelPillClassName } from '../CanopyPanel';
 
+// "Canopy Dashboard" Validators panel (canopy-dashboard-dev-spec.md §4.9).
+// "Active Validators" previously showed useGetNodesByOwnerQuery(address)'s
+// length -- the user's OWN node count -- mislabeled as the network-wide
+// figure. Fixed to the real network-wide eligible count via
+// useGetNodesCountQuery({status:'eligible'}), the same real endpoint
+// src/pages/ValidatorDashboard/ValidatorDashboard.tsx already uses
+// correctly for this exact stat. "Your Validator Stake" and APY were
+// already real; now sourced from the shared useStakedAmount hook instead
+// of a second copy-pasted calculation.
 export const ValidatorsCard = () => {
   const {
-    network: { egldLabel, decimals }
+    network: { egldLabel }
   } = useGetNetworkConfig();
-  const numDecimals = decimals ? Number(decimals) : 18;
-  const { address } = useGetAccountInfo();
-  const { data: nodes } = useGetNodesByOwnerQuery(address);
-  const { data: economics } = useGetEconomicsQuery();
-
-  const totalStake =
-    nodes?.reduce(
-      (sum, node) =>
-        sum.plus(new BigNumber(node.stake)).plus(new BigNumber(node.topUp)),
-      new BigNumber(0)
-    ) ?? new BigNumber(0);
-
-  const totalStakeEgld = totalStake.dividedBy(
-    new BigNumber(10).pow(numDecimals)
-  );
-  const totalStakeFiat = economics?.price
-    ? totalStakeEgld.multipliedBy(economics.price)
-    : null;
-  const computedApy = economics?.baseApr
-    ? (economics.baseApr * 100).toFixed(2)
-    : null;
+  const { data: eligibleCount } = useGetNodesCountQuery({
+    status: 'eligible'
+  });
+  const { totalStakeEgld, totalStakeFiat, apy } = useStakedAmount();
 
   return (
-    <div className='rounded-medium bg-neutral-825 p-6'>
-      <div className='flex items-center justify-between'>
-        <h2 className='text-xl font-medium text-neutral-100'>Validators</h2>
+    <CanopyPanel
+      title='Validators'
+      headerAction={
         <MxLink
           to={RouteNamesEnum.validate}
-          className='rounded-low bg-neutral-800 px-3 py-1.5 text-xs text-neutral-200 hover:bg-neutral-700'
+          className={canopyPanelPillClassName}
         >
           Open Dashboard
         </MxLink>
-      </div>
-
-      <div className='mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2'>
-        <div className='rounded-low bg-neutral-900 p-4'>
-          <p className='text-sm text-neutral-500'>Active Validators</p>
-          <p className='text-lg text-neutral-100'>{nodes?.length ?? 0} Nodes</p>
-          {computedApy && (
-            <p className='text-xs text-neutral-500'>Up to {computedApy}% APY</p>
+      }
+    >
+      <div className='flex flex-col gap-3.5 p-[18px] sm:flex-row'>
+        <div className='flex-1 rounded-[10px] border border-canopy-line bg-canopy-off/[0.03] px-4.5 py-4'>
+          <p className='mb-1.5 text-[11.5px] text-canopy-offDim'>
+            Active Validators
+          </p>
+          <p className='text-[15px] font-medium text-canopy-off'>
+            {eligibleCount ?? '—'} Nodes
+          </p>
+          {apy && (
+            <p className='mt-0.5 text-[11px] text-canopy-offDim'>
+              Up to {apy}% APY
+            </p>
           )}
         </div>
-        <div className='rounded-low bg-neutral-900 p-4'>
-          <p className='text-sm text-neutral-500'>Your Validator Stake</p>
-          <p className='text-lg text-neutral-100'>
-            {formatAmount({
-              input: totalStake.toFixed(0),
-              decimals: numDecimals,
-              digits: 4,
-              addCommas: true,
-              showLastNonZeroDecimal: false
-            })}{' '}
-            {egldLabel}
+        <div className='flex-1 rounded-[10px] border border-canopy-line bg-canopy-off/[0.03] px-4.5 py-4'>
+          <p className='mb-1.5 text-[11.5px] text-canopy-offDim'>
+            Your Validator Stake
           </p>
-          <p className='text-xs text-neutral-500'>
+          <p className='text-[15px] font-medium text-canopy-off'>
+            {totalStakeEgld.toFixed(4)} {egldLabel}
+          </p>
+          <p className='mt-0.5 text-[11px] text-canopy-offDim'>
             ≈ ${totalStakeFiat ? totalStakeFiat.toFixed(2) : '0.00'}
           </p>
         </div>
       </div>
-    </div>
+    </CanopyPanel>
   );
 };
