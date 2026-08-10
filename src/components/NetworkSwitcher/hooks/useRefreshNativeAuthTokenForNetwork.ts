@@ -118,7 +118,11 @@ export const useRefreshNativeAuthTokenForNetwork = () => {
         const nativeAuthToken = await refreshNativeAuthTokenLogin({
           signMessageCallback: signMessageCallback,
           nativeAuthClientConfig: {
-            apiAddress
+            apiAddress,
+            // See FaucetContent.tsx for why this is required: the client's
+            // default `origin` is window.location.hostname (no scheme/port),
+            // which can never match a full-origin acceptedOrigins entry.
+            origin: window.location.origin
           }
         });
 

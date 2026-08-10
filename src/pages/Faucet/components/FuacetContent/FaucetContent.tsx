@@ -54,7 +54,17 @@ export const FaucetContent = () => {
         // go out unauthenticated -> 403).
         const nativeAuthToken = await refreshNativeAuthTokenLogin({
           signMessageCallback: signMessage,
-          nativeAuthClientConfig: { apiAddress: activeNetwork.apiAddress }
+          nativeAuthClientConfig: {
+            apiAddress: activeNetwork.apiAddress,
+            // NativeAuthClientConfig defaults `origin` to
+            // window.location.hostname (bare host, no scheme/port), which
+            // can never match a full-origin acceptedOrigins entry like
+            // 'https://localhost:3005' on the extras-service side -- every
+            // token minted this way would be rejected as Forbidden
+            // regardless of acceptedOrigins config. Assert the real origin
+            // explicitly so it actually matches.
+            origin: window.location.origin
+          }
         });
 
         if (!nativeAuthToken) {

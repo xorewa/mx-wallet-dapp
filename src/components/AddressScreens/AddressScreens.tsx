@@ -55,6 +55,13 @@ export const AddressScreens = ({
         }))
       );
       setIsLoading(false);
+      // Default to the first account on whatever page just loaded, rather
+      // than leaving the list with nothing selected -- the user can still
+      // pick a different one via handleSelectAccount, this just removes the
+      // extra click most people don't need.
+      setSelectedIndex(
+        derived.length > 0 ? startIndex * addressesPerPage : undefined
+      );
 
       getAccountsUsdValues(derived.map((item) => item.address)).then(
         (usdValues) => {
@@ -82,10 +89,11 @@ export const AddressScreens = ({
   }, [kdContent, accessPassVal, startIndex, addressesPerPage]);
 
   useEffect(() => {
-    const cancelLoad = loadAccounts();
-    setSelectedIndex(undefined);
-
-    return cancelLoad;
+    // loadAccounts() sets selectedIndex itself once it knows whether this
+    // page actually has accounts to default to -- an unconditional reset
+    // here would run after it (same synchronous batch) and win, undoing
+    // that default on every load.
+    return loadAccounts();
   }, [loadAccounts, startIndex]);
 
   const handleAccessWallet = useCallback(() => {
@@ -121,7 +129,9 @@ export const AddressScreens = ({
       if (typeof pageNumber === 'number') {
         const pageIndex = pageNumber - 1;
         setStartIndex(pageIndex);
-        setSelectedIndex(undefined);
+        // No manual reset here -- the startIndex change re-runs loadAccounts
+        // (via the effect above), which sets selectedIndex to the new
+        // page's first account once it loads.
         onPageChange?.(pageIndex);
       }
     },

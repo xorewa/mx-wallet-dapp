@@ -20,7 +20,12 @@ export const sharedNetworks: NetworkType[] = [
     sovereignContractAddress: '',
     walletAddress: 'https://devnet-wallet.multiversx.com',
     faucet: true,
-    hasSovereignTransfer: true,
+    // NOT set on real MultiversX networks (devnet/testnet/mainnet) -- this is
+    // a project-specific feature for our own sovereign-shard networks
+    // (sovereign, ldevnet) only. Confirmed against the live devnet wallet
+    // (devnet-wallet.multiversx.com): it has no Sovereign Transfer concept
+    // anywhere in its UI. Was previously `true` here too -- a leftover from
+    // this config block being cloned from the sovereign/ldevnet entries.
     swapUrl: 'https://devnet.xexchange.com/swap',
     iframeWalletAddress: 'https://devnet-snap.multiversx.com'
   },
@@ -34,7 +39,6 @@ export const sharedNetworks: NetworkType[] = [
     sampleAuthenticatedDomains: ['https://api.multiversx.com'],
     sovereignContractAddress: '',
     walletAddress: 'https://wallet.multiversx.com',
-    hasSovereignTransfer: true,
     swapUrl: 'https://xexchange.com/swap',
     iframeWalletAddress: 'https://snap.multiversx.com'
   },
@@ -49,7 +53,6 @@ export const sharedNetworks: NetworkType[] = [
     sovereignContractAddress: '',
     walletAddress: 'https://testnet-wallet.multiversx.com',
     faucet: true,
-    hasSovereignTransfer: true,
     swapUrl: 'https://testnet.xexchange.com/swap',
     iframeWalletAddress: 'https://testnet-snap.multiversx.com'
   },
@@ -98,7 +101,15 @@ export const sharedNetworks: NetworkType[] = [
     // speaks the identical TCSGuardianProvider wire contract, so mapping this
     // network's traffic for that same id to our own URL is exactly what the
     // API is for.
-    guardianServiceUrl: 'http://localhost:3030',
+    // Same-origin path (not the service's own plain-http :3030 directly):
+    // this dev server runs over https (vite.config.ts `https: true`), and
+    // browsers silently block an https page fetching http as mixed content.
+    // '/guardian-proxy' is a vite.config.ts server.proxy rule -- the browser
+    // only ever talks to this already-trusted dev-server origin, and Vite's
+    // own Node process forwards the request server-side to the real
+    // plain-http service on :3030, where mixed-content rules don't apply.
+    // No new cert, no browser trust prompt, no service-side code change.
+    guardianServiceUrl: 'https://localhost:3005/guardian-proxy',
     guardianServiceId: DEFAULT_SERVICE_ID,
     sampleAuthenticatedDomains: ['https://192.168.1.147:3001'],
     sovereignContractAddress: '',
