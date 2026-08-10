@@ -1,9 +1,16 @@
+import { useState } from 'react';
 import { faCircleInfo, faShareNodes } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import BigNumber from 'bignumber.js';
 import { useNavigate } from 'react-router-dom';
+import { useSendTransactions } from 'hooks';
+import {
+  Address,
+  DelegationTransactionsFactory,
+  TransactionsFactoryConfig
+} from 'lib/sdkCore';
 import { useGetAccountInfo, useGetNetworkConfig } from 'lib/sdkDapp';
-import { formatAmount } from 'lib/sdkDappUtils';
+import { formatAmount, parseAmount } from 'lib/sdkDappUtils';
 import { RouteNamesEnum } from 'localConstants/routes';
 import { AuthRedirectWrapper } from 'wrappers';
 
@@ -14,11 +21,12 @@ const MIN_DELEGATION_CONTRACT_STAKE_EGLD = 1250;
 
 export const StakingProvider = () => {
   const navigate = useNavigate();
-  const { account } = useGetAccountInfo();
+  const { address, account } = useGetAccountInfo();
   const {
-    network: { egldLabel, decimals }
+    network: { chainId, egldLabel, decimals }
   } = useGetNetworkConfig();
   const numDecimals = decimals ? Number(decimals) : 18;
+  const { sendTransactions, transactionStatus } = useSendTransactions();
 
   const balance = new BigNumber(
     formatAmount({
@@ -33,6 +41,83 @@ export const StakingProvider = () => {
     new BigNumber(MIN_DELEGATION_CONTRACT_STAKE_EGLD).minus(balance)
   );
   const hasInsufficientFunds = missing.isGreaterThan(0);
+
+  const [stakeAmount, setStakeAmount] = useState(
+    String(MIN_DELEGATION_CONTRACT_STAKE_EGLD)
+  );
+  const [maxCap, setMaxCap] = useState('');
+  const [serviceFee, setServiceFee] = useState('');
+  const [formError, setFormError] = useState('');
+
+  const handleDeploy = async () => {
+    setFormError('');
+
+    const amountEgld = new BigNumber(stakeAmount || '0');
+    if (amountEgld.isNaN() || amountEgld.isLessThan(0)) {
+      setFormError('Enter a valid initial stake amount.');
+      return;
+    }
+    if (amountEgld.isLessThan(MIN_DELEGATION_CONTRACT_STAKE_EGLD)) {
+      setFormError(
+        `Initial stake must be at least ${MIN_DELEGATION_CONTRACT_STAKE_EGLD} ${egldLabel}.`
+      );
+      return;
+    }
+    if (amountEgld.isGreaterThan(balance)) {
+      setFormError('Initial stake exceeds your current balance.');
+      return;
+    }
+
+    const maxCapEgld = new BigNumber(maxCap || '0');
+    if (maxCapEgld.isNaN() || maxCapEgld.isLessThan(0)) {
+      setFormError('Delegation cap must be 0 (uncapped) or a positive number.');
+      return;
+    }
+    if (maxCapEgld.isGreaterThan(0) && maxCapEgld.isLessThan(amountEgld)) {
+      setFormError(
+        'Delegation cap must be at least your initial stake, or 0 for uncapped.'
+      );
+      return;
+    }
+
+    const serviceFeePercent = new BigNumber(serviceFee || '0');
+    if (
+      serviceFeePercent.isNaN() ||
+      serviceFeePercent.isLessThan(0) ||
+      serviceFeePercent.isGreaterThan(100)
+    ) {
+      setFormError('Service fee must be between 0 and 100%.');
+      return;
+    }
+
+    try {
+      const factory = new DelegationTransactionsFactory({
+        config: new TransactionsFactoryConfig({ chainID: chainId })
+      });
+      const transaction =
+        await factory.createTransactionForNewDelegationContract(
+          new Address(address),
+          {
+            amount: BigInt(parseAmount(stakeAmount, numDecimals)),
+            totalDelegationCap: BigInt(parseAmount(maxCap || '0', numDecimals)),
+            // On-chain unit is per-10000 (e.g. 1000 = 10.00%), matching the
+            // same conversion already used for validator-to-provider
+            // conversion in ValidatorDashboard.tsx's handleConvertToStakingProvider.
+            serviceFee: BigInt(Math.round(serviceFeePercent.toNumber() * 100))
+          }
+        );
+      await sendTransactions([transaction]);
+      setStakeAmount(String(MIN_DELEGATION_CONTRACT_STAKE_EGLD));
+      setMaxCap('');
+      setServiceFee('');
+    } catch (error) {
+      setFormError(
+        error instanceof Error
+          ? error.message
+          : 'Could not build this transaction.'
+      );
+    }
+  };
 
   return (
     <AuthRedirectWrapper>
@@ -91,15 +176,56 @@ export const StakingProvider = () => {
               Deploy your own delegation contract
             </h1>
             <p className='mt-4 max-w-xl text-sm text-neutral-400'>
-              You have enough {egldLabel} to deploy a delegation contract.
+              You have enough {egldLabel} to deploy a delegation contract. Set
+              your initial stake, an optional delegation cap, and your service
+              fee below.
             </p>
+
+            <div className='mt-6 flex max-w-sm flex-col gap-3'>
+              <label className='flex flex-col gap-1 text-xs text-neutral-500'>
+                Initial stake ({egldLabel}, min{' '}
+                {MIN_DELEGATION_CONTRACT_STAKE_EGLD})
+                <input
+                  value={stakeAmount}
+                  onChange={(event) => setStakeAmount(event.target.value)}
+                  className='rounded-low border border-neutral-700 bg-neutral-900 px-3 py-2 text-sm text-neutral-200 placeholder-neutral-600'
+                />
+              </label>
+              <label className='flex flex-col gap-1 text-xs text-neutral-500'>
+                Delegation cap ({egldLabel}, 0 = uncapped)
+                <input
+                  placeholder='0'
+                  value={maxCap}
+                  onChange={(event) => setMaxCap(event.target.value)}
+                  className='rounded-low border border-neutral-700 bg-neutral-900 px-3 py-2 text-sm text-neutral-200 placeholder-neutral-600'
+                />
+              </label>
+              <label className='flex flex-col gap-1 text-xs text-neutral-500'>
+                Service fee (%)
+                <input
+                  placeholder='0'
+                  value={serviceFee}
+                  onChange={(event) => setServiceFee(event.target.value)}
+                  className='rounded-low border border-neutral-700 bg-neutral-900 px-3 py-2 text-sm text-neutral-200 placeholder-neutral-600'
+                />
+              </label>
+            </div>
+
+            {formError && (
+              <div className='mt-4 max-w-sm rounded-low bg-danger-950 px-4 py-3 text-sm text-danger-300'>
+                {formError}
+              </div>
+            )}
+
             <button
               className='mt-6 rounded-low bg-brand px-5 py-3 text-sm font-semibold text-neutral-900 disabled:cursor-not-allowed disabled:opacity-60'
-              disabled
-              title='Coming in a later phase'
+              onClick={handleDeploy}
+              disabled={transactionStatus === 'pending'}
               type='button'
             >
-              Deploy Contract
+              {transactionStatus === 'pending'
+                ? 'Deploying...'
+                : 'Deploy Contract'}
             </button>
           </div>
         )}

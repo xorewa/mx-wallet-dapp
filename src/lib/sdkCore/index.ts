@@ -16,6 +16,7 @@ export {
   TransactionsFactoryConfig,
   SmartContractTransactionsFactory,
   AccountTransactionsFactory,
+  DelegationTransactionsFactory,
   Token,
   LibraryConfig,
   U32Value,
