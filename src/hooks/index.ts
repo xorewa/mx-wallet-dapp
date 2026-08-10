@@ -1,5 +1,6 @@
 export * from './interface';
 export * from './tokens';
+export * from './useBackdropClickToClose';
 export * from './useBooleanStateToggle';
 export * from './useCloseToolModal';
 export * from './useDrwaTokenCheck';

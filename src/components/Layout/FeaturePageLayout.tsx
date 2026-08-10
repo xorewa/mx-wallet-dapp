@@ -1,7 +1,7 @@
 import { PropsWithChildren, ReactNode } from 'react';
 import { faXmark } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { useCloseToolModal } from 'hooks';
+import { useBackdropClickToClose, useCloseToolModal } from 'hooks';
 
 interface FeaturePageLayoutProps extends PropsWithChildren {
   title: ReactNode;
@@ -14,12 +14,13 @@ export const FeaturePageLayout = ({
   className = ''
 }: FeaturePageLayoutProps) => {
   const closeToolModal = useCloseToolModal();
+  const backdropHandlers = useBackdropClickToClose(closeToolModal);
 
   return (
     <div
       role='dialog'
       aria-modal='true'
-      onClick={closeToolModal}
+      {...backdropHandlers}
       className='fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4'
     >
       <div

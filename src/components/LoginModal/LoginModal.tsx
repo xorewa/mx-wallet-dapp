@@ -1,6 +1,10 @@
 import { PropsWithChildren, useEffect } from 'react';
 import { faXmark } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+// Imported from its own folder, not the app-wide `hooks` barrel -- this
+// component is deliberately kept free of app-level dependencies (see below),
+// and the barrel re-exports hooks that pull in redux/router.
+import { useBackdropClickToClose } from 'hooks/useBackdropClickToClose';
 
 export interface LoginModalProps extends PropsWithChildren {
   isOpen: boolean;
@@ -34,6 +38,8 @@ export const LoginModal = ({
     return () => document.removeEventListener('keydown', onKeyDown);
   }, [isOpen, onClose]);
 
+  const backdropHandlers = useBackdropClickToClose(onClose);
+
   if (!isOpen) {
     return null;
   }
@@ -43,7 +49,7 @@ export const LoginModal = ({
       role='dialog'
       aria-modal='true'
       aria-label={title}
-      onClick={onClose}
+      {...backdropHandlers}
       className='fixed inset-0 z-[9999] flex items-center justify-center bg-black/70 p-4'
     >
       <div
