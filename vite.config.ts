@@ -5,7 +5,10 @@ import { nodePolyfills } from 'vite-plugin-node-polyfills';
 import svgrPlugin from 'vite-plugin-svgr';
 import tsconfigPaths from 'vite-tsconfig-paths';
 
-const port = Number(process.env.PORT) || 3002;
+// 3002 is permanently occupied by a local chain-simulator this machine runs
+// (unrelated to this app); default off it so this doesn't have to be
+// rediscovered/worked around per session.
+const port = Number(process.env.PORT) || 3005;
 const proxyHost = `https://localhost:${port}`;
 
 export default defineConfig({
@@ -15,7 +18,18 @@ export default defineConfig({
     https: true,
     host: true,
     proxy: {
-      proxyHost
+      proxyHost,
+      // Vite's dev server runs in Node, not the browser -- proxying here
+      // (rather than pointing guardianServiceUrl straight at the service)
+      // means the browser only ever talks to this already-https/-trusted
+      // origin, and the plain-http hop to the real service happens
+      // server-side where mixed-content rules don't apply. See
+      // sharedNetworks.ts's ldevnet guardianServiceUrl.
+      '/guardian-proxy': {
+        target: 'http://localhost:3030',
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/guardian-proxy/, '')
+      }
     },
     hmr: {
       overlay: false
@@ -34,7 +48,7 @@ export default defineConfig({
     outDir: 'build'
   },
   preview: {
-    port: 3002,
+    port: 3005,
     https: true,
     host: 'localhost',
     strictPort: true

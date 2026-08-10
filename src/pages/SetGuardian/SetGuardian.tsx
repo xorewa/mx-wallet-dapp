@@ -1,13 +1,22 @@
 import { useEffect, useState } from 'react';
 import QRCode from 'react-qr-code';
 import { useSelector } from 'react-redux';
+import { useSetNativeAuthInterceptors } from 'components/AxiosInterceptor/helpers';
+import { useSignMessage } from 'components/NetworkSwitcher/hooks/useSignMessage';
 import { useSendTransactions } from 'hooks';
 import {
   AccountTransactionsFactory,
   Address,
   TransactionsFactoryConfig
 } from 'lib/sdkCore';
-import { useGetAccount, useGetNetworkConfig } from 'lib/sdkDapp';
+import {
+  getDefaultNativeAuthConfig,
+  refreshNativeAuthTokenLogin,
+  setNativeAuthConfig,
+  useGetAccount,
+  useGetAccountInfo,
+  useGetNetworkConfig
+} from 'lib/sdkDapp';
 import {
   GenericGuardianProvider,
   GuardianProviderFactory
@@ -37,6 +46,7 @@ const buildOtpUri = (otp: {
 
 export const SetGuardian = () => {
   const { address } = useGetAccount();
+  const { account } = useGetAccountInfo();
   const {
     network: { chainId }
   } = useGetNetworkConfig();
@@ -44,6 +54,43 @@ export const SetGuardian = () => {
   const { sendTransactions, transactionStatus } = useSendTransactions({
     redirectRoute: RouteNamesEnum.guardian
   });
+  const { setNativeAuthTokenInterceptors } = useSetNativeAuthInterceptors();
+  const signMessage = useSignMessage();
+
+  // The wallet's nativeAuth token is minted once at login (or network
+  // switch) and never refreshed on a timer. It embeds a recent block hash as
+  // a freshness anchor, which the guardian service's NativeAuth validator
+  // re-checks via GET {NetworkAddress}/blocks/{hash} -- on a chain-simulator-
+  // backed network that prunes old blocks fast, a token that was fine at
+  // login can already 401 by the time this page (or, for verify, the time it
+  // takes to check an authenticator app) is reached. Re-minting right before
+  // each guardian call keeps the staleness window to that request's own
+  // round trip. setNativeAuthTokenInterceptors only patches the *default*
+  // axios instance's interceptor -- the guardian SDK's ApiFetcher owns a
+  // separate axios instance (see AxiosInterceptor.tsx), so its transformer
+  // needs the fresh token set directly too, synchronously, rather than via a
+  // Redux dispatch (whose consuming effect would race this call).
+  const refreshGuardianAuth = async () => {
+    const nativeAuthConfig = getDefaultNativeAuthConfig({
+      apiAddress: activeNetwork.apiAddress
+    });
+    setNativeAuthConfig(nativeAuthConfig);
+    const freshNativeAuthToken = await refreshNativeAuthTokenLogin({
+      signMessageCallback: signMessage,
+      nativeAuthClientConfig: {
+        apiAddress: activeNetwork.apiAddress,
+        origin: window.location.origin
+      }
+    });
+    setNativeAuthTokenInterceptors(freshNativeAuthToken);
+    GuardianProviderFactory.setRequestTransformer((config) => ({
+      ...config,
+      headers: {
+        ...config.headers,
+        Authorization: `Bearer ${freshNativeAuthToken}`
+      }
+    }));
+  };
 
   const [step, setStep] = useState<WizardStep>('loading');
   const [provider, setProvider] = useState<GenericGuardianProvider>();
@@ -68,8 +115,52 @@ export const SetGuardian = () => {
       return;
     }
 
+    // Guardian.tsx's own CTAs already hide/guide around the cases below (see
+    // `hasActivatableGuardian` there) -- but that's a UI-level gate on
+    // specific entry points, not a guarantee. This page is independently
+    // reachable (direct URL, browser back/forward, or simply still being
+    // open from an earlier visit), and re-running registration here doesn't
+    // error -- SetGuardian can be called again at the protocol level, it
+    // just overwrites whatever guardian was pending and restarts its
+    // cooldown from scratch. Silently allowing that is what actually caused
+    // a real guardian that had already cleared its cooldown -- ready to
+    // activate with zero further wait -- to get thrown away for a brand new
+    // one, so that specific case is guarded here too, independent of
+    // whichever page the user arrived from.
+    //
+    // account.isGuarded on its own is deliberately NOT blocked here anymore:
+    // verified directly against mx-chain-go (process/guardian/guardedAccount.go,
+    // updateGuardians()) that SetGuardian is protocol-exempt from needing the
+    // current guardian's co-signature even while already guarded -- calling
+    // it again just adds a second, pending guardian slot alongside the
+    // active one, without touching the active one. That's the account's
+    // real recovery path if its authenticator device is lost: register a
+    // replacement, wait out the same cooldown, and the newer guardian
+    // automatically becomes the active one for co-signing once its
+    // activation epoch passes -- no action from the (possibly lost) old
+    // device required at any point. Blocking on isGuarded here would close
+    // off that path entirely, since Remove is the only other guarded-state
+    // action and it explicitly requires the very device that may be lost.
+    if (account.pendingGuardianAddress) {
+      setError(
+        'A guardian registration is already pending activation on this account. Check the Guardian page for its status before registering another one.'
+      );
+      setStep('error');
+      return;
+    }
+
+    if (account.activeGuardianAddress && !account.isGuarded) {
+      setError(
+        'A guardian is already set and ready to activate. Go to the Guardian page to activate it instead of registering a new one.'
+      );
+      setStep('error');
+      return;
+    }
+
     (async () => {
       try {
+        await refreshGuardianAuth();
+
         const nextProvider = await GuardianProviderFactory.createProvider({
           address,
           apiAddress: activeNetwork.apiAddress,
@@ -86,8 +177,9 @@ export const SetGuardian = () => {
         setGuardianAddress(newGuardianAddress);
         setOtpUri(buildOtpUri(otp));
         setStep('scan');
-      } catch {
+      } catch (err) {
         if (!cancelled) {
+          console.error('Set Guardian failed', err);
           setError(
             'Could not reach the guardian service on this network. Try again later.'
           );
@@ -108,10 +200,12 @@ export const SetGuardian = () => {
     }
 
     try {
+      await refreshGuardianAuth();
       await provider.verifyCode({ code, guardian: guardianAddress });
       setError('');
       setStep('confirm');
-    } catch {
+    } catch (err) {
+      console.error('Guardian verify-code failed', err);
       setError('Incorrect code. Check your authenticator app and try again.');
     }
   };

@@ -1,3 +1,4 @@
+import { resetNonceSequencer } from 'hooks/useSendTransactions/helpers/nonceSequencer';
 import {
   Address,
   Message,
@@ -108,6 +109,26 @@ export abstract class FileProvider implements IProvider {
     if (!hasPrivateKey) {
       throw Error('Unable to sign transactions.');
     }
+
+    // UnGuardAccount is NOT protocol-exempt from guardian co-signing --
+    // verified directly against mx-chain-go's actual validation logic
+    // (process/transaction/baseProcess.go, VerifyGuardian ->
+    // checkGuardedAccountUnguardedTxPermission ->
+    // checkOperationAllowedToBypassGuardian), which only allows an unguarded
+    // transaction on an already-guarded account when
+    // process.IsSetGuardianCall(tx.GetData()) is true -- and that check
+    // matches only the literal "SetGuardian" builtin function call, nothing
+    // else. UnGuardAccount does NOT get that exemption: it needs the active
+    // guardian's co-signature like any other transaction from a guarded
+    // account. An earlier version of this file assumed otherwise (based on
+    // a wallet-side comment that turned out to be wrong, not the protocol
+    // itself) and explicitly cleared .guardian/.options before signing --
+    // that produced a transaction the chain accepts as well-formed but
+    // never executes ("not allowed to bypass guardian"), which surfaces as
+    // a transaction stuck "pending" forever with no explicit error.
+    // Removing a guardian therefore genuinely depends on the guardian
+    // service being reachable, same as every other guarded operation --
+    // there is no owner-only recovery path for this specific case.
 
     // skipGuardian here only opts out of sdk-dapp's own guarded-signing path
     // (which redirects through a CrossWindowProvider popup at the web
@@ -240,6 +261,13 @@ export abstract class FileProvider implements IProvider {
     this._account = {
       address: ''
     };
+    // The nonce sequencer's cursor is keyed by address+apiAddress, so
+    // logging into a different address or switching networks already
+    // invalidates it on its own -- the one case that doesn't change that
+    // key is logging out and back into the *same* address on the same
+    // network, which needs this explicit reset or a later reservation could
+    // reuse a cursor left over from before this logout.
+    resetNonceSequencer();
     return true;
   }
 
