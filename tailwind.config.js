@@ -4,9 +4,42 @@ module.exports = {
   theme: {
     extend: {
       fontFamily: {
-        sans: ['"Plus Jakarta Sans"', 'sans-serif']
+        sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+        // Scoped to the "Canopy Split" Unlock screen only (per
+        // canopy-unlock-dev-spec.md) -- does not replace the app-wide
+        // `font-sans` (Plus Jakarta Sans) used everywhere else.
+        canopySans: [
+          '"IBM Plex Sans"',
+          '"Noto Sans"',
+          '-apple-system',
+          'Segoe UI',
+          'sans-serif'
+        ],
+        canopyMono: ['"IBM Plex Mono"', 'monospace']
       },
       colors: {
+        // "Canopy Split" Unlock-screen palette (canopy-unlock-dev-spec.md
+        // §2), additive only -- exact spec hex/rgba values, kept separate
+        // from `brand`/`neutral`/`gold`/etc. above since none of those
+        // literally match these values and reusing/renaming them would risk
+        // changing what they mean elsewhere in the app.
+        canopy: {
+          bg: '#0A130E',
+          bg2: '#0F1B14',
+          bg3: '#142219',
+          // Added for the "Canopy Dashboard" screen's panel-tier gradients
+          // (canopy-dashboard-dev-spec.md §2) -- same shared token set as
+          // the Unlock screen, this is the one value Unlock never needed.
+          bg4: '#0C1710',
+          forest: '#3E7A57',
+          forestDim: '#2C5A40',
+          gold: '#C6A227',
+          off: '#F3EFE3',
+          offDim: '#A9B3A6',
+          terracotta: '#C1613D',
+          line: 'rgba(243,239,227,0.09)',
+          lineStrong: 'rgba(243,239,227,0.16)'
+        },
         // Dharitri rebrand (Phase 10, decided 2026-07-30, see
         // Architectures/mx_Wallet_Reference_Parity_Architecture-V3.md §8.1)
         // -- "Dharitri" = Earth (Sanskrit); a grounded, non-synthetic

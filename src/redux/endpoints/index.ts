@@ -2,6 +2,7 @@ export * from './accountHistory.endpoint';
 export * from './delegationLegacy.endpoint';
 export * from './economics.endpoint';
 export * from './faucet.endpoint';
+export * from './networkConfig.endpoint';
 export * from './networkStats.endpoint';
 export * from './nfts.endpoint';
 export * from './nodes.endpoint';

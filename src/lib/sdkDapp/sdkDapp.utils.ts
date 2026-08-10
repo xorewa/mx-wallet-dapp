@@ -34,3 +34,8 @@ export {
   websocketManager
 } from '@multiversx/sdk-dapp/out/methods/initApp/websocket/registerWebsocket';
 export { checkTransactionStatus } from '@multiversx/sdk-dapp/out/methods/trackTransactions/helpers/checkTransactionStatus';
+// Deep import (no shallower public path exists, same as NotificationsFeedManager/
+// TransactionManager above) -- singleton that owns the real <mvx-wallet-connect>
+// web component's data (wcURI/deep link) and event bus, used by
+// useWalletConnectLogin for the xPortal QR block.
+export { WalletConnectStateManager } from '@multiversx/sdk-dapp/out/managers/internal/WalletConnectStateManager/WalletConnectStateManager';

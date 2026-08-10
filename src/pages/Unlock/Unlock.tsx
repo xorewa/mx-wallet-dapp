@@ -1,18 +1,26 @@
 import { useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Footer } from 'components/Layout/Footer';
 import { SecurityWarningBar } from 'components/SecurityWarningBar';
 import { useGetLoginInfo } from 'lib/sdkDapp';
 import { RouteNamesEnum } from 'localConstants/routes';
 import {
   AdvancedOptionsGrid,
+  CanopyFooter,
+  CanopyGroup,
+  CanopyLeftPanel,
+  CanopySectionLabel,
   DontHaveWalletPanel,
+  NetworkPulsePanel,
   ProviderCards,
   UnlockHeader,
   XPortalHeroCard
 } from './components';
 import { useUnlockRedirect } from './hooks';
 
+// "Canopy Split" Unlock screen (canopy-unlock-dev-spec.md, prototype screen
+// #s1 in dharitri-unlock-concepts.html). SecurityWarningBar is kept exactly
+// as before -- it isn't part of the spec, but removing it would drop a real
+// security feature the spec never asked to remove.
 export const Unlock = () => {
   const onUnlockRedirect = useUnlockRedirect();
   const navigate = useNavigate();
@@ -31,23 +39,50 @@ export const Unlock = () => {
   }, [isLoggedIn]);
 
   return (
-    <div className='flex min-h-screen flex-col bg-neutral-950 text-neutral-200'>
+    <div className='flex min-h-screen flex-col bg-canopy-bg text-canopy-off'>
       <SecurityWarningBar />
       <UnlockHeader />
 
-      <main className='mx-auto flex w-full max-w-4xl flex-1 flex-col gap-4 px-6 pb-10'>
-        <XPortalHeroCard />
-        <ProviderCards onLoginSuccess={onUnlockRedirect} />
-        <div className='grid grid-cols-1 gap-4 sm:grid-cols-[2fr_1fr]'>
-          <AdvancedOptionsGrid
-            onLoginSuccess={onUnlockRedirect}
-            autoOpenKeystore={autoOpenKeystore}
-          />
-          <DontHaveWalletPanel />
-        </div>
-      </main>
+      <div className='grid flex-1 grid-cols-1 min-[860px]:grid-cols-[20%_55%_25%]'>
+        <CanopyLeftPanel />
 
-      <Footer />
+        <main className='flex w-full flex-1 flex-col justify-center px-6 py-9 min-[860px]:px-10 min-[860px]:py-16 min-[860px]:pb-10'>
+          <div className='mx-auto w-full max-w-[660px]'>
+            <h1 className='mb-2 text-[34px] font-medium text-canopy-off'>
+              Unlock your wallet
+            </h1>
+            <p className='mb-9 text-[14.5px] text-canopy-offDim'>
+              Choose how you&apos;d like to connect.
+            </p>
+
+            <XPortalHeroCard onLoginSuccess={onUnlockRedirect} />
+
+            <CanopySectionLabel>Connection Methods</CanopySectionLabel>
+            <ProviderCards onLoginSuccess={onUnlockRedirect} />
+
+            <CanopyGroup label='Advanced Options'>
+              <AdvancedOptionsGrid
+                onLoginSuccess={onUnlockRedirect}
+                autoOpenKeystore={autoOpenKeystore}
+              />
+            </CanopyGroup>
+
+            <CanopyGroup label="Don't Have a Wallet?">
+              <DontHaveWalletPanel />
+            </CanopyGroup>
+          </div>
+        </main>
+
+        {/* 3rd panel: replaces the earlier stock-photo treatment with real,
+            live network data (NetworkPulsePanel) per the user-provided
+            reference mockup. Hidden below 860px along with the grid
+            collapsing to a single column. */}
+        <div className='relative hidden border-l border-canopy-line min-[860px]:block'>
+          <NetworkPulsePanel />
+        </div>
+      </div>
+
+      <CanopyFooter />
     </div>
   );
 };

@@ -13,4 +13,9 @@ export {
   type ProviderType
 } from '@multiversx/sdk-dapp/out/providers/types/providerFactory.types';
 export type { IProvider } from '@multiversx/sdk-dapp/out/providers/types/providerFactory.types';
+export type { DappProvider } from '@multiversx/sdk-dapp/out/providers/DappProvider/DappProvider';
 export type { TransactionsDisplayInfoType } from '@multiversx/sdk-dapp/out/types/transactions.types';
+export {
+  WalletConnectEventsEnum,
+  type IWalletConnectModalData
+} from '@multiversx/sdk-dapp/out/providers/strategies/WalletConnectProviderStrategy/types/walletConnect.types';

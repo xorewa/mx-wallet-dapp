@@ -1,51 +1,102 @@
-import MultiversXLogo from '../../../../assets/img/multiversx-logo.svg?react';
+import { faSpinner } from '@fortawesome/free-solid-svg-icons';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { useWalletConnectLogin } from '../../hooks';
+import { CanopyBadge } from '../CanopyBadge';
 
-// WalletConnect (xPortal QR login) isn't wired yet — this fork's NetworkType
-// has no walletConnectV2ProjectId/relay config, so there's nothing real to
-// mount here. Shown as a coming-soon state rather than a broken QR/error.
-export const XPortalHeroCard = () => {
+interface XPortalHeroCardProps {
+  onLoginSuccess: () => void;
+}
+
+// "Canopy Split" primary QR block (canopy-unlock-dev-spec.md §4.1 / prototype
+// .s1-primary): real, live WalletConnect v2 pairing QR -- sdk-dapp mounts its
+// own <mvx-wallet-connect> web component into the anchor div below once
+// useWalletConnectLogin's provider.init() resolves, so no QR-rendering code
+// is written here. Until a real WalletConnect Cloud project ID is
+// configured (see src/config/sharedConfig.ts), this honestly shows a
+// "not configured" state rather than a fake/broken QR.
+export const XPortalHeroCard = ({ onLoginSuccess }: XPortalHeroCardProps) => {
+  const { anchorRef, state, error, refresh } =
+    useWalletConnectLogin(onLoginSuccess);
+
   return (
-    <div className='relative overflow-hidden rounded-medium bg-black p-8'>
-      <div className='flex flex-col justify-between gap-6 sm:flex-row'>
-        <div className='flex flex-col justify-center gap-3'>
-          <div className='flex items-center gap-2'>
-            <MultiversXLogo className='h-7' />
-            <span className='text-xl font-semibold text-neutral-100'>
-              Portal
-            </span>
-            <span className='rounded-full border border-brand px-2 py-0.5 text-[10px] text-brand'>
-              On-Chain 2FA
-            </span>
-          </div>
-          <p className='max-w-sm text-sm text-neutral-300'>
-            <span className='font-semibold text-neutral-100'>
-              Connect effortlessly.
-            </span>{' '}
-            Scan the QR code with your xPortal app.
-          </p>
-          <p className='text-xs text-neutral-500'>
-            Don&apos;t have the app?{' '}
-            <a
-              href='https://xportal.com/'
-              target='_blank'
-              rel='noreferrer'
-              className='text-brand hover:underline'
-            >
-              Get xPortal.
-            </a>
-          </p>
-          <p className='text-xs text-neutral-600'>
-            QR login coming soon — WalletConnect isn&apos;t configured on this
-            network yet.
-          </p>
-        </div>
+    <div
+      className='mb-7 flex items-start gap-5 rounded-[10px] border border-canopy-forestDim p-5 font-canopySans'
+      style={{
+        background: 'linear-gradient(135deg, rgba(62,122,87,0.12), transparent)'
+      }}
+    >
+      <div
+        role='group'
+        aria-label='Scan this code with the xPortal app to connect'
+        className='relative h-[84px] w-[84px] shrink-0 overflow-hidden rounded-[6px] bg-canopy-bg'
+      >
+        {/* Always mounted (not conditionally rendered) so the ref is stable
+            for useWalletConnectLogin's effect regardless of `state`. */}
+        <div ref={anchorRef} className='h-full w-full' />
 
-        <div
-          data-testid='xportal-qr-anchor'
-          className='flex h-52 w-52 shrink-0 items-center justify-center self-center rounded-low bg-neutral-900 text-xs text-neutral-600'
-        >
-          Coming soon
+        {state === 'unconfigured' && (
+          <div className='absolute inset-0 flex items-center justify-center px-1 text-center text-[9px] leading-tight text-canopy-offDim'>
+            Not configured
+          </div>
+        )}
+
+        {state === 'connecting' && (
+          <div className='absolute inset-0 flex items-center justify-center bg-canopy-bg'>
+            <FontAwesomeIcon
+              icon={faSpinner}
+              className='h-5 w-5 animate-spin text-canopy-offDim motion-reduce:animate-none'
+            />
+          </div>
+        )}
+
+        {(state === 'expired' || state === 'error') && (
+          <div
+            aria-live='polite'
+            className='absolute inset-0 flex flex-col items-center justify-center gap-1.5 bg-canopy-bg/90 px-1 text-center'
+          >
+            <span className='text-[9px] text-canopy-off'>
+              {state === 'expired' ? 'Code expired' : 'Connection failed'}
+            </span>
+            <button
+              type='button'
+              onClick={refresh}
+              className='rounded-full border border-canopy-lineStrong px-2 py-0.5 text-[9px] text-canopy-off transition-colors hover:border-canopy-forest focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-canopy-forest'
+            >
+              Refresh
+            </button>
+          </div>
+        )}
+      </div>
+
+      <div className='min-w-0 flex-1'>
+        <div className='mb-1 flex items-center gap-2'>
+          <strong className='text-[15.5px] font-medium text-canopy-off'>
+            Scan with xPortal
+          </strong>
+          <CanopyBadge>On-Chain 2FA</CanopyBadge>
         </div>
+        <p className='mb-2 text-[13px] text-canopy-offDim'>
+          Fastest way in — open the app and point your camera here.
+        </p>
+        <div className='text-[12.5px] text-canopy-offDim'>
+          Don&apos;t have the app?{' '}
+          <a
+            href='https://xportal.com/'
+            target='_blank'
+            rel='noreferrer'
+            className='text-canopy-gold underline decoration-1 underline-offset-[3px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-canopy-forest'
+          >
+            Get xPortal
+          </a>
+        </div>
+        {state === 'error' && error && (
+          <p
+            aria-live='polite'
+            className='mt-2 text-[12px] text-canopy-terracotta'
+          >
+            {error}
+          </p>
+        )}
       </div>
     </div>
   );

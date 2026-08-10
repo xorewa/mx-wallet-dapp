@@ -1,5 +1,12 @@
 // Generate your own WalletConnect 2 ProjectId here: https://cloud.walletconnect.com/app
-export const walletConnectV2ProjectId = '9b1a9564f91cb659ffe21b73d5c4e2d8';
+// -- deliberately not hardcoded (the previous value was a stock/unused
+// placeholder never actually wired into initApp). Unset by default: the
+// xPortal QR block reads this as empty and shows an honest "not configured"
+// state rather than a fake/broken QR, until a real project ID is supplied.
+export const walletConnectV2ProjectId =
+  import.meta.env.VITE_WALLETCONNECT_PROJECT_ID ?? '';
+export const walletConnectV2RelayAddress =
+  import.meta.env.VITE_WALLETCONNECT_RELAY_ADDRESS || undefined;
 export const apiTimeout = 6000;
 export const faucetEndpoint = '/faucet';
 export const faucetSettingEndpoint = `${faucetEndpoint}/settings`;

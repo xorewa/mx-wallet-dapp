@@ -3,39 +3,35 @@ import {
   faTableCellsLarge
 } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { useSelector } from 'react-redux';
-import { networkSelector } from 'redux/selectors';
-import MultiversXLogo from '../../../../assets/img/multiversx-logo.svg?react';
 
+// "Canopy Split" header (canopy-unlock-dev-spec.md §3.1 / prototype .s1-header):
+// wordmark left, two icon buttons right. The centered "Connect your wallet"
+// title from the prototype was dropped at the user's explicit request -- it
+// duplicated the "Unlock your wallet" <h1> in the task panel (which also
+// fixes an accessibility issue: this page previously had two <h1>s). The
+// icon buttons remain non-functional placeholders, matching both the
+// prototype (plain, unbound elements) and this app's prior behavior.
 export const UnlockHeader = () => {
-  const { activeNetwork } = useSelector(networkSelector);
-
   return (
-    <header className='flex items-center justify-between px-6 py-4'>
-      <div className='flex items-center gap-2'>
-        <MultiversXLogo className='h-6' />
-        <span className='h-4 w-px bg-neutral-700' />
-        <span className='text-sm text-neutral-200'>
-          Wallet ({activeNetwork.name})
-        </span>
+    <header className='relative z-10 flex items-center justify-between border-b border-canopy-line bg-canopy-bg px-8 py-[18px] font-canopySans text-canopy-off'>
+      <div className='flex items-center gap-1.5 text-sm font-semibold tracking-[0.01em]'>
+        Dharitri<span className='text-canopy-gold'>·</span>Wallet
       </div>
 
-      <h1 className='text-lg text-neutral-200'>Connect your wallet</h1>
-
-      <div className='flex items-center gap-2'>
+      <div className='flex items-center gap-2.5'>
         <button
           type='button'
           aria-label='Help'
-          className='flex h-9 w-9 items-center justify-center rounded-full bg-neutral-800 text-neutral-300 hover:bg-neutral-700'
+          className='flex h-[30px] w-[30px] items-center justify-center rounded-full border border-canopy-lineStrong text-canopy-offDim transition-colors hover:bg-canopy-bg2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-canopy-forest focus-visible:ring-offset-2 focus-visible:ring-offset-canopy-bg'
         >
-          <FontAwesomeIcon icon={faQuestion} className='h-3.5 w-3.5' />
+          <FontAwesomeIcon icon={faQuestion} className='h-3 w-3' />
         </button>
         <button
           type='button'
           aria-label='Apps'
-          className='flex h-9 w-9 items-center justify-center rounded-full bg-neutral-800 text-neutral-300 hover:bg-neutral-700'
+          className='flex h-[30px] w-[30px] items-center justify-center rounded-full border border-canopy-lineStrong text-canopy-offDim transition-colors hover:bg-canopy-bg2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-canopy-forest focus-visible:ring-offset-2 focus-visible:ring-offset-canopy-bg'
         >
-          <FontAwesomeIcon icon={faTableCellsLarge} className='h-3.5 w-3.5' />
+          <FontAwesomeIcon icon={faTableCellsLarge} className='h-3 w-3' />
         </button>
       </div>
     </header>

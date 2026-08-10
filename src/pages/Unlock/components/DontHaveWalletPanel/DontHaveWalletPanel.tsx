@@ -1,42 +1,34 @@
 import { MxLink } from 'components/MxLink';
 import { CreateRecoverRoutesEnum } from 'pages/CreateRecover/routes';
 
+// "Canopy Split" don't-have-a-wallet links (canopy-unlock-dev-spec.md §4.5 /
+// prototype .s1-newhere). The xPortal-download link moved into the QR block
+// above (XPortalHeroCard) to match the prototype; the arrow direction is
+// intentional -- diagonal for the external Ledger link, horizontal for the
+// in-app Create flow.
 export const DontHaveWalletPanel = () => {
   return (
-    <div className='rounded-medium border border-neutral-800 p-6'>
-      <h2 className='mb-4 text-base text-neutral-200'>
-        Don&apos;t have a Wallet?
-      </h2>
-      <div className='flex flex-col gap-2 text-sm'>
-        <a
-          href='https://xportal.com/'
-          target='_blank'
-          rel='noreferrer'
-          className='text-brand hover:underline'
-        >
-          Download the xPortal app ↗
-        </a>
-        <a
-          href='https://www.ledger.com/'
-          target='_blank'
-          rel='noreferrer'
-          className='text-brand hover:underline'
-        >
-          Get a Ledger ↗
-        </a>
-        <MxLink
-          to={CreateRecoverRoutesEnum.create}
-          className='text-brand hover:underline'
-        >
-          Create new wallet →
-        </MxLink>
-        <span
-          title='Coming soon'
-          className='cursor-not-allowed text-neutral-600'
-        >
-          Create new passkey wallet →
+    <div className='flex flex-wrap gap-[22px] font-canopySans text-[13px]'>
+      <a
+        href='https://www.ledger.com/'
+        target='_blank'
+        rel='noreferrer'
+        className='group flex items-center gap-2 text-canopy-off focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-canopy-forest focus-visible:ring-offset-2 focus-visible:ring-offset-canopy-bg'
+      >
+        Get a Ledger
+        <span className='text-xs text-canopy-offDim transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-canopy-gold motion-reduce:transition-none'>
+          ↗
         </span>
-      </div>
+      </a>
+      <MxLink
+        to={CreateRecoverRoutesEnum.create}
+        className='group flex items-center gap-2 text-canopy-off focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-canopy-forest focus-visible:ring-offset-2 focus-visible:ring-offset-canopy-bg'
+      >
+        Create new wallet
+        <span className='text-xs text-canopy-offDim transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-canopy-gold motion-reduce:transition-none'>
+          →
+        </span>
+      </MxLink>
     </div>
   );
 };
