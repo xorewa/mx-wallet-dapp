@@ -31,9 +31,11 @@ describe('Send ESDT from dashboard tests', () => {
       text: 'Available: 431.835489492912187639 ASH'
     });
 
+    await page.click(getByDataTestId(DataTestIdsEnum.sendFeeToggle));
+
     await expectInputToHaveValue({
       dataTestId: DataTestIdsEnum.gasLimitInput,
-      value: '1000000'
+      value: '1,000,000'
     });
 
     await expectElementToBeDisabled({
@@ -68,6 +70,7 @@ describe('Send ESDT from dashboard tests', () => {
     });
 
     await page.click(getByDataTestId(DataTestIdsEnum.sendBtn));
+    await page.click(getByDataTestId(DataTestIdsEnum.confirmBtn));
 
     await expectAndSignTransaction([
       {

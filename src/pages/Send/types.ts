@@ -5,8 +5,7 @@ export enum FormFieldsEnum {
   data = 'data',
   gasLimit = 'gasLimit',
   receiver = 'receiver',
-  token = 'token',
-  type = 'type'
+  token = 'token'
 }
 
 export interface SendFormType {
@@ -15,5 +14,4 @@ export interface SendFormType {
   gasLimit: number;
   receiver: string;
   token: TokenOptionType;
-  type: string;
 }

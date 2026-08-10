@@ -10,7 +10,6 @@ import {
   expectElementToBeDisabled,
   expectElementToContainText,
   expectInputToHaveValue,
-  expectToBeChecked,
   getByDataTestId,
   loginWithKeystore
 } from 'utils/testUtils/puppeteer';
@@ -27,11 +26,6 @@ describe('Send NFT tests', () => {
     const sendBtn = await page.waitForSelector(getByDataTestId(testId));
     await sendBtn.click();
 
-    await expectToBeChecked({
-      dataTestId: DataTestIdsEnum.sendNFtTypeInput,
-      isChecked: true
-    });
-
     await expectElementToContainText({
       dataTestId: DataTestIdsEnum.availableAmount,
       text: 'Available: 92 Day One'
@@ -47,9 +41,11 @@ describe('Send NFT tests', () => {
       isDisabled: false
     });
 
+    await page.click(getByDataTestId(DataTestIdsEnum.sendFeeToggle));
+
     await expectInputToHaveValue({
       dataTestId: DataTestIdsEnum.gasLimitInput,
-      value: '1000000'
+      value: '1,000,000'
     });
 
     await expectElementToBeDisabled({
@@ -80,6 +76,7 @@ describe('Send NFT tests', () => {
     });
 
     await page.click(getByDataTestId(DataTestIdsEnum.sendBtn));
+    await page.click(getByDataTestId(DataTestIdsEnum.confirmBtn));
 
     await expectAndSignTransaction([
       {

@@ -9,7 +9,6 @@ import {
   expectAndSignTransaction,
   expectElementToContainText,
   expectInputToHaveValue,
-  expectToBeChecked,
   getByDataTestId,
   loginWithPem
 } from 'utils/testUtils/puppeteer';
@@ -34,11 +33,6 @@ describe('Validate and send EGLD tests', () => {
     });
 
     await page.click(getByDataTestId(DataTestIdsEnum.sendBtn));
-
-    await expectToBeChecked({
-      dataTestId: DataTestIdsEnum.sendEsdtTypeInput,
-      isChecked: true
-    });
 
     await expectElementToContainText({
       dataTestId: DataTestIdsEnum.receiverError,
@@ -93,12 +87,15 @@ describe('Validate and send EGLD tests', () => {
       text: keystoreAccount.address
     });
 
+    await page.click(getByDataTestId(DataTestIdsEnum.sendFeeToggle));
+
     await expectInputToHaveValue({
       dataTestId: DataTestIdsEnum.gasLimitInput,
-      value: '87500'
+      value: '87,500'
     });
 
     await page.click(getByDataTestId(DataTestIdsEnum.sendBtn));
+    await page.click(getByDataTestId(DataTestIdsEnum.confirmBtn));
 
     await expectAndSignTransaction([
       {

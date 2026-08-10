@@ -9,7 +9,11 @@ export const getSelectedTokenBalance = ({
 }: {
   isNFT: boolean;
   selectedToken?: string;
-  tokens?: PartialNftType[] | TokenType[];
+  // A safe widening, not a behavior change: (A | B)[] accepts everything
+  // A[] | B[] did (any homogeneous array of one member is trivially an array
+  // of the union), plus Send's merged ESDT+NFT list, which is genuinely
+  // mixed-type.
+  tokens?: (PartialNftType | TokenType)[];
 }) => {
   if (!tokens || tokens.length === 0) {
     return '0';
@@ -36,6 +40,7 @@ export const getSelectedTokenBalance = ({
     input: currentToken.balance ?? '0',
     decimals: currentToken.decimals ?? DECIMALS,
     digits: DIGITS,
-    showLastNonZeroDecimal: true
+    showLastNonZeroDecimal: true,
+    addCommas: true
   });
 };

@@ -5,11 +5,13 @@ import { useSelector } from 'react-redux';
 import { object, string } from 'yup';
 import { useSendTransactions } from 'hooks';
 import {
+  releaseNonce,
+  reserveNonce
+} from 'hooks/useSendTransactions/helpers/nonceSequencer';
+import {
   useGetAccountInfo,
   useGetNetworkConfig
 } from 'lib/sdkDapp/sdkDapp.hooks';
-import { accountSelector } from 'lib/sdkDapp/sdkDapp.selectors';
-import { getState } from 'lib/sdkDapp/sdkDapp.store';
 import { addressIsValid } from 'lib/sdkDapp/sdkDapp.utils';
 import { networkSelector } from 'redux/selectors';
 import { SendTypeEnum } from 'types';
@@ -21,7 +23,7 @@ import { RegisterTokenFormFieldsEnum } from '../types';
 export const useRegisterTokenForm = () => {
   const { account } = useGetAccountInfo();
   const {
-    activeNetwork: { hrp, sovereignContractAddress }
+    activeNetwork: { hrp, sovereignContractAddress, apiAddress }
   } = useSelector(networkSelector);
 
   const {
@@ -72,9 +74,36 @@ export const useRegisterTokenForm = () => {
         token
       });
 
-      const { nonce } = accountSelector(getState());
-      transaction.nonce = BigInt(nonce);
-      await sendTransactions([transaction]);
+      // See nonceSequencer's own comment: accountSelector(getState()) /
+      // useGetAccountInfo() both read sdk-dapp's internal store, which is
+      // subject to the same nonce-pollution described there. This form opts
+      // out of useSendTransactions' own nonce handling (skipAddNonce: true)
+      // because it needs .nonce set before building/sending, so it reserves
+      // through the same shared sequencer directly -- this keeps it
+      // correctly serialized against every other feature's sends too, not
+      // just protected from stale/polluted values. A failed reservation
+      // (real chain nonce unverifiable) must surface as a failed send, not
+      // silently fall back to a guessed value.
+      let realNonce: number;
+      try {
+        realNonce = await reserveNonce({
+          apiAddress,
+          address: account.address
+        });
+      } catch (error) {
+        console.error('Could not reserve a verified nonce', error);
+        return;
+      }
+      transaction.nonce = BigInt(realNonce);
+
+      const sessionId = await sendTransactions([transaction]);
+      if (!sessionId) {
+        releaseNonce({
+          apiAddress,
+          address: account.address,
+          nonce: realNonce
+        });
+      }
     }
   });
 

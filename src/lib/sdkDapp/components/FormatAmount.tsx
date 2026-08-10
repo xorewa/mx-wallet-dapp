@@ -22,6 +22,13 @@ export const FormatAmount = (props: FormatAmountPropsType) => {
       digits: DIGITS,
       decimals: DECIMALS,
       egldLabel: network.egldLabel,
+      // sdk-dapp-utils' formatAmount defaults addCommas to false -- every
+      // caller of this wrapper across the app (Dashboard hero, Tokens,
+      // Transactions, ...) was silently getting ungrouped numbers as a
+      // result (e.g. "1000000000" instead of "1,000,000,000"). Defaulting
+      // true here fixes it everywhere at once; a caller can still pass
+      // addCommas={false} to opt out.
+      addCommas: true,
       ...props,
       input: props.value
     });
