@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { faCircleInfo, faShareNodes } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import BigNumber from 'bignumber.js';
@@ -13,6 +13,7 @@ import { useGetAccountInfo, useGetNetworkConfig } from 'lib/sdkDapp';
 import { formatAmount, parseAmount } from 'lib/sdkDappUtils';
 import { RouteNamesEnum } from 'localConstants/routes';
 import { AuthRedirectWrapper } from 'wrappers';
+import { getDeployedContractAddress } from './helpers/getDeployedContractAddress';
 
 // The minimum initial stake to deploy a delegation contract is a genesis
 // economics constant, not exposed by the public API — this value is taken
@@ -23,10 +24,89 @@ export const StakingProvider = () => {
   const navigate = useNavigate();
   const { address, account } = useGetAccountInfo();
   const {
-    network: { chainId, egldLabel, decimals }
+    network: { chainId, egldLabel, decimals, apiAddress }
   } = useGetNetworkConfig();
   const numDecimals = decimals ? Number(decimals) : 18;
   const { sendTransactions, transactionStatus } = useSendTransactions();
+
+  // Separate hook instance (own transactionStatus) so the metadata step's
+  // pending/success/fail state can never collide with the deploy step's --
+  // they're two independent transactions, potentially sent minutes apart.
+  const {
+    sendTransactions: sendMetadataTransactions,
+    transactionStatus: metadataStatus
+  } = useSendTransactions();
+
+  const [deployedContractAddress, setDeployedContractAddress] = useState('');
+  const [addressLookupError, setAddressLookupError] = useState('');
+  const [isLookingUpAddress, setIsLookingUpAddress] = useState(false);
+  // useSendTransactions' transactionStatus stays 'success' after a send
+  // completes -- without this, the address-lookup effect below would refire
+  // on every unrelated re-render while status remains 'success', not just
+  // the one transition that actually followed a real deploy.
+  const resolvedDeploySuccessRef = useRef(false);
+
+  const [providerName, setProviderName] = useState('');
+  const [providerWebsite, setProviderWebsite] = useState('');
+  const [providerIdentifier, setProviderIdentifier] = useState('');
+  const [metadataError, setMetadataError] = useState('');
+  const [metadataSaved, setMetadataSaved] = useState(false);
+
+  useEffect(() => {
+    if (transactionStatus !== 'success' || resolvedDeploySuccessRef.current) {
+      return;
+    }
+    resolvedDeploySuccessRef.current = true;
+
+    setIsLookingUpAddress(true);
+    setAddressLookupError('');
+
+    getDeployedContractAddress({ apiAddress, address })
+      .then((contractAddress) => {
+        setDeployedContractAddress(contractAddress);
+      })
+      .catch((error) => {
+        console.error('Could not resolve the deployed contract address', error);
+        setAddressLookupError(
+          'Your contract deployed successfully, but we could not automatically detect its address. Check the Transactions page for the new contract to set its name, website, and identifier manually later.'
+        );
+      })
+      .finally(() => {
+        setIsLookingUpAddress(false);
+      });
+  }, [transactionStatus, apiAddress, address]);
+
+  const handleSetMetadata = async () => {
+    setMetadataError('');
+
+    if (!providerName.trim()) {
+      setMetadataError('Enter a name for your staking provider.');
+      return;
+    }
+
+    try {
+      const factory = new DelegationTransactionsFactory({
+        config: new TransactionsFactoryConfig({ chainID: chainId })
+      });
+      const transaction = await factory.createTransactionForSettingMetadata(
+        new Address(address),
+        {
+          delegationContract: new Address(deployedContractAddress),
+          name: providerName.trim(),
+          website: providerWebsite.trim(),
+          identifier: providerIdentifier.trim()
+        }
+      );
+      await sendMetadataTransactions([transaction]);
+      setMetadataSaved(true);
+    } catch (error) {
+      setMetadataError(
+        error instanceof Error
+          ? error.message
+          : 'Could not build this transaction.'
+      );
+    }
+  };
 
   const balance = new BigNumber(
     formatAmount({
@@ -51,6 +131,10 @@ export const StakingProvider = () => {
 
   const handleDeploy = async () => {
     setFormError('');
+    resolvedDeploySuccessRef.current = false;
+    setDeployedContractAddress('');
+    setAddressLookupError('');
+    setMetadataSaved(false);
 
     const amountEgld = new BigNumber(stakeAmount || '0');
     if (amountEgld.isNaN() || amountEgld.isLessThan(0)) {
@@ -227,6 +311,95 @@ export const StakingProvider = () => {
                 ? 'Deploying...'
                 : 'Deploy Contract'}
             </button>
+          </div>
+        )}
+
+        {transactionStatus === 'success' && (
+          <div className='rounded-medium bg-neutral-950 p-8'>
+            <h1 className='text-3xl font-semibold text-neutral-100'>
+              Set your provider&apos;s name
+            </h1>
+            <p className='mt-4 max-w-xl text-sm text-neutral-400'>
+              Your delegation contract is live. Give it a name, website, and
+              identifier so delegators can recognize it on the Stake page
+              instead of just its address.
+            </p>
+
+            {isLookingUpAddress && (
+              <p className='mt-4 text-sm text-neutral-500'>
+                Looking up your new contract&apos;s address...
+              </p>
+            )}
+
+            {addressLookupError && (
+              <div className='mt-4 max-w-xl rounded-low bg-danger-950 px-4 py-3 text-sm text-danger-300'>
+                {addressLookupError}
+              </div>
+            )}
+
+            {deployedContractAddress && !metadataSaved && (
+              <>
+                <p className='mt-4 max-w-xl break-all font-mono text-xs text-neutral-500'>
+                  {deployedContractAddress}
+                </p>
+
+                <div className='mt-6 flex max-w-sm flex-col gap-3'>
+                  <label className='flex flex-col gap-1 text-xs text-neutral-500'>
+                    Name
+                    <input
+                      value={providerName}
+                      onChange={(event) => setProviderName(event.target.value)}
+                      placeholder='My Staking Provider'
+                      className='rounded-low border border-neutral-700 bg-neutral-900 px-3 py-2 text-sm text-neutral-200 placeholder-neutral-600'
+                    />
+                  </label>
+                  <label className='flex flex-col gap-1 text-xs text-neutral-500'>
+                    Website (optional)
+                    <input
+                      value={providerWebsite}
+                      onChange={(event) =>
+                        setProviderWebsite(event.target.value)
+                      }
+                      placeholder='https://example.com'
+                      className='rounded-low border border-neutral-700 bg-neutral-900 px-3 py-2 text-sm text-neutral-200 placeholder-neutral-600'
+                    />
+                  </label>
+                  <label className='flex flex-col gap-1 text-xs text-neutral-500'>
+                    Identifier (optional)
+                    <input
+                      value={providerIdentifier}
+                      onChange={(event) =>
+                        setProviderIdentifier(event.target.value)
+                      }
+                      placeholder='keybase.io username, if verified there'
+                      className='rounded-low border border-neutral-700 bg-neutral-900 px-3 py-2 text-sm text-neutral-200 placeholder-neutral-600'
+                    />
+                  </label>
+                </div>
+
+                {metadataError && (
+                  <div className='mt-4 max-w-sm rounded-low bg-danger-950 px-4 py-3 text-sm text-danger-300'>
+                    {metadataError}
+                  </div>
+                )}
+
+                <button
+                  className='mt-6 rounded-low bg-brand px-5 py-3 text-sm font-semibold text-neutral-900 disabled:cursor-not-allowed disabled:opacity-60'
+                  onClick={handleSetMetadata}
+                  disabled={metadataStatus === 'pending'}
+                  type='button'
+                >
+                  {metadataStatus === 'pending' ? 'Saving...' : 'Save'}
+                </button>
+              </>
+            )}
+
+            {metadataSaved && (
+              <p className='mt-4 text-sm text-success-400'>
+                Metadata saved. It may take a few moments to appear on the Stake
+                page.
+              </p>
+            )}
           </div>
         )}
       </div>

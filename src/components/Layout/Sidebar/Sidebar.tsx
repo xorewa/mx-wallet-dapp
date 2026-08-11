@@ -4,7 +4,6 @@ import {
   faCoins,
   faDroplet,
   faImage,
-  faLandmark,
   faLock,
   faRightLeft,
   faServer,
@@ -72,12 +71,16 @@ const groups: SidebarGroup[] = [
   {
     label: 'Staking',
     items: [
-      { label: 'Stake', to: RouteNamesEnum.stake, icon: faLock },
-      {
-        label: 'Legacy Delegation',
-        to: RouteNamesEnum.legacyDelegation,
-        icon: faLandmark
-      }
+      { label: 'Stake', to: RouteNamesEnum.stake, icon: faLock }
+      // Legacy Delegation hidden from nav: it's a single specific contract
+      // MultiversX deployed years before the DelegationManager system this
+      // wallet's own /stake flow now uses -- it exists to let that
+      // contract's original real-mainnet delegators manage old positions,
+      // not as a general staking mechanism. Dharitri is a new chain with no
+      // such history to grandfather in, so the page (still reachable at
+      // RouteNamesEnum.legacyDelegation directly) has nothing real to show
+      // here. Kept rather than deleted in case this wallet build ever also
+      // targets a real MultiversX network where it would matter again.
     ]
   },
   {

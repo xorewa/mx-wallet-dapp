@@ -127,7 +127,8 @@ export const useSendForm = () => {
           const selectedTokenBalance = getSelectedTokenBalance({
             isNFT: Boolean(selectedTokenOption?.isNFT),
             selectedToken: selectedTokenOption?.value,
-            tokens: allTokens
+            tokens: allTokens,
+            addCommas: false
           });
 
           return new BigNumber(selectedTokenBalance).isGreaterThanOrEqualTo(
@@ -202,7 +203,15 @@ export const useSendForm = () => {
     tokens: allTokens
   });
 
-  const canEditNftAmount = new BigNumber(availableAmount).isGreaterThan(1);
+  // Math, not display -- needs the raw (comma-free) balance, same reasoning
+  // as the insufficientBalance validation test above.
+  const rawAvailableAmount = getSelectedTokenBalance({
+    isNFT,
+    selectedToken: formik.values[FormFieldsEnum.token]?.value,
+    tokens: allTokens,
+    addCommas: false
+  });
+  const canEditNftAmount = new BigNumber(rawAvailableAmount).isGreaterThan(1);
 
   const resetFormAndGetBalance = () => {
     const balance = defaultTokenOption
@@ -314,6 +323,7 @@ export const useSendForm = () => {
 
   return {
     availableAmount,
+    rawAvailableAmount,
     canEditNftAmount,
     formik,
     goToDetails,

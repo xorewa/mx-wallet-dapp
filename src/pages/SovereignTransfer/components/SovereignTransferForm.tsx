@@ -1,4 +1,3 @@
-import { ChangeEventHandler } from 'react';
 import classNames from 'classnames';
 import Select from 'react-select';
 import { Button } from 'components/Button';
@@ -7,7 +6,7 @@ import { TransactionProcessingScreen } from 'components/TransactionProcessingScr
 import { useCloseToolModal } from 'hooks';
 import { DataTestIdsEnum } from 'localConstants';
 import { RouteNamesEnum } from 'localConstants/routes';
-import { SendTypeEnum } from 'types';
+import { TokenOptionType } from 'types';
 import { getFormHasError } from 'utils';
 import { useSovereignTransferForm } from '../hooks';
 import {
@@ -19,12 +18,11 @@ export const SovereignTransferForm = () => {
   const {
     formik,
     getCanEditNftAmount,
-    getIsNFT,
     getTokenAvailableAmount,
-    getTokenOptionsByType,
     handleAddToken,
     handleRemoveToken,
     isLoading,
+    tokenOptions,
     transactionStatus,
     resetTransactionStatus
   } = useSovereignTransferForm();
@@ -116,11 +114,12 @@ export const SovereignTransferForm = () => {
         </div>
         {formik.values[SovereignTransferFormFieldsEnum.tokens].map(
           (token, index, array) => {
-            const typeFieldName = `${SovereignTransferFormFieldsEnum.tokens}[${index}].${SovereignTransferFormFieldsEnum.type}`;
             const amountFieldName = `${SovereignTransferFormFieldsEnum.tokens}[${index}].${SovereignTransferFormFieldsEnum.amount}`;
             const tokenFieldName = `${SovereignTransferFormFieldsEnum.tokens}[${index}].${SovereignTransferFormFieldsEnum.token}`;
 
-            const isNFT = getIsNFT(token[SovereignTransferFormFieldsEnum.type]);
+            const selectedTokenOption =
+              token[SovereignTransferFormFieldsEnum.token];
+            const isNFT = Boolean(selectedTokenOption?.isNFT);
             const tokenTouched =
               formik.touched[SovereignTransferFormFieldsEnum.tokens]?.[index];
 
@@ -128,99 +127,33 @@ export const SovereignTransferForm = () => {
               SovereignTransferFormFieldsEnum.tokens
             ]?.[index] as unknown as SovereignTransferTokenType;
 
-            const availableAmount = getTokenAvailableAmount({
-              sendType: token[SovereignTransferFormFieldsEnum.type],
-              token: token[SovereignTransferFormFieldsEnum.token]?.value
-            });
-
-            const canEditNftAmount = getCanEditNftAmount(availableAmount);
-
-            const tokenOptions = getTokenOptionsByType(
-              token[SovereignTransferFormFieldsEnum.type]
+            const availableAmount =
+              getTokenAvailableAmount(selectedTokenOption);
+            const rawAvailableAmount = getTokenAvailableAmount(
+              selectedTokenOption,
+              { addCommas: false }
             );
 
-            const setDefaultAmount = ({
-              selectedType,
-              skipTokenReset
-            }: {
-              selectedType: SendTypeEnum;
-              skipTokenReset?: boolean;
-            }) => {
-              const options = getTokenOptionsByType(selectedType);
+            const canEditNftAmount = getCanEditNftAmount(selectedTokenOption);
 
-              if (options.length > 0) {
-                const defaultOption = options[0];
-
-                if (!skipTokenReset) {
-                  formik.setFieldValue(tokenFieldName, defaultOption);
-                }
-
-                const amount = getTokenAvailableAmount({
-                  sendType: selectedType,
-                  token: defaultOption.value
-                });
-
-                formik.setFieldValue(
-                  amountFieldName,
-                  amount === '0' || !getIsNFT(selectedType) ? 0 : 1
-                );
-              }
+            // Real MultiversX wallets have no separate ESDT/NFT type toggle
+            // -- a single dropdown lists everything owned (see Send's own
+            // rebuild). isNFT now comes from the selected option itself, so
+            // picking a new token just needs to reset the amount for
+            // whatever kind IT is, not a separately-tracked type field.
+            const handleTokenChange = (option: TokenOptionType | null) => {
+              formik.setFieldValue(tokenFieldName, option);
+              formik.setFieldValue(amountFieldName, option?.isNFT ? 1 : 0);
             };
 
-            const handleOnSendTypeChange: (
-              sendType: SendTypeEnum
-            ) => ChangeEventHandler<HTMLInputElement> =
-              (selectedType: SendTypeEnum) => (event) => {
-                formik.setFieldValue(typeFieldName, selectedType);
-                setDefaultAmount({ selectedType });
-
-                return formik.handleChange(event);
-              };
+            const handleMaxClick = () => {
+              formik.setFieldValue(amountFieldName, rawAvailableAmount);
+            };
 
             const hasAmountError = tokenTouched?.amount && tokenError?.amount;
 
             return (
               <div className='flex flex-col' key={index}>
-                <div className='flex flex-col'>
-                  <label
-                    htmlFor={SovereignTransferFormFieldsEnum.type}
-                    className='block text-sm font-bold mb-2'
-                  >
-                    Type:
-                  </label>
-                  <div className='flex flex-row gap-4'>
-                    <div>
-                      <input
-                        checked={!isNFT}
-                        className='mr-2 accent-brand'
-                        data-testid={`${DataTestIdsEnum.sendEsdtTypeInput}${index}`}
-                        id={`${SendTypeEnum.esdt}${index}`}
-                        name={typeFieldName}
-                        onChange={handleOnSendTypeChange(SendTypeEnum.esdt)}
-                        type='radio'
-                        value={SendTypeEnum.esdt}
-                      />
-                      <label htmlFor={SendTypeEnum.esdt} className='text-sm'>
-                        {SendTypeEnum.esdt}
-                      </label>
-                    </div>
-                    <div>
-                      <input
-                        checked={isNFT}
-                        className='mr-2 accent-brand'
-                        data-testid={`${DataTestIdsEnum.sendNFtTypeInput}${index}`}
-                        id={`${SendTypeEnum.nft}${index}`}
-                        name={typeFieldName}
-                        onChange={handleOnSendTypeChange(SendTypeEnum.nft)}
-                        type='radio'
-                        value={SendTypeEnum.nft}
-                      />
-                      <label htmlFor={SendTypeEnum.nft} className='text-sm'>
-                        {SendTypeEnum.nft}
-                      </label>
-                    </div>
-                  </div>
-                </div>
                 <div className='flex flex-col'>
                   <label
                     htmlFor={amountFieldName}
@@ -230,23 +163,35 @@ export const SovereignTransferForm = () => {
                   </label>
                   <div className='flex flex-row gap-2'>
                     <div className='flex flex-col w-full'>
-                      <input
-                        className={classNames(
-                          'block w-full p-2 text-sm text-neutral-100 placeholder-neutral-500 border border-neutral-700 bg-neutral-900 rounded',
-                          {
-                            'border-danger-600': hasAmountError
-                          }
+                      <div className='relative'>
+                        <input
+                          className={classNames(
+                            'block w-full p-2 pr-12 text-sm text-neutral-100 placeholder-neutral-500 border border-neutral-700 bg-neutral-900 rounded',
+                            {
+                              'border-danger-600': hasAmountError
+                            }
+                          )}
+                          disabled={isNFT && !canEditNftAmount}
+                          data-testid={`${DataTestIdsEnum.amountInput}${index}`}
+                          id={amountFieldName}
+                          name={amountFieldName}
+                          onBlur={formik.handleBlur}
+                          onChange={formik.handleChange}
+                          placeholder='Enter amount'
+                          type='number'
+                          value={token[SovereignTransferFormFieldsEnum.amount]}
+                        />
+                        {(!isNFT || canEditNftAmount) && (
+                          <button
+                            type='button'
+                            onClick={handleMaxClick}
+                            data-testid={`${DataTestIdsEnum.amountMaxBtn}${index}`}
+                            className='absolute right-2 top-1/2 -translate-y-1/2 text-xs font-bold text-brand hover:opacity-80'
+                          >
+                            MAX
+                          </button>
                         )}
-                        disabled={isNFT && !canEditNftAmount}
-                        data-testid={`${DataTestIdsEnum.amountInput}${index}`}
-                        id={amountFieldName}
-                        name={amountFieldName}
-                        onBlur={formik.handleBlur}
-                        onChange={formik.handleChange}
-                        placeholder='Enter amount'
-                        type='number'
-                        value={token[SovereignTransferFormFieldsEnum.amount]}
-                      />
+                      </div>
                       {!hasAmountError && (
                         <div
                           className='text-sm text-neutral-500 mt-1'
@@ -271,15 +216,7 @@ export const SovereignTransferForm = () => {
                         isLoading={isLoading}
                         options={tokenOptions}
                         name={tokenFieldName}
-                        onChange={(option) => {
-                          formik.setFieldValue(tokenFieldName, option);
-                          setDefaultAmount({
-                            selectedType: token[
-                              SovereignTransferFormFieldsEnum.type
-                            ] as SendTypeEnum,
-                            skipTokenReset: true
-                          });
-                        }}
+                        onChange={handleTokenChange}
                         onBlur={() =>
                           formik.setFieldTouched(tokenFieldName, true)
                         }

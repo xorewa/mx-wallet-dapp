@@ -1,10 +1,7 @@
 import { useEffect } from 'react';
 import { useSelector } from 'react-redux';
-import { MxLink } from 'components/MxLink';
 import { OutputContainer } from 'components/OutputContainer';
 import { useGetAccountInfo } from 'lib/sdkDapp';
-import { DataTestIdsEnum } from 'localConstants';
-import { RouteNamesEnum } from 'localConstants/routes';
 import { useLazyGetNftsQuery } from 'redux/endpoints';
 import { networkSelector } from 'redux/selectors';
 import { NFTRow } from './components';
@@ -17,14 +14,17 @@ interface NFTsProps {
   capped?: boolean;
 }
 
+// Truncation feedback ("+N more") used to live here too, duplicating the
+// CanopyPanel header's own "View All" -- both pointed at the exact same
+// /nfts destination, so it was redundant rather than a genuinely different
+// affordance. Dropped in favor of the single header action -- consistent
+// with Tokens/Transactions, which likewise render nothing below the list
+// once there's nothing more to show.
 export const NFTs = ({ capped = true }: NFTsProps) => {
   const { websocketEvent, address } = useGetAccountInfo();
   const [fetchNFTs, { data: nftsData, isLoading }] = useLazyGetNftsQuery();
   const { activeNetwork } = useSelector(networkSelector);
-  const { visibleItems, hasMore } = useCappedList(
-    nftsData,
-    capped ? 5 : Infinity
-  );
+  const { visibleItems } = useCappedList(nftsData, capped ? 5 : Infinity);
 
   useEffect(() => {
     fetchNFTs({ address });
@@ -43,34 +43,12 @@ export const NFTs = ({ capped = true }: NFTsProps) => {
 
   return (
     <div className='flex flex-col p-[22px] font-canopySans'>
-      {hasMore && (
-        <div className='mb-3 flex items-center justify-end gap-3'>
-          <span className='text-xs text-canopy-offDim'>{nftsData?.length}</span>
-          <MxLink
-            className='rounded-full border border-canopy-lineStrong px-3 py-1.5 text-xs text-canopy-offDim hover:border-canopy-forest hover:text-canopy-off'
-            data-testid={DataTestIdsEnum.nftsViewAllBtn}
-            to={RouteNamesEnum.nfts}
-          >
-            View All
-          </MxLink>
-        </div>
-      )}
       <OutputContainer
         isLoading={isLoading}
         className='p-0 max-h-screen flex flex-wrap justify-center gap-3 py-3'
       >
         {visibleItems?.map((nft) => <NFTRow key={nft.identifier} nft={nft} />)}
       </OutputContainer>
-      {!isLoading &&
-        (hasMore ? (
-          <p className='mt-3 text-center text-xs text-canopy-offDim'>
-            +{(nftsData?.length ?? 0) - (visibleItems?.length ?? 0)} More...
-          </p>
-        ) : (
-          <p className='mt-3 text-center text-xs text-canopy-offDim'>
-            That&apos;s all folks!
-          </p>
-        ))}
     </div>
   );
 };

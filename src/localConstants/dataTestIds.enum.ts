@@ -5,6 +5,7 @@ export enum DataTestIdsEnum {
   addTokenBtn = 'addTokenBtn',
   amountError = 'amountError',
   amountInput = 'amountInput',
+  amountMaxBtn = 'amountMaxBtn',
   availableAmount = 'availableAmount',
   assetClassificationInput = 'assetClassificationInput',
   backToWordsButton = 'backToWordsButton',

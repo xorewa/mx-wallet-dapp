@@ -5,7 +5,18 @@ import { formatAmount, DECIMALS, DIGITS } from 'lib/sdkDappUtils';
 export const getSelectedTokenBalance = ({
   isNFT,
   selectedToken,
-  tokens
+  tokens,
+  // Defaults to true (comma-formatted, human-readable) since every existing
+  // caller uses this for on-screen "Available: X" text. Callers doing
+  // BigNumber math on the result (balance validation, canEditNftAmount-style
+  // checks) MUST pass false -- BigNumber() silently returns NaN for a
+  // comma-containing string (confirmed: new BigNumber('9,751.89') -> NaN),
+  // which made every "amount <= balance" check fail for any account with a
+  // balance over 999, independent of the actual amount entered. This was a
+  // real regression from an earlier fix in this same file that added
+  // addCommas: true unconditionally for display purposes, without auditing
+  // the (silently math-only) callers that reuse this same function.
+  addCommas = true
 }: {
   isNFT: boolean;
   selectedToken?: string;
@@ -14,6 +25,7 @@ export const getSelectedTokenBalance = ({
   // of the union), plus Send's merged ESDT+NFT list, which is genuinely
   // mixed-type.
   tokens?: (PartialNftType | TokenType)[];
+  addCommas?: boolean;
 }) => {
   if (!tokens || tokens.length === 0) {
     return '0';
@@ -41,6 +53,6 @@ export const getSelectedTokenBalance = ({
     decimals: currentToken.decimals ?? DECIMALS,
     digits: DIGITS,
     showLastNonZeroDecimal: true,
-    addCommas: true
+    addCommas
   });
 };

@@ -1,3 +1,4 @@
+export * from './accountDelegation.endpoint';
 export * from './accountHistory.endpoint';
 export * from './delegationLegacy.endpoint';
 export * from './economics.endpoint';

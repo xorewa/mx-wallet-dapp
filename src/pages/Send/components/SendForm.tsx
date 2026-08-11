@@ -12,6 +12,7 @@ import { MxLink } from 'components/MxLink';
 import { TransactionProcessingScreen } from 'components/TransactionProcessingScreen';
 import { useCloseToolModal } from 'hooks';
 import { FormatAmount, GAS_PRICE } from 'lib/sdkDapp';
+import { DECIMALS } from 'lib/sdkDappUtils';
 import { DataTestIdsEnum } from 'localConstants';
 import { RouteNamesEnum } from 'localConstants/routes';
 import { getFormHasError } from 'utils';
@@ -31,6 +32,7 @@ const formatGasLimitForDisplay = (value: number | string) => {
 export const SendForm = () => {
   const {
     availableAmount,
+    rawAvailableAmount,
     canEditNftAmount,
     drwaSendNotice,
     formik,
@@ -81,6 +83,34 @@ export const SendForm = () => {
         raw === '' ? '' : Number(raw)
       );
     }
+  };
+
+  // For EGLD, the network fee is paid out of the same balance being sent --
+  // filling in the full available amount would make the transaction itself
+  // fail with insufficient balance once the fee is added on top. Verified
+  // live against the real MultiversX wallet's own Send screen: it shows a
+  // "MAX" quick-fill inside the amount field, positioned before the token
+  // selector. For any other token, the fee is paid in EGLD separately, so
+  // the full raw balance is safe to fill in as-is.
+  const handleMaxClick = () => {
+    if (isNFT) {
+      formik.setFieldValue(FormFieldsEnum.amount, rawAvailableAmount);
+      return;
+    }
+
+    if (isEgldToken) {
+      const feeInEgld = new BigNumber(feeWei).dividedBy(
+        new BigNumber(10).pow(DECIMALS)
+      );
+      const maxSendable = BigNumber.max(
+        0,
+        new BigNumber(rawAvailableAmount || 0).minus(feeInEgld)
+      );
+      formik.setFieldValue(FormFieldsEnum.amount, maxSendable.toFixed());
+      return;
+    }
+
+    formik.setFieldValue(FormFieldsEnum.amount, rawAvailableAmount);
   };
 
   const receiverAddress = formik.values[FormFieldsEnum.receiver];
@@ -158,23 +188,35 @@ export const SendForm = () => {
                 )}
               </div>
               <div className='flex flex-row gap-2'>
-                <input
-                  className={classNames(
-                    'block w-full p-2 text-sm text-neutral-100 placeholder-neutral-500 border border-neutral-700 bg-neutral-900 rounded',
-                    {
-                      'border-danger-600': amountHasError
-                    }
+                <div className='relative w-full'>
+                  <input
+                    className={classNames(
+                      'block w-full p-2 pr-12 text-sm text-neutral-100 placeholder-neutral-500 border border-neutral-700 bg-neutral-900 rounded',
+                      {
+                        'border-danger-600': amountHasError
+                      }
+                    )}
+                    disabled={isNFT && !canEditNftAmount}
+                    data-testid={DataTestIdsEnum.amountInput}
+                    id={FormFieldsEnum.amount}
+                    name={FormFieldsEnum.amount}
+                    onBlur={formik.handleBlur}
+                    onChange={formik.handleChange}
+                    placeholder='Amount'
+                    type='number'
+                    value={formik.values[FormFieldsEnum.amount]}
+                  />
+                  {(!isNFT || canEditNftAmount) && (
+                    <button
+                      type='button'
+                      onClick={handleMaxClick}
+                      data-testid={DataTestIdsEnum.amountMaxBtn}
+                      className='absolute right-2 top-1/2 -translate-y-1/2 text-xs font-bold text-brand hover:opacity-80'
+                    >
+                      MAX
+                    </button>
                   )}
-                  disabled={isNFT && !canEditNftAmount}
-                  data-testid={DataTestIdsEnum.amountInput}
-                  id={FormFieldsEnum.amount}
-                  name={FormFieldsEnum.amount}
-                  onBlur={formik.handleBlur}
-                  onChange={formik.handleChange}
-                  placeholder='Amount'
-                  type='number'
-                  value={formik.values[FormFieldsEnum.amount]}
-                />
+                </div>
                 <div className='flex flex-col w-1/2'>
                   <Select
                     className='text-sm'

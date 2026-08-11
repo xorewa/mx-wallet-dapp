@@ -4,7 +4,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { useGetAccountInfo, useGetNetworkConfig } from 'lib/sdkDapp';
 import { formatAmount } from 'lib/sdkDappUtils';
 import { useGetEconomicsQuery } from 'redux/endpoints';
-import { useStakedAmount } from '../../hooks';
+import { useDelegatedStake } from '../../hooks';
 
 const formatUsd = (value: number) =>
   `$${value.toLocaleString('en-US', {
@@ -13,18 +13,20 @@ const formatUsd = (value: number) =>
   })}`;
 
 // "Canopy Dashboard" stat row (canopy-dashboard-dev-spec.md §4.6):
-// Available/Staked reuse the exact same real balance and useStakedAmount
-// calculations as the hero and Staking/Validators panels -- this also
+// Available/Staked reuse the exact same real balance and useDelegatedStake
+// (real delegation positions total, not node ownership -- see that hook's
+// own comment) calculations as the hero and Staking panel -- this also
 // fixes the old DashboardHero's "Staked" stat, which was hardcoded to the
 // literal string "0" even though the real computation existed two files
 // away. "Other Tokens" has no existing aggregate-value data source
-// anywhere in this app (checked) -- ships as an honest unavailable state
-// with a real tooltip, copy flagged as provisional pending product review.
+// anywhere in this app (checked) -- shows 0.00 (matching Available/Staked's
+// own layout) with a tooltip explaining why, rather than a bare
+// "Unavailable" state, per product direction.
 export const CanopyStatRow = () => {
   const { network } = useGetNetworkConfig();
   const { account } = useGetAccountInfo();
   const { data: economics } = useGetEconomicsQuery();
-  const { totalStakeEgld, totalStakeFiat } = useStakedAmount();
+  const { totalStakeEgld, totalStakeFiat } = useDelegatedStake();
   const [tooltipOpen, setTooltipOpen] = useState(false);
 
   const balanceNumber = parseFloat(
@@ -86,8 +88,8 @@ export const CanopyStatRow = () => {
             </span>
           )}
         </p>
-        <p className='mb-0.5 text-[19px] font-medium text-canopy-off'>—</p>
-        <p className='text-[11.5px] text-canopy-offDim'>Unavailable</p>
+        <p className='mb-0.5 text-[19px] font-medium text-canopy-off'>0.00</p>
+        <p className='text-[11.5px] text-canopy-offDim'>≈ {formatUsd(0)}</p>
       </div>
     </div>
   );

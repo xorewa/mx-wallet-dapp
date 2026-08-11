@@ -1,30 +1,34 @@
 import { PropsWithChildren, ReactNode } from 'react';
 import { faXmark } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { useBackdropClickToClose, useCloseToolModal } from 'hooks';
+import { useCloseToolModal } from 'hooks';
 
 interface FeaturePageLayoutProps extends PropsWithChildren {
   title: ReactNode;
   className?: string;
 }
 
+// Backdrop click intentionally does nothing -- confirmed live against the
+// real MultiversX wallet's own Send modal: clicking outside it does not
+// close it, only an explicit Close/Cancel/Done action does. This also
+// avoids a real class of bug this project hit earlier (a mousedown that
+// starts inside the modal, e.g. drag-selecting the amount field, but ends
+// past the edge -- the browser resolves that click's target to this
+// backdrop, closing the modal mid-edit).
 export const FeaturePageLayout = ({
   title,
   children,
   className = ''
 }: FeaturePageLayoutProps) => {
   const closeToolModal = useCloseToolModal();
-  const backdropHandlers = useBackdropClickToClose(closeToolModal);
 
   return (
     <div
       role='dialog'
       aria-modal='true'
-      {...backdropHandlers}
       className='fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4'
     >
       <div
-        onClick={(event) => event.stopPropagation()}
         className={`relative mx-auto flex w-full max-w-[530px] flex-col gap-4 overflow-y-auto rounded-3xl bg-neutral-900 p-8 ${className}`}
         style={{ maxHeight: '90vh' }}
       >

@@ -3,7 +3,6 @@ import { faXmark } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { useDispatch, useSelector } from 'react-redux';
 import {
-  useBackdropClickToClose,
   useCloseToolModal,
   useReplyToDapp,
   useReplyWithCancelled
@@ -131,17 +130,14 @@ export const SignMessage = () => {
   };
 
   const step = state === 'pending' ? 1 : 2;
-  const backdropHandlers = useBackdropClickToClose(closeToolModal);
 
   return (
     <div
       role='dialog'
       aria-modal='true'
-      {...backdropHandlers}
       className='fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4'
     >
       <div
-        onClick={(event) => event.stopPropagation()}
         className='relative mx-auto flex w-full max-w-[530px] flex-col gap-6 overflow-y-auto rounded-3xl bg-neutral-900 p-8'
         style={{ maxHeight: '90vh' }}
       >

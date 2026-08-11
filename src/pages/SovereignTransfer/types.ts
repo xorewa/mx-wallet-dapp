@@ -5,14 +5,12 @@ export enum SovereignTransferFormFieldsEnum {
   contract = 'contract',
   receiver = 'receiver',
   token = 'token',
-  tokens = 'tokens',
-  type = 'type'
+  tokens = 'tokens'
 }
 
 export interface SovereignTransferTokenType {
   amount: string;
   token: TokenOptionType;
-  type: string;
 }
 
 export interface SovereignTransferFormType {

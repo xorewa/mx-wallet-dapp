@@ -1,10 +1,7 @@
 import { useEffect } from 'react';
 import { useSelector } from 'react-redux';
-import { MxLink } from 'components/MxLink';
 import { OutputContainer } from 'components/OutputContainer';
 import { useGetAccountInfo, TokenType } from 'lib/sdkDapp';
-import { DataTestIdsEnum } from 'localConstants';
-import { RouteNamesEnum } from 'localConstants/routes';
 import { useLazyGetTokensQuery } from 'redux/endpoints';
 import { networkSelector } from 'redux/selectors';
 import { TokenRow } from './components';
@@ -17,14 +14,15 @@ interface TokensProps {
   capped?: boolean;
 }
 
+// Truncation feedback ("+N more") used to live here too, duplicating the
+// CanopyPanel header's own "View All" -- both pointed at the exact same
+// /tokens destination, so it was redundant rather than a genuinely
+// different affordance. Dropped in favor of the single header action.
 export const Tokens = ({ capped = true }: TokensProps) => {
   const { websocketEvent, address } = useGetAccountInfo();
   const [fetchTokens, { data: tokens, isLoading }] = useLazyGetTokensQuery();
   const { activeNetwork } = useSelector(networkSelector);
-  const { visibleItems, hasMore } = useCappedList(
-    tokens,
-    capped ? 5 : Infinity
-  );
+  const { visibleItems } = useCappedList(tokens, capped ? 5 : Infinity);
 
   useEffect(() => {
     fetchTokens(address);
@@ -43,28 +41,11 @@ export const Tokens = ({ capped = true }: TokensProps) => {
 
   return (
     <div className='flex flex-col p-[22px] font-canopySans'>
-      {hasMore && (
-        <div className='mb-3 flex items-center justify-end gap-3'>
-          <span className='text-xs text-canopy-offDim'>{tokens?.length}</span>
-          <MxLink
-            className='rounded-full border border-canopy-lineStrong px-3 py-1.5 text-xs text-canopy-offDim hover:border-canopy-forest hover:text-canopy-off'
-            data-testid={DataTestIdsEnum.tokensViewAllBtn}
-            to={RouteNamesEnum.tokens}
-          >
-            View All
-          </MxLink>
-        </div>
-      )}
       <OutputContainer isLoading={isLoading} className='p-0'>
         {visibleItems?.map((token: TokenType) => (
           <TokenRow key={token.identifier} token={token} />
         ))}
       </OutputContainer>
-      {hasMore && (
-        <p className='mt-3 text-center text-xs text-canopy-offDim'>
-          +{(tokens?.length ?? 0) - (visibleItems?.length ?? 0)} More...
-        </p>
-      )}
     </div>
   );
 };

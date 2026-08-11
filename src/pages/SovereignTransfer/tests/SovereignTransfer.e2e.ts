@@ -11,7 +11,6 @@ import {
   expectElementToBeDisabled,
   expectElementToContainText,
   expectInputToHaveValue,
-  expectToBeChecked,
   getByDataTestId,
   loginWithKeystore
 } from 'utils/testUtils/puppeteer';
@@ -55,11 +54,6 @@ describe('Sovereign transfer test', () => {
       text: 'Amount is required'
     });
 
-    await expectToBeChecked({
-      dataTestId: `${DataTestIdsEnum.sendEsdtTypeInput}0`,
-      isChecked: true
-    });
-
     await changeInputText({
       dataTestId: DataTestIdsEnum.contractInput,
       shouldOverride: true,
@@ -96,10 +90,6 @@ describe('Sovereign transfer test', () => {
     });
 
     await page.click(getByDataTestId(DataTestIdsEnum.addTokenBtn));
-    await expectToBeChecked({
-      dataTestId: `${DataTestIdsEnum.sendEsdtTypeInput}1`,
-      isChecked: true
-    });
 
     await page.type('#react-select-2-input', 'BurnTest');
     await page.keyboard.press('Enter');
@@ -139,17 +129,10 @@ describe('Sovereign transfer test', () => {
       value: '2'
     });
 
+    // Real MultiversX wallets (and this rebuilt Send/SovereignTransfer
+    // pattern) list ESDT and NFT options together in one dropdown -- no
+    // separate type toggle to switch before searching for an NFT.
     await page.click(getByDataTestId(DataTestIdsEnum.addTokenBtn));
-    await expectToBeChecked({
-      dataTestId: `${DataTestIdsEnum.sendEsdtTypeInput}2`,
-      isChecked: true
-    });
-
-    await page.click(getByDataTestId(`${DataTestIdsEnum.sendNFtTypeInput}2`));
-    await expectToBeChecked({
-      dataTestId: `${DataTestIdsEnum.sendNFtTypeInput}2`,
-      isChecked: true
-    });
 
     await page.type('#react-select-5-input', 'NFT');
     await page.keyboard.press('Enter');
@@ -164,16 +147,6 @@ describe('Sovereign transfer test', () => {
     });
 
     await page.click(getByDataTestId(DataTestIdsEnum.addTokenBtn));
-    await expectToBeChecked({
-      dataTestId: `${DataTestIdsEnum.sendEsdtTypeInput}3`,
-      isChecked: true
-    });
-
-    await page.click(getByDataTestId(`${DataTestIdsEnum.sendNFtTypeInput}3`));
-    await expectToBeChecked({
-      dataTestId: `${DataTestIdsEnum.sendNFtTypeInput}3`,
-      isChecked: true
-    });
 
     await page.type('#react-select-6-input', 'Day');
     await page.keyboard.press('Enter');

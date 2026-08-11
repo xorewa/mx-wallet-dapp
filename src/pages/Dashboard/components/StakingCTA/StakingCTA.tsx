@@ -3,7 +3,7 @@ import { MxLink } from 'components/MxLink';
 import { useGetAccountInfo, useGetNetworkConfig } from 'lib/sdkDapp';
 import { formatAmount } from 'lib/sdkDappUtils';
 import { RouteNamesEnum } from 'localConstants/routes';
-import { useStakedAmount } from '../../hooks';
+import { useDelegatedStake } from '../../hooks';
 import { CanopyPanel, canopyPanelPillClassName } from '../CanopyPanel';
 
 // "Canopy Dashboard" Staking panel (canopy-dashboard-dev-spec.md §4.8):
@@ -15,7 +15,7 @@ import { CanopyPanel, canopyPanelPillClassName } from '../CanopyPanel';
 export const StakingCTA = () => {
   const { network } = useGetNetworkConfig();
   const { account } = useGetAccountInfo();
-  const { totalStakeEgld, apy, isLoading } = useStakedAmount();
+  const { totalStakeEgld, apy, isLoading } = useDelegatedStake();
   const navigate = useNavigate();
   const location = useLocation();
 

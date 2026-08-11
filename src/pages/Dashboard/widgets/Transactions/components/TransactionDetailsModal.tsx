@@ -6,7 +6,6 @@ import {
 } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import classNames from 'classnames';
-import { useBackdropClickToClose } from 'hooks';
 import {
   FormatAmount,
   InterpretedTransactionType,
@@ -95,17 +94,13 @@ export const TransactionDetailsModal = ({
         second: '2-digit'
       })
     : null;
-  const backdropHandlers = useBackdropClickToClose(onClose);
-
   return (
     <div
       role='dialog'
       aria-modal='true'
-      {...backdropHandlers}
       className='fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4'
     >
       <div
-        onClick={(event) => event.stopPropagation()}
         className='relative w-full max-w-lg overflow-y-auto rounded-3xl bg-neutral-900 p-6'
         style={{ maxHeight: '90vh' }}
       >
