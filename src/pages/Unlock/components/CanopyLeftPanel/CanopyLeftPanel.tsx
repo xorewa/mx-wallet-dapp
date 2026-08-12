@@ -9,17 +9,10 @@
 // Stacks above the other panels below 860px (see Unlock.tsx's grid), it does
 // not disappear -- confirmed against the prototype's own media query, which
 // contradicts the written spec's "hidden entirely" phrasing in §3.2.
-const stack = [
-  { name: 'Dharitri L1', description: 'Settlement & consensus' },
-  { name: 'DRWA', description: 'Compliance layer' },
-  {
-    name: 'Solum',
-    description: 'MRV — satellite · IoT · soil',
-    active: true
-  },
-  { name: 'DugongPay', description: 'Cross-rail settlement' },
-  { name: 'COME', description: 'Stable settlement asset' }
-] as const;
+// The stack content itself now lives in localConstants/dharitriStack -- also
+// reused by the Home landing page's StackSection so the two screens can
+// never drift out of sync with each other.
+import { dharitriStack } from 'localConstants';
 
 export const CanopyLeftPanel = () => {
   return (
@@ -34,7 +27,7 @@ export const CanopyLeftPanel = () => {
           The Stack
         </div>
         <div className='flex flex-col gap-5'>
-          {stack.map((item) => (
+          {dharitriStack.map((item) => (
             <div key={item.name}>
               <div
                 className={

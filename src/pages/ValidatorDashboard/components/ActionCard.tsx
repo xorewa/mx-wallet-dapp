@@ -9,6 +9,7 @@ interface ActionCardProps extends PropsWithChildren {
   disabled?: boolean;
   disabledReason?: string;
   footer?: ReactNode;
+  readMoreUrl?: string;
 }
 
 // Shared shell for the four write-action cards (Top Up / Remove Stake /
@@ -25,6 +26,7 @@ export const ActionCard = ({
   disabled,
   disabledReason,
   footer,
+  readMoreUrl,
   children
 }: ActionCardProps) => (
   <div className='rounded-medium bg-neutral-900 p-6'>
@@ -44,6 +46,16 @@ export const ActionCard = ({
         {children}
         {footer}
       </div>
+    )}
+    {readMoreUrl && (
+      <a
+        href={readMoreUrl}
+        target='_blank'
+        rel='noopener noreferrer'
+        className='mt-3 block text-right text-xs text-neutral-500 hover:text-neutral-300'
+      >
+        Read More ↗
+      </a>
     )}
   </div>
 );

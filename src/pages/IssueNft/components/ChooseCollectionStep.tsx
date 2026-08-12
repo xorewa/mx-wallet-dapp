@@ -29,12 +29,8 @@ export const ChooseCollectionStep = ({
   const [selected, setSelected] = useState<ResolvedCollection | null>(null);
   const [awaitingNewCollection, setAwaitingNewCollection] = useState(false);
 
-  const {
-    formik,
-    assetClassificationState,
-    transactionStatus,
-    resetTransactionStatus
-  } = useIssueCollectionForm();
+  const { formik, transactionStatus, resetTransactionStatus } =
+    useIssueCollectionForm();
 
   const collections =
     data?.map((collection) => ({
@@ -100,15 +96,11 @@ export const ChooseCollectionStep = ({
 
     return (
       <form onSubmit={formik.handleSubmit} noValidate>
-        <IssueCollectionFields
-          formik={formik}
-          assetClassificationState={assetClassificationState}
-        />
+        <IssueCollectionFields formik={formik} />
         <div className='mt-4 flex flex-col gap-2'>
           <Button
             className='w-full rounded-low bg-brand py-2.5 text-sm font-semibold text-neutral-900 disabled:cursor-not-allowed disabled:opacity-50'
             data-testid={DataTestIdsEnum.issueCollectionBtn}
-            disabled={!assetClassificationState.isRegistrySupported}
             type='submit'
           >
             Continue

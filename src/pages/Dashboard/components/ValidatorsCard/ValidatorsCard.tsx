@@ -21,11 +21,13 @@ export const ValidatorsCard = () => {
   const { data: eligibleCount } = useGetNodesCountQuery({
     status: 'eligible'
   });
-  const { totalStakeEgld, totalStakeFiat, apy } = useStakedAmount();
+  const { totalStakeEgld, totalStakeFiat, apy, isExtremeApy } =
+    useStakedAmount();
 
   return (
     <CanopyPanel
       title='Validators'
+      className='flex flex-1 flex-col'
       headerAction={
         <MxLink
           to={RouteNamesEnum.validate}
@@ -35,8 +37,8 @@ export const ValidatorsCard = () => {
         </MxLink>
       }
     >
-      <div className='flex flex-col gap-3.5 p-[18px] sm:flex-row'>
-        <div className='flex-1 rounded-[10px] border border-canopy-line bg-canopy-off/[0.03] px-4.5 py-4'>
+      <div className='flex flex-1 flex-col justify-center gap-3.5 p-[18px] sm:flex-row'>
+        <div className='flex-1 rounded-[10px] border border-canopy-line bg-canopy-bg3 px-4.5 py-4'>
           <p className='mb-1.5 text-[11.5px] text-canopy-offDim'>
             Active Validators
           </p>
@@ -48,8 +50,13 @@ export const ValidatorsCard = () => {
               Up to {apy}% APY
             </p>
           )}
+          {isExtremeApy && (
+            <p className='mt-0.5 text-[10px] leading-snug text-canopy-offDim'>
+              Elevated due to low staking participation on this network.
+            </p>
+          )}
         </div>
-        <div className='flex-1 rounded-[10px] border border-canopy-line bg-canopy-off/[0.03] px-4.5 py-4'>
+        <div className='flex-1 rounded-[10px] border border-canopy-line bg-canopy-bg3 px-4.5 py-4'>
           <p className='mb-1.5 text-[11.5px] text-canopy-offDim'>
             Your Validator Stake
           </p>

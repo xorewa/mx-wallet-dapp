@@ -40,7 +40,7 @@ export const Tokens = ({ capped = true }: TokensProps) => {
   }
 
   return (
-    <div className='flex flex-col p-[22px] font-canopySans'>
+    <div className='flex flex-1 flex-col justify-center p-[22px] font-canopySans'>
       <OutputContainer isLoading={isLoading} className='p-0'>
         {visibleItems?.map((token: TokenType) => (
           <TokenRow key={token.identifier} token={token} />

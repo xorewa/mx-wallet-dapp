@@ -8,15 +8,11 @@ import { DataTestIdsEnum } from 'localConstants';
 import { RouteNamesEnum } from 'localConstants/routes';
 import { getFormHasError } from 'utils';
 import { useIssueTokenForm } from '../hooks';
-import { AssetClassificationEnum, IssueTokenFieldsEnum } from '../types';
+import { IssueTokenFieldsEnum } from '../types';
 
 export const IssueTokenForm = () => {
-  const {
-    assetClassificationState,
-    formik,
-    transactionStatus,
-    resetTransactionStatus
-  } = useIssueTokenForm();
+  const { formik, transactionStatus, resetTransactionStatus } =
+    useIssueTokenForm();
   const closeToolModal = useCloseToolModal();
 
   const checkFormHasError = getFormHasError(formik);
@@ -32,22 +28,6 @@ export const IssueTokenForm = () => {
   const numDecimalsHasError = checkFormHasError(
     IssueTokenFieldsEnum.numDecimals
   );
-  const mrvEvidenceUriHasError = checkFormHasError(
-    IssueTokenFieldsEnum.mrvEvidenceUri
-  );
-  const basketDescriptionHasError = checkFormHasError(
-    IssueTokenFieldsEnum.basketDescription
-  );
-  const regulatedAsset = formik.values[IssueTokenFieldsEnum.regulatedAsset];
-  const selectedAssetClassification =
-    formik.values[IssueTokenFieldsEnum.assetClassification];
-  const showComplianceFields = regulatedAsset;
-  const showMrvFields =
-    regulatedAsset &&
-    selectedAssetClassification === AssetClassificationEnum.mrv;
-  const showBasketFields =
-    regulatedAsset &&
-    selectedAssetClassification === AssetClassificationEnum.basket;
   const propertyFields = [
     {
       field: IssueTokenFieldsEnum.canFreeze,
@@ -61,18 +41,18 @@ export const IssueTokenForm = () => {
     },
     {
       field: IssueTokenFieldsEnum.canPause,
-      label: 'Pausable',
+      label: 'Pauseable',
       testId: DataTestIdsEnum.canPauseInput
-    },
-    {
-      field: IssueTokenFieldsEnum.canChangeOwner,
-      label: 'Changeable Owner',
-      testId: DataTestIdsEnum.canChangeOwnerInput
     },
     {
       field: IssueTokenFieldsEnum.canUpgrade,
       label: 'Upgradeable',
       testId: DataTestIdsEnum.canUpgradeInput
+    },
+    {
+      field: IssueTokenFieldsEnum.canChangeOwner,
+      label: 'Changeable Owner',
+      testId: DataTestIdsEnum.canChangeOwnerInput
     },
     {
       field: IssueTokenFieldsEnum.canAddSpecialRoles,
@@ -101,70 +81,11 @@ export const IssueTokenForm = () => {
     >
       <div className='flex flex-col gap-4 h-full'>
         <div className='flex flex-col'>
-          <label className='flex items-center gap-2 text-sm font-bold text-neutral-300'>
-            <input
-              checked={regulatedAsset}
-              data-testid={DataTestIdsEnum.regulatedAssetInput}
-              id={IssueTokenFieldsEnum.regulatedAsset}
-              name={IssueTokenFieldsEnum.regulatedAsset}
-              onBlur={formik.handleBlur}
-              onChange={formik.handleChange}
-              type='checkbox'
-            />
-            Regulated Asset
-          </label>
-          <div className='mt-2 rounded-low border border-neutral-700 bg-neutral-950 p-3 text-sm text-neutral-400'>
-            This screen issues a standard fungible ESDT. When enabled, the
-            regulated asset policy is registered as a Dharitri binding on top of
-            the issued token.
-          </div>
-        </div>
-        {regulatedAsset && (
-          <div className='flex flex-col'>
-            <label
-              htmlFor={IssueTokenFieldsEnum.assetClassification}
-              className='block text-sm font-bold mb-2 text-neutral-300'
-            >
-              Asset classification:
-            </label>
-            <select
-              className='block w-full rounded-low border border-neutral-700 bg-neutral-950 p-2 text-sm text-neutral-200'
-              data-testid={DataTestIdsEnum.assetClassificationInput}
-              id={IssueTokenFieldsEnum.assetClassification}
-              name={IssueTokenFieldsEnum.assetClassification}
-              onBlur={formik.handleBlur}
-              onChange={formik.handleChange}
-              value={selectedAssetClassification}
-            >
-              <option value={AssetClassificationEnum.rwa}>
-                RWA / DRWA-regulated asset
-              </option>
-              <option value={AssetClassificationEnum.mrv}>
-                MRV-backed asset
-              </option>
-              <option value={AssetClassificationEnum.basket}>
-                Basket-backed asset
-              </option>
-            </select>
-            <div
-              className={classNames('mt-2 rounded-low border p-3 text-sm', {
-                'border-neutral-700 bg-neutral-950 text-neutral-400':
-                  assetClassificationState.isRegistrySupported,
-                'border-warning-700 bg-warning-950 text-warning-400':
-                  !assetClassificationState.isRegistrySupported
-              })}
-              data-testid={DataTestIdsEnum.drwaMrvCategoryNotice}
-            >
-              {assetClassificationState.notice}
-            </div>
-          </div>
-        )}
-        <div className='flex flex-col'>
           <label
             htmlFor={IssueTokenFieldsEnum.tokenName}
             className='block text-sm font-bold mb-2 text-neutral-300'
           >
-            Token name:
+            Name
           </label>
           <input
             className={classNames(
@@ -195,7 +116,7 @@ export const IssueTokenForm = () => {
             htmlFor={IssueTokenFieldsEnum.tokenTicker}
             className='block text-sm font-bold mb-2 text-neutral-300'
           >
-            Token ticker:
+            Ticker
           </label>
           <input
             className={classNames(
@@ -226,7 +147,7 @@ export const IssueTokenForm = () => {
             htmlFor={IssueTokenFieldsEnum.mintedValue}
             className='block text-sm font-bold mb-2 text-neutral-300'
           >
-            Mint amount:
+            Mint Amount
           </label>
           <input
             className={classNames(
@@ -258,7 +179,7 @@ export const IssueTokenForm = () => {
             htmlFor={IssueTokenFieldsEnum.numDecimals}
             className='block text-sm font-bold mb-2 text-neutral-300'
           >
-            Token decimals:
+            Decimals
           </label>
           <input
             className={classNames(
@@ -310,94 +231,11 @@ export const IssueTokenForm = () => {
             ))}
           </div>
         </div>
-        {showComplianceFields && (
-          <>
-            <div className='flex flex-col'>
-              <label
-                htmlFor={IssueTokenFieldsEnum.auditorAddress}
-                className='block text-sm font-bold mb-2 text-neutral-300'
-              >
-                Auditor / verifier address:
-              </label>
-              <input
-                className='block w-full rounded-low border border-neutral-700 bg-neutral-950 p-2 text-sm text-neutral-200 placeholder-neutral-600'
-                data-testid={DataTestIdsEnum.auditorAddressInput}
-                id={IssueTokenFieldsEnum.auditorAddress}
-                name={IssueTokenFieldsEnum.auditorAddress}
-                onBlur={formik.handleBlur}
-                onChange={formik.handleChange}
-                placeholder='Optional auditor or verifier address'
-                value={formik.values[IssueTokenFieldsEnum.auditorAddress]}
-              />
-            </div>
-          </>
-        )}
-        {showMrvFields && (
-          <div className='flex flex-col'>
-            <label
-              htmlFor={IssueTokenFieldsEnum.mrvEvidenceUri}
-              className='block text-sm font-bold mb-2 text-neutral-300'
-            >
-              MRV evidence URI:
-            </label>
-            <input
-              className={classNames(
-                'block w-full rounded-low border border-neutral-700 bg-neutral-950 p-2 text-sm text-neutral-200 placeholder-neutral-600',
-                {
-                  'border-danger-600': mrvEvidenceUriHasError
-                }
-              )}
-              data-testid={DataTestIdsEnum.mrvEvidenceUriInput}
-              id={IssueTokenFieldsEnum.mrvEvidenceUri}
-              name={IssueTokenFieldsEnum.mrvEvidenceUri}
-              onBlur={formik.handleBlur}
-              onChange={formik.handleChange}
-              placeholder='ipfs://... or https://...'
-              value={formik.values[IssueTokenFieldsEnum.mrvEvidenceUri]}
-            />
-            {mrvEvidenceUriHasError && (
-              <div className='text-danger-600 text-sm mt-1'>
-                {formik.errors[IssueTokenFieldsEnum.mrvEvidenceUri]}
-              </div>
-            )}
-          </div>
-        )}
-        {showBasketFields && (
-          <div className='flex flex-col'>
-            <label
-              htmlFor={IssueTokenFieldsEnum.basketDescription}
-              className='block text-sm font-bold mb-2 text-neutral-300'
-            >
-              Basket composition reference:
-            </label>
-            <input
-              className={classNames(
-                'block w-full rounded-low border border-neutral-700 bg-neutral-950 p-2 text-sm text-neutral-200 placeholder-neutral-600',
-                {
-                  'border-danger-600': basketDescriptionHasError
-                }
-              )}
-              data-testid={DataTestIdsEnum.basketDescriptionInput}
-              id={IssueTokenFieldsEnum.basketDescription}
-              name={IssueTokenFieldsEnum.basketDescription}
-              onBlur={formik.handleBlur}
-              onChange={formik.handleChange}
-              placeholder='Basket URI or composition reference'
-              value={formik.values[IssueTokenFieldsEnum.basketDescription]}
-            />
-            {basketDescriptionHasError && (
-              <div className='text-danger-600 text-sm mt-1'>
-                {formik.errors[IssueTokenFieldsEnum.basketDescription]}
-              </div>
-            )}
-          </div>
-        )}
       </div>
       <div className='mt-4 flex flex-col align-middle'>
         <Button
           className='mt-4 w-full rounded-low bg-brand py-2.5 text-sm font-semibold text-neutral-900 disabled:cursor-not-allowed disabled:opacity-50'
           data-testid={DataTestIdsEnum.issueTokenBtn}
-          disabled={!assetClassificationState.isRegistrySupported}
           type='submit'
         >
           Continue

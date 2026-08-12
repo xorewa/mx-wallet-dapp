@@ -15,7 +15,7 @@ import { CanopyPanel, canopyPanelPillClassName } from '../CanopyPanel';
 export const StakingCTA = () => {
   const { network } = useGetNetworkConfig();
   const { account } = useGetAccountInfo();
-  const { totalStakeEgld, apy, isLoading } = useDelegatedStake();
+  const { totalStakeEgld, apy, isExtremeApy, isLoading } = useDelegatedStake();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -55,9 +55,16 @@ export const StakingCTA = () => {
               {totalStakeEgld.toFixed(4)} {network.egldLabel}
             </p>
             {apy && (
-              <p className='mb-4 text-xs text-canopy-offDim'>
-                Earning up to {apy}% APY
-              </p>
+              <div className='mb-4'>
+                <p className='text-xs text-canopy-offDim'>
+                  Earning up to {apy}% APY
+                </p>
+                {isExtremeApy && (
+                  <p className='mt-1 text-[11px] leading-snug text-canopy-offDim'>
+                    Elevated due to low staking participation on this network.
+                  </p>
+                )}
+              </div>
             )}
             {/* The spec explicitly leaves this state's exact treatment
                 undefined ("TBD with product, not covered by the current

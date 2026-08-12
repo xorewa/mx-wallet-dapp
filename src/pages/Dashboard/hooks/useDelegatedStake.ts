@@ -7,6 +7,7 @@ import {
   useGetEconomicsQuery,
   useGetProvidersQuery
 } from 'redux/endpoints';
+import { isExtremeApr } from 'utils/misc';
 import { sumUserActiveStakeAcrossProviders } from './helpers/sumUserActiveStakeAcrossProviders';
 
 // Real total of the connected account's delegation positions -- the "Staked"
@@ -92,9 +93,8 @@ export const useDelegatedStake = () => {
   const totalStakeFiat = economics?.price
     ? totalStakeEgld.multipliedBy(economics.price)
     : null;
-  const computedApy = economics?.baseApr
-    ? (economics.baseApr * 100).toFixed(2)
-    : null;
+  const aprPercent = economics?.baseApr ? economics.baseApr * 100 : undefined;
+  const computedApy = aprPercent !== undefined ? aprPercent.toFixed(2) : null;
 
   return {
     isLoading:
@@ -102,6 +102,7 @@ export const useDelegatedStake = () => {
     totalStake,
     totalStakeEgld,
     totalStakeFiat,
-    apy: computedApy
+    apy: computedApy,
+    isExtremeApy: isExtremeApr(aprPercent)
   };
 };

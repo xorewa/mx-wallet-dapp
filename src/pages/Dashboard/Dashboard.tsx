@@ -40,6 +40,7 @@ export const Dashboard = () => {
         <div className='mb-4 grid grid-cols-1 gap-4 min-[960px]:grid-cols-[1.3fr_1fr]'>
           <CanopyPanel
             title='Tokens'
+            className='flex flex-1 flex-col'
             headerAction={
               <div className='flex items-center gap-2'>
                 {activeNetwork.hasRegisterToken && (

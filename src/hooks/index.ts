@@ -3,6 +3,7 @@ export * from './tokens';
 export * from './useBooleanStateToggle';
 export * from './useCloseToolModal';
 export * from './useDrwaTokenCheck';
+export * from './useEpochCountdown';
 export * from './useIsWebProvider';
 export * from './useLogout';
 export * from './useRedirectPathname';

@@ -8,16 +8,5 @@ export enum IssueTokenFieldsEnum {
   canPause = 'canPause',
   canChangeOwner = 'canChangeOwner',
   canUpgrade = 'canUpgrade',
-  canAddSpecialRoles = 'canAddSpecialRoles',
-  regulatedAsset = 'regulatedAsset',
-  assetClassification = 'assetClassification',
-  auditorAddress = 'auditorAddress',
-  basketDescription = 'basketDescription',
-  mrvEvidenceUri = 'mrvEvidenceUri'
-}
-
-export enum AssetClassificationEnum {
-  rwa = 'rwa',
-  mrv = 'mrv',
-  basket = 'basket'
+  canAddSpecialRoles = 'canAddSpecialRoles'
 }

@@ -1,6 +1,5 @@
 import { useEffect } from 'react';
 import { useFormik } from 'formik';
-import { useSelector } from 'react-redux';
 import { boolean, object, string } from 'yup';
 import { useSendTransactions } from 'hooks';
 import {
@@ -11,16 +10,31 @@ import {
 import { useGetAccount, useGetNetworkConfig } from 'lib/sdkDapp';
 import { NftEnumType } from 'lib/sdkDapp';
 import { CollectionTypeByNftEnum } from 'localConstants';
-import { networkSelector } from 'redux/selectors';
-import { getIssueTokenAssetClassificationState } from '../../IssueToken/helpers/getIssueTokenAssetClassificationState';
-import { AssetClassificationEnum } from '../../IssueToken/types';
 import { IssueCollectionFieldsEnum } from '../types';
+
+// canChangeOwner/canUpgrade/canAddSpecialRoles are not exposed as user
+// toggles here, matching the real production wallet.multiversx.com Issue
+// Collection screen (verified directly against live screenshots -- it only
+// shows Freezable/Wipeable/Pauseable/Transferable Create Role for NFT, SFT,
+// and MetaESDT alike). They're still required (non-optional) fields on the
+// SDK's IssueNonFungibleInput/IssueSemiFungibleInput/RegisterMetaESDTInput
+// types, so a value must still be sent:
+// - canAddSpecialRoles MUST be true: the wizard's own GrantRoleStep (see
+//   helpers/getGrantCreateRoleTransaction.ts) sets the NFTCreate/AddQuantity
+//   role right after issuance, and the ESDT system SC rejects setSpecialRole
+//   entirely on a token issued with canAddSpecialRoles=false -- false here
+//   would break the mint-after-issue flow, not just look different.
+// - canChangeOwner/canUpgrade have no such dependency anywhere in this
+//   wallet's own code, so false (the conservative "don't need this") is
+//   used for both.
+const canChangeOwner = false;
+const canUpgrade = false;
+const canAddSpecialRoles = true;
 
 export const useIssueCollectionForm = () => {
   const { address } = useGetAccount();
   const { sendTransactions, transactionStatus, resetTransactionStatus } =
     useSendTransactions();
-  const { activeNetwork } = useSelector(networkSelector);
 
   const {
     network: { chainId }
@@ -44,16 +58,7 @@ export const useIssueCollectionForm = () => {
       [IssueCollectionFieldsEnum.canFreeze]: false,
       [IssueCollectionFieldsEnum.canWipe]: false,
       [IssueCollectionFieldsEnum.canPause]: false,
-      [IssueCollectionFieldsEnum.canTransferNFTCreateRole]: false,
-      [IssueCollectionFieldsEnum.canChangeOwner]: false,
-      [IssueCollectionFieldsEnum.canUpgrade]: true,
-      [IssueCollectionFieldsEnum.canAddSpecialRoles]: true,
-      [IssueCollectionFieldsEnum.regulatedAsset]: false,
-      [IssueCollectionFieldsEnum.assetClassification]:
-        AssetClassificationEnum.rwa,
-      [IssueCollectionFieldsEnum.auditorAddress]: '',
-      [IssueCollectionFieldsEnum.basketDescription]: '',
-      [IssueCollectionFieldsEnum.mrvEvidenceUri]: ''
+      [IssueCollectionFieldsEnum.canTransferNFTCreateRole]: false
     },
     validationSchema: object().shape({
       tokenName: string()
@@ -86,48 +91,9 @@ export const useIssueCollectionForm = () => {
       canFreeze: boolean(),
       canWipe: boolean(),
       canPause: boolean(),
-      canTransferNFTCreateRole: boolean(),
-      canChangeOwner: boolean(),
-      canUpgrade: boolean(),
-      canAddSpecialRoles: boolean(),
-      regulatedAsset: boolean(),
-      assetClassification: string().required('Required'),
-      auditorAddress: string(),
-      basketDescription: string().when(
-        ['regulatedAsset', 'assetClassification'],
-        {
-          is: (
-            regulatedAsset: boolean,
-            classification: AssetClassificationEnum
-          ) =>
-            regulatedAsset && classification === AssetClassificationEnum.basket,
-          then: (schema) => schema.required('Required'),
-          otherwise: (schema) => schema
-        }
-      ),
-      mrvEvidenceUri: string().when(['regulatedAsset', 'assetClassification'], {
-        is: (
-          regulatedAsset: boolean,
-          classification: AssetClassificationEnum
-        ) => regulatedAsset && classification === AssetClassificationEnum.mrv,
-        then: (schema) => schema.required('Required'),
-        otherwise: (schema) => schema
-      })
+      canTransferNFTCreateRole: boolean()
     }),
     onSubmit: async (values) => {
-      const selectedClassificationState = getIssueTokenAssetClassificationState(
-        {
-          regulatedAsset: values.regulatedAsset,
-          assetClassification: values.assetClassification,
-          hasDrwaRegistry: Boolean(activeNetwork.drwaRegistryAddress),
-          hasMrvRegistry: Boolean(activeNetwork.mrvRegistryAddress)
-        }
-      );
-
-      if (!selectedClassificationState.isRegistrySupported) {
-        return;
-      }
-
       const commonOptions = {
         tokenName: values.tokenName,
         tokenTicker: values.tokenTicker.toUpperCase(),
@@ -135,9 +101,9 @@ export const useIssueCollectionForm = () => {
         canWipe: values.canWipe,
         canPause: values.canPause,
         canTransferNFTCreateRole: values.canTransferNFTCreateRole,
-        canChangeOwner: values.canChangeOwner,
-        canUpgrade: values.canUpgrade,
-        canAddSpecialRoles: values.canAddSpecialRoles
+        canChangeOwner,
+        canUpgrade,
+        canAddSpecialRoles
       };
 
       const sender = new Address(address);
@@ -166,16 +132,7 @@ export const useIssueCollectionForm = () => {
     }
   }, [transactionStatus]);
 
-  const assetClassificationState = getIssueTokenAssetClassificationState({
-    regulatedAsset: formik.values[IssueCollectionFieldsEnum.regulatedAsset],
-    assetClassification:
-      formik.values[IssueCollectionFieldsEnum.assetClassification],
-    hasDrwaRegistry: Boolean(activeNetwork.drwaRegistryAddress),
-    hasMrvRegistry: Boolean(activeNetwork.mrvRegistryAddress)
-  });
-
   return {
-    assetClassificationState,
     formik,
     transactionStatus,
     resetTransactionStatus

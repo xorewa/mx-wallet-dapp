@@ -29,15 +29,10 @@ export const Footer = () => {
         >
           Disclaimer
         </a>
-        <a
-          target='_blank'
-          rel='noopener noreferrer'
-          className='flex items-center text-sm hover:underline'
-          href='https://multiversx.com/'
-        >
+        <span className='flex items-center text-sm'>
           Made with <HeartIcon className='mx-1 fill-neutral-500' /> by the
-          MultiversX team
-        </a>
+          Dharitri team
+        </span>
         {walletVersion && (
           <span className='text-sm text-neutral-500'>
             Build {version}-{walletVersion}

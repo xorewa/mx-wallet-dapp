@@ -1,6 +1,7 @@
 import BigNumber from 'bignumber.js';
 import { useGetAccountInfo, useGetNetworkConfig } from 'lib/sdkDapp';
 import { useGetEconomicsQuery, useGetNodesByOwnerQuery } from 'redux/endpoints';
+import { isExtremeApr } from 'utils/misc';
 
 // Real staked amount for the connected account -- extracted from the same
 // useGetNodesByOwnerQuery(address) + BigNumber(stake+topUp) reduce that was
@@ -29,9 +30,8 @@ export const useStakedAmount = () => {
   const totalStakeFiat = economics?.price
     ? totalStakeEgld.multipliedBy(economics.price)
     : null;
-  const computedApy = economics?.baseApr
-    ? (economics.baseApr * 100).toFixed(2)
-    : null;
+  const aprPercent = economics?.baseApr ? economics.baseApr * 100 : undefined;
+  const computedApy = aprPercent !== undefined ? aprPercent.toFixed(2) : null;
 
   return {
     isLoading,
@@ -39,6 +39,7 @@ export const useStakedAmount = () => {
     totalStake,
     totalStakeEgld,
     totalStakeFiat,
-    apy: computedApy
+    apy: computedApy,
+    isExtremeApy: isExtremeApr(aprPercent)
   };
 };

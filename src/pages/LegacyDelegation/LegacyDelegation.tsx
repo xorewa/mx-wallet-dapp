@@ -1,5 +1,6 @@
 import { faCircleInfo } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { useEpochCountdown } from 'hooks';
 import { useGetAccount, useGetNetworkConfig } from 'lib/sdkDapp';
 import { formatAmount } from 'lib/sdkDappUtils';
 import {
@@ -7,7 +8,6 @@ import {
   useGetNetworkDelegationLegacyQuery
 } from 'redux/endpoints';
 import { AuthRedirectWrapper } from 'wrappers';
-import { useEpochCountdown } from './hooks';
 
 const formatEgld = (value: string | undefined, decimals: number) =>
   formatAmount({

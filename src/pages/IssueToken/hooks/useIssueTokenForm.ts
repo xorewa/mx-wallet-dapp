@@ -1,6 +1,5 @@
 import { useEffect } from 'react';
 import { useFormik } from 'formik';
-import { useSelector } from 'react-redux';
 import { boolean, object, string } from 'yup';
 import { useSendTransactions } from 'hooks';
 import {
@@ -12,16 +11,13 @@ import { useGetAccount, useGetNetworkConfig } from 'lib/sdkDapp/sdkDapp.hooks';
 import { maxDecimals } from 'lib/sdkDapp/sdkDapp.utils';
 import { stringIsFloat, parseAmount } from 'lib/sdkDappUtils/sdkDappUtils';
 import { DECIMALS } from 'lib/sdkDappUtils/sdkDappUtils.constants';
-import { networkSelector } from 'redux/selectors';
 
-import { getIssueTokenAssetClassificationState } from '../helpers/getIssueTokenAssetClassificationState';
-import { AssetClassificationEnum, IssueTokenFieldsEnum } from '../types';
+import { IssueTokenFieldsEnum } from '../types';
 
 export const useIssueTokenForm = () => {
   const { address } = useGetAccount();
   const { sendTransactions, transactionStatus, resetTransactionStatus } =
     useSendTransactions();
-  const { activeNetwork } = useSelector(networkSelector);
 
   const {
     network: { chainId }
@@ -42,12 +38,7 @@ export const useIssueTokenForm = () => {
       [IssueTokenFieldsEnum.canPause]: true,
       [IssueTokenFieldsEnum.canChangeOwner]: true,
       [IssueTokenFieldsEnum.canUpgrade]: true,
-      [IssueTokenFieldsEnum.canAddSpecialRoles]: true,
-      [IssueTokenFieldsEnum.regulatedAsset]: false,
-      [IssueTokenFieldsEnum.assetClassification]: AssetClassificationEnum.rwa,
-      [IssueTokenFieldsEnum.auditorAddress]: '',
-      [IssueTokenFieldsEnum.basketDescription]: '',
-      [IssueTokenFieldsEnum.mrvEvidenceUri]: ''
+      [IssueTokenFieldsEnum.canAddSpecialRoles]: true
     },
     validationSchema: object().shape({
       tokenName: string()
@@ -85,45 +76,9 @@ export const useIssueTokenForm = () => {
       canPause: boolean(),
       canChangeOwner: boolean(),
       canUpgrade: boolean(),
-      canAddSpecialRoles: boolean(),
-      regulatedAsset: boolean(),
-      assetClassification: string().required('Required'),
-      auditorAddress: string(),
-      basketDescription: string().when(
-        ['regulatedAsset', 'assetClassification'],
-        {
-          is: (
-            regulatedAsset: boolean,
-            classification: AssetClassificationEnum
-          ) =>
-            regulatedAsset && classification === AssetClassificationEnum.basket,
-          then: (schema) => schema.required('Required'),
-          otherwise: (schema) => schema
-        }
-      ),
-      mrvEvidenceUri: string().when(['regulatedAsset', 'assetClassification'], {
-        is: (
-          regulatedAsset: boolean,
-          classification: AssetClassificationEnum
-        ) => regulatedAsset && classification === AssetClassificationEnum.mrv,
-        then: (schema) => schema.required('Required'),
-        otherwise: (schema) => schema
-      })
+      canAddSpecialRoles: boolean()
     }),
     onSubmit: async (values) => {
-      const selectedClassificationState = getIssueTokenAssetClassificationState(
-        {
-          regulatedAsset: values.regulatedAsset,
-          assetClassification: values.assetClassification,
-          hasDrwaRegistry: Boolean(activeNetwork.drwaRegistryAddress),
-          hasMrvRegistry: Boolean(activeNetwork.mrvRegistryAddress)
-        }
-      );
-
-      if (!selectedClassificationState.isRegistrySupported) {
-        return;
-      }
-
       const transaction = await factory.createTransactionForIssuingFungible(
         new Address(address),
         {
@@ -155,16 +110,7 @@ export const useIssueTokenForm = () => {
     }
   }, [transactionStatus]);
 
-  const assetClassificationState = getIssueTokenAssetClassificationState({
-    regulatedAsset: formik.values[IssueTokenFieldsEnum.regulatedAsset],
-    assetClassification:
-      formik.values[IssueTokenFieldsEnum.assetClassification],
-    hasDrwaRegistry: Boolean(activeNetwork.drwaRegistryAddress),
-    hasMrvRegistry: Boolean(activeNetwork.mrvRegistryAddress)
-  });
-
   return {
-    assetClassificationState,
     formik,
     transactionStatus,
     resetTransactionStatus

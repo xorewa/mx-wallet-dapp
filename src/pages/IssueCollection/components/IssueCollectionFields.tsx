@@ -2,8 +2,6 @@ import classNames from 'classnames';
 import { NftEnumType } from 'lib/sdkDapp';
 import { CollectionTypeByNftEnum, DataTestIdsEnum } from 'localConstants';
 import { getFormHasError } from 'utils';
-import { getIssueTokenAssetClassificationState } from '../../IssueToken/helpers/getIssueTokenAssetClassificationState';
-import { AssetClassificationEnum } from '../../IssueToken/types';
 import { useIssueCollectionForm } from '../hooks';
 import { IssueCollectionFieldsEnum } from '../types';
 
@@ -13,17 +11,12 @@ type IssueCollectionFormikType = ReturnType<
 
 interface IssueCollectionFieldsProps {
   formik: IssueCollectionFormikType;
-  assetClassificationState: ReturnType<
-    typeof getIssueTokenAssetClassificationState
-  >;
 }
 
 // The field markup shared by the standalone Issue Collection route and the
-// "issue a new collection" step embedded in the Issue NFT wizard — kept as
-// one component so DRWA-specific fields never drift between the two.
+// "issue a new collection" step embedded in the Issue NFT wizard.
 export const IssueCollectionFields = ({
-  formik,
-  assetClassificationState
+  formik
 }: IssueCollectionFieldsProps) => {
   const nft =
     CollectionTypeByNftEnum[NftEnumType.NonFungibleESDT].toUpperCase();
@@ -41,25 +34,8 @@ export const IssueCollectionFields = ({
   const numDecimalsHasError = checkFormHasError(
     IssueCollectionFieldsEnum.numDecimals
   );
-  const mrvEvidenceUriHasError = checkFormHasError(
-    IssueCollectionFieldsEnum.mrvEvidenceUri
-  );
-  const basketDescriptionHasError = checkFormHasError(
-    IssueCollectionFieldsEnum.basketDescription
-  );
   const isMetaEsdt =
     formik.values[IssueCollectionFieldsEnum.tokenType] === meta;
-  const regulatedAsset =
-    formik.values[IssueCollectionFieldsEnum.regulatedAsset];
-  const selectedAssetClassification =
-    formik.values[IssueCollectionFieldsEnum.assetClassification];
-  const showComplianceFields = regulatedAsset;
-  const showMrvFields =
-    regulatedAsset &&
-    selectedAssetClassification === AssetClassificationEnum.mrv;
-  const showBasketFields =
-    regulatedAsset &&
-    selectedAssetClassification === AssetClassificationEnum.basket;
   const propertyFields = [
     {
       field: IssueCollectionFieldsEnum.canFreeze,
@@ -73,28 +49,13 @@ export const IssueCollectionFields = ({
     },
     {
       field: IssueCollectionFieldsEnum.canPause,
-      label: 'Pausable',
+      label: 'Pauseable',
       testId: DataTestIdsEnum.canPauseInput
     },
     {
       field: IssueCollectionFieldsEnum.canTransferNFTCreateRole,
       label: 'Transferable Create Role',
       testId: DataTestIdsEnum.canTransferNFTCreateRoleInput
-    },
-    {
-      field: IssueCollectionFieldsEnum.canChangeOwner,
-      label: 'Changeable Owner',
-      testId: DataTestIdsEnum.canChangeOwnerInput
-    },
-    {
-      field: IssueCollectionFieldsEnum.canUpgrade,
-      label: 'Upgradeable',
-      testId: DataTestIdsEnum.canUpgradeInput
-    },
-    {
-      field: IssueCollectionFieldsEnum.canAddSpecialRoles,
-      label: 'Can Add Special Roles',
-      testId: DataTestIdsEnum.canAddSpecialRolesInput
     }
   ];
 
@@ -122,7 +83,7 @@ export const IssueCollectionFields = ({
               value={nft}
             />
             <label htmlFor={nft} className='text-sm text-neutral-300'>
-              {nft}
+              Fixed Quantity ({nft})
             </label>
           </div>
           <div>
@@ -139,7 +100,7 @@ export const IssueCollectionFields = ({
               value={sft}
             />
             <label htmlFor={sft} className='text-sm text-neutral-300'>
-              {sft}
+              Variable Quantity ({sft})
             </label>
           </div>
           <div>
@@ -156,76 +117,17 @@ export const IssueCollectionFields = ({
               value={meta}
             />
             <label htmlFor={meta} className='text-sm text-neutral-300'>
-              {meta}
+              Meta ESDT
             </label>
           </div>
         </div>
       </div>
       <div className='flex flex-col'>
-        <label className='flex items-center gap-2 text-sm font-bold text-neutral-300'>
-          <input
-            checked={regulatedAsset}
-            data-testid={DataTestIdsEnum.regulatedAssetInput}
-            id={IssueCollectionFieldsEnum.regulatedAsset}
-            name={IssueCollectionFieldsEnum.regulatedAsset}
-            onBlur={formik.handleBlur}
-            onChange={formik.handleChange}
-            type='checkbox'
-          />
-          Regulated Asset
-        </label>
-        <div className='mt-2 rounded-low border border-neutral-700 bg-neutral-950 p-3 text-sm text-neutral-400'>
-          This screen issues a standard NFT, SFT, or MetaESDT collection. When
-          enabled, the regulated asset policy is registered as a Dharitri
-          binding on top of the issued collection.
-        </div>
-      </div>
-      {regulatedAsset && (
-        <div className='flex flex-col'>
-          <label
-            htmlFor={IssueCollectionFieldsEnum.assetClassification}
-            className='block text-sm font-bold mb-2 text-neutral-300'
-          >
-            Asset classification:
-          </label>
-          <select
-            className='block w-full rounded-low border border-neutral-700 bg-neutral-950 p-2 text-sm text-neutral-200'
-            data-testid={DataTestIdsEnum.assetClassificationInput}
-            id={IssueCollectionFieldsEnum.assetClassification}
-            name={IssueCollectionFieldsEnum.assetClassification}
-            onBlur={formik.handleBlur}
-            onChange={formik.handleChange}
-            value={selectedAssetClassification}
-          >
-            <option value={AssetClassificationEnum.rwa}>
-              RWA / DRWA-regulated asset
-            </option>
-            <option value={AssetClassificationEnum.mrv}>
-              MRV-backed asset
-            </option>
-            <option value={AssetClassificationEnum.basket}>
-              Basket-backed asset
-            </option>
-          </select>
-          <div
-            className={classNames('mt-2 rounded-low border p-3 text-sm', {
-              'border-neutral-700 bg-neutral-950 text-neutral-400':
-                assetClassificationState.isRegistrySupported,
-              'border-warning-700 bg-warning-950 text-warning-400':
-                !assetClassificationState.isRegistrySupported
-            })}
-            data-testid={DataTestIdsEnum.drwaMrvCategoryNotice}
-          >
-            {assetClassificationState.notice}
-          </div>
-        </div>
-      )}
-      <div className='flex flex-col'>
         <label
           htmlFor={IssueCollectionFieldsEnum.tokenName}
           className='block text-sm font-bold mb-2 text-neutral-300'
         >
-          Collection name:
+          Collection Name
         </label>
         <input
           className={classNames(
@@ -256,7 +158,7 @@ export const IssueCollectionFields = ({
           htmlFor={IssueCollectionFieldsEnum.tokenTicker}
           className='block text-sm font-bold mb-2 text-neutral-300'
         >
-          Collection ticker:
+          Collection
         </label>
         <input
           className={classNames(
@@ -341,86 +243,6 @@ export const IssueCollectionFields = ({
           ))}
         </div>
       </div>
-      {showComplianceFields && (
-        <div className='flex flex-col'>
-          <label
-            htmlFor={IssueCollectionFieldsEnum.auditorAddress}
-            className='block text-sm font-bold mb-2 text-neutral-300'
-          >
-            Auditor / verifier address:
-          </label>
-          <input
-            className='block w-full rounded-low border border-neutral-700 bg-neutral-950 p-2 text-sm text-neutral-200 placeholder-neutral-600'
-            data-testid={DataTestIdsEnum.auditorAddressInput}
-            id={IssueCollectionFieldsEnum.auditorAddress}
-            name={IssueCollectionFieldsEnum.auditorAddress}
-            onBlur={formik.handleBlur}
-            onChange={formik.handleChange}
-            placeholder='Optional auditor or verifier address'
-            value={formik.values[IssueCollectionFieldsEnum.auditorAddress]}
-          />
-        </div>
-      )}
-      {showMrvFields && (
-        <div className='flex flex-col'>
-          <label
-            htmlFor={IssueCollectionFieldsEnum.mrvEvidenceUri}
-            className='block text-sm font-bold mb-2 text-neutral-300'
-          >
-            MRV evidence URI:
-          </label>
-          <input
-            className={classNames(
-              'block w-full rounded-low border border-neutral-700 bg-neutral-950 p-2 text-sm text-neutral-200 placeholder-neutral-600',
-              {
-                'border-danger-600': mrvEvidenceUriHasError
-              }
-            )}
-            data-testid={DataTestIdsEnum.mrvEvidenceUriInput}
-            id={IssueCollectionFieldsEnum.mrvEvidenceUri}
-            name={IssueCollectionFieldsEnum.mrvEvidenceUri}
-            onBlur={formik.handleBlur}
-            onChange={formik.handleChange}
-            placeholder='ipfs://... or https://...'
-            value={formik.values[IssueCollectionFieldsEnum.mrvEvidenceUri]}
-          />
-          {mrvEvidenceUriHasError && (
-            <div className='text-danger-600 text-sm mt-1'>
-              {formik.errors[IssueCollectionFieldsEnum.mrvEvidenceUri]}
-            </div>
-          )}
-        </div>
-      )}
-      {showBasketFields && (
-        <div className='flex flex-col'>
-          <label
-            htmlFor={IssueCollectionFieldsEnum.basketDescription}
-            className='block text-sm font-bold mb-2 text-neutral-300'
-          >
-            Basket composition reference:
-          </label>
-          <input
-            className={classNames(
-              'block w-full rounded-low border border-neutral-700 bg-neutral-950 p-2 text-sm text-neutral-200 placeholder-neutral-600',
-              {
-                'border-danger-600': basketDescriptionHasError
-              }
-            )}
-            data-testid={DataTestIdsEnum.basketDescriptionInput}
-            id={IssueCollectionFieldsEnum.basketDescription}
-            name={IssueCollectionFieldsEnum.basketDescription}
-            onBlur={formik.handleBlur}
-            onChange={formik.handleChange}
-            placeholder='Basket URI or composition reference'
-            value={formik.values[IssueCollectionFieldsEnum.basketDescription]}
-          />
-          {basketDescriptionHasError && (
-            <div className='text-danger-600 text-sm mt-1'>
-              {formik.errors[IssueCollectionFieldsEnum.basketDescription]}
-            </div>
-          )}
-        </div>
-      )}
     </div>
   );
 };

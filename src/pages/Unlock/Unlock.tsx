@@ -46,7 +46,7 @@ export const Unlock = () => {
       <div className='grid flex-1 grid-cols-1 min-[860px]:grid-cols-[20%_55%_25%]'>
         <CanopyLeftPanel />
 
-        <main className='flex w-full flex-1 flex-col justify-center px-6 py-9 min-[860px]:px-10 min-[860px]:py-16 min-[860px]:pb-10'>
+        <main className='flex w-full flex-1 flex-col px-6 py-9 min-[860px]:px-10 min-[860px]:py-16 min-[860px]:pb-10'>
           <div className='mx-auto w-full max-w-[660px]'>
             <h1 className='mb-2 text-[34px] font-medium text-canopy-off'>
               Unlock your wallet

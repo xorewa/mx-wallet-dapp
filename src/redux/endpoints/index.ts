@@ -8,6 +8,5 @@ export * from './networkStats.endpoint';
 export * from './nfts.endpoint';
 export * from './nodes.endpoint';
 export * from './providers.endpoint';
-export * from './stakingWidget.endpoint';
 export * from './tokens.endpoint';
 export * from './transactions.endpoint';
