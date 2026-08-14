@@ -8,18 +8,30 @@ export enum HooksEnum {
 export enum RouteNamesEnum {
   home = '/',
   dashboard = '/dashboard',
+  tokens = '/tokens',
+  nfts = '/nfts',
+  transactions = '/transactions',
   unlock = '/unlock',
   disclaimer = '/disclaimer',
   send = '/send',
+  receive = '/receive',
+  swap = '/swap',
+  buy = '/buy',
   logout = '/logout',
   sign = '/sign',
   signMessage = '/sign-message',
   sovereignTransfer = '/sovereign-transfer',
   issueToken = '/issue-token',
-  issueCollection = '/issue-collection',
-  createNft = '/create-nft',
+  createNft = '/issue-nft',
   registerToken = '/register-token',
-  faucet = '/faucet'
+  faucet = '/faucet',
+  hub = '/hub',
+  guardian = '/guardian',
+  setGuardian = '/set-guardian',
+  stake = '/stake',
+  legacyDelegation = '/legacy-delegation',
+  validate = '/validate',
+  stakingProvider = '/staking-provider'
 }
 
 export enum HooksPageEnum {

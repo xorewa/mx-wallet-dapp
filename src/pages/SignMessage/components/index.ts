@@ -1,2 +1,1 @@
-export * from './SignFailure';
-export * from './SignSuccess';
+export * from './VerifySignature';

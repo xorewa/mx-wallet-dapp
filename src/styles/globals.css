@@ -1,8 +1,51 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
+/* IBM Plex Sans/Mono -- used only by the "Canopy Split" Unlock screen
+ * (canopy-unlock-dev-spec.md §2), via the `font-canopySans`/`font-canopyMono`
+ * Tailwind keys. Does not change the app-wide Plus Jakarta Sans above. */
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap');
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/*
+ * Dark-theme design tokens, measured from the live reference wallet's
+ * production CSS (see Architectures/mx_Reference_Wallet_Verified_Truth-V1.md §9).
+ * This app uses Plus Jakarta Sans (not Roobert) by deliberate choice —
+ * Roobert is MultiversX's commercial/licensed font (chosen 2026-08-01 after
+ * live comparison against IBM Plex Sans and Switzer, both also real
+ * candidates -- see §11 for the full comparison). Google Fonts, SIL Open
+ * Font License. Dharitri brand font, English/Latin-script only for now; a
+ * Noto Sans multilingual fallback chain is planned but deliberately
+ * deferred until real non-English content exists to justify it.
+ */
+:root {
+  --body-bg: theme('colors.neutral.900');
+  --body-color: theme('colors.neutral.200');
+  --heading-color: theme('colors.neutral.400');
+  --action-color: theme('colors.neutral.300');
+  --placeholder-color: theme('colors.neutral.500');
+  --box-bg: theme('colors.neutral.825');
+  --action-bg: theme('colors.neutral.800');
+  --action-bg-light: theme('colors.neutral.700');
+  --border-color: theme('colors.neutral.800');
+  --intense-bg: #000;
+  --intense-contrast-color: #fff;
+  --primary: theme('colors.brand.DEFAULT');
+  --primary-dark-text: #171717;
+  --transition: all 0.2s ease-out;
+}
+
+/*
+ * Only background here, not text color: the dark theme is scoped to the
+ * authenticated shell and Unlock (each sets its own text-neutral-200 on its
+ * root div). A global `color` here previously leaked light-gray text onto
+ * every legacy light-themed public page (Create/Recover/Disclaimer), making
+ * their unstyled text nearly invisible on the light background.
+ */
+body {
+  background-color: var(--body-bg);
+}
 
 @layer utilities {
   .group:hover .group-hover\:block {
@@ -103,7 +146,7 @@
 }
 
 .dapp-core-component__balanceStyles__balanceSymbol {
-  color: #0ac2ae !important;
+  color: theme('colors.brand.dark') !important;
 }
 
 .password-visibility-toggle {
@@ -120,6 +163,17 @@
   &:hover {
     opacity: 0.75;
   }
+}
+
+/* sdk-dapp mounts its real <mvx-wallet-connect> web component (from
+ * @multiversx/sdk-dapp-ui) into the 84x84 anchor div in XPortalHeroCard --
+ * its default internal layout may assume a full-viewport modal rather than
+ * an embedded card, so it's constrained to fill the anchor here. Exact
+ * fit/appearance verified live once a real project ID is configured. */
+mvx-wallet-connect {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
 .DraggableTags {

@@ -1,1 +1,1 @@
-export * from './IssueNftForm';
+export * from './IssueNftWizard';

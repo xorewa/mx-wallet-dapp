@@ -1,101 +1,106 @@
-import { useEffect } from 'react';
-import { Provider, useDispatch, useSelector } from 'react-redux';
-import { BrowserRouter as Router, Route, Routes } from 'react-router-dom';
-import { PersistGate } from 'redux-persist/integration/react';
+import { Provider } from 'react-redux';
 import {
-  AxiosInterceptor,
-  AxiosInterceptorContext,
-  DappProvider,
-  Layout,
-  Utilities
-} from 'components';
-import { apiTimeout, walletConnectV2ProjectId } from 'config';
-import { provider } from 'helpers/app';
-import { getWebviewToken } from 'lib';
-import { PageNotFound, Unlock } from 'pages';
-import { setIsWebview } from 'redux/slices';
-import { routeNames, routes } from 'routes';
-import { BatchTransactionsContextProvider } from 'wrappers';
-import { useSetupHrp } from './hooks';
-import { networkSelector } from './redux/selectors';
+  BrowserRouter as Router,
+  matchPath,
+  Route,
+  Routes,
+  useLocation
+} from 'react-router-dom';
+import { PersistGate } from 'redux-persist/integration/react';
+import { AxiosInterceptor } from 'components/AxiosInterceptor';
+import { AuthenticatedLayout, Layout } from 'components/Layout';
+import { Utilities } from 'components/Utilities';
+
+import { PageNotFound } from 'pages';
+import { routes } from 'routes';
 import { persistor, store } from './redux/store';
 
-const isWebview = Boolean(getWebviewToken());
+const useIsAuthenticatedRoute = () => {
+  const { pathname } = useLocation();
+
+  return routes.some((route) => {
+    if (matchPath(route.path, pathname)) {
+      return Boolean(route.authenticatedRoute);
+    }
+
+    return route.children?.some(
+      (child) =>
+        matchPath(child.path, pathname) && Boolean(route.authenticatedRoute)
+    );
+  });
+};
 
 const AppContent = () => {
-  const { activeNetwork } = useSelector(networkSelector);
-  useSetupHrp();
+  const isAuthenticatedRoute = useIsAuthenticatedRoute();
+  const ActiveLayout = isAuthenticatedRoute ? AuthenticatedLayout : Layout;
+  const location = useLocation();
+  // Tool routes (Sign Message, Faucet, Issue Token/NFT, Send, ...) are opened
+  // via navigate(path, { state: { backgroundLocation } }) from Sidebar/ActionRail,
+  // matching the reference's mechanism: the URL changes, but the page you were
+  // on keeps rendering (dimmed) behind the tool as a modal, instead of being
+  // replaced by it. See Sidebar.tsx/ActionRail.tsx for the navigation side.
+  const backgroundLocation = (
+    location.state as { backgroundLocation?: typeof location } | null
+  )?.backgroundLocation;
 
-  const dispatch = useDispatch();
-
-  useEffect(() => {
-    if (isWebview) {
-      dispatch(setIsWebview(true));
-    }
-  }, [isWebview]);
+  const baseRoutes = routes.filter((route) => !route.isToolModal);
+  const toolModalRoutes = routes.filter((route) => route.isToolModal);
 
   return (
-    <DappProvider
-      environment={activeNetwork.id}
-      externalProvider={isWebview ? undefined : provider}
-      customNetworkConfig={{
-        name: 'customConfig',
-        apiAddress: activeNetwork.apiAddress,
-        apiTimeout,
-        walletConnectV2ProjectId
-      }}
-      dappConfig={{
-        logoutRoute: routeNames.unlock,
-        shouldUseWebViewProvider: isWebview
-      }}
-      customComponents={{
-        transactionTracker: {
-          // uncomment this to use the custom transaction tracker
-          // component: TransactionsTracker,
-          props: {
-            onSuccess: (sessionId: string) => {
-              console.log(`Session ${sessionId} successfully completed`);
-            },
-            onFail: (sessionId: string, errorMessage: string) => {
-              console.log(`Session ${sessionId} failed. ${errorMessage ?? ''}`);
-            }
-          }
-        }
-      }}
-    >
-      <Layout>
-        <Routes>
-          <Route path={routeNames.unlock} element={<Unlock />} />
-          {routes.map((route) => (
+    <>
+      <ActiveLayout>
+        <Routes location={backgroundLocation || location}>
+          {baseRoutes.map((route) => (
             <Route
+              key={`route-key-${route.path}`}
               path={route.path}
-              key={`route-key-'${route.path}`}
               element={<route.component />}
-            />
+            >
+              {route.children?.map((child) => (
+                <Route
+                  key={`route-key-${route.path}-${child.path}`}
+                  path={child.path}
+                  element={<child.component />}
+                />
+              ))}
+            </Route>
           ))}
+          {/* Direct navigation/refresh with no background location: render
+              tool routes standalone inside the normal layout (no dimmed
+              page behind them, since there isn't one). */}
+          {!backgroundLocation &&
+            toolModalRoutes.map((route) => (
+              <Route
+                key={`route-key-${route.path}`}
+                path={route.path}
+                element={<route.component />}
+              />
+            ))}
           <Route path='*' element={<PageNotFound />} />
         </Routes>
         <Utilities />
-      </Layout>
-    </DappProvider>
+      </ActiveLayout>
+
+      {backgroundLocation && (
+        <Routes>
+          {toolModalRoutes.map((route) => (
+            <Route
+              key={`modal-route-key-${route.path}`}
+              path={route.path}
+              element={<route.component />}
+            />
+          ))}
+        </Routes>
+      )}
+    </>
   );
 };
 
 export const MainApp = () => {
-  const { activeNetwork } = useSelector(networkSelector);
-
   return (
-    <AxiosInterceptorContext.Provider>
-      <AxiosInterceptorContext.Interceptor
-        authenticatedDomains={activeNetwork.sampleAuthenticatedDomains}
-      >
-        <AxiosInterceptor>
-          <BatchTransactionsContextProvider>
-            <AppContent />
-          </BatchTransactionsContextProvider>
-        </AxiosInterceptor>
-      </AxiosInterceptorContext.Interceptor>
-    </AxiosInterceptorContext.Provider>
+    <AxiosInterceptor>
+      <AppContent />
+    </AxiosInterceptor>
   );
 };
 

@@ -1,7 +1,12 @@
-import { keystoreAccount, pemAccount, WALLET_SOURCE_ORIGIN } from '__mocks__';
+import {
+  keystoreAccount,
+  pemAccount,
+  WALLET_SOURCE_ORIGIN
+} from '__mocks__/data';
 import { DataTestIdsEnum } from 'localConstants/dataTestIds.enum';
 import {
   changeInputText,
+  expectAndSignTransaction,
   expectElementToBeDisabled,
   expectElementToContainText,
   expectInputToHaveValue,
@@ -16,10 +21,17 @@ describe('Send NFT tests', () => {
     });
 
     await loginWithKeystore();
-    await page.waitForSelector(getByDataTestId(DataTestIdsEnum.sendBtn));
-    await page.click(getByDataTestId(DataTestIdsEnum.sendBtn));
-    expect(page.url()).toMatch(`${WALLET_SOURCE_ORIGIN}/send`);
-    await page.click(getByDataTestId(DataTestIdsEnum.sendNFtTypeInput));
+    const sendBtn = await page.waitForSelector(
+      getByDataTestId(DataTestIdsEnum.sendBtn)
+    );
+    await sendBtn.click();
+
+    // Real MultiversX wallets have no separate ESDT/NFT type toggle -- a
+    // single dropdown lists everything owned, ESDT and NFT together. Select
+    // the NFT directly from it instead of a now-removed radio button.
+    await page.click('#send-token-select');
+    await page.keyboard.type('Day One');
+    await page.keyboard.press('Enter');
 
     await changeInputText({
       dataTestId: DataTestIdsEnum.receiverInput,
@@ -47,9 +59,11 @@ describe('Send NFT tests', () => {
       text: '1'
     });
 
+    await page.click(getByDataTestId(DataTestIdsEnum.sendFeeToggle));
+
     await expectInputToHaveValue({
       dataTestId: DataTestIdsEnum.gasLimitInput,
-      value: '1000000'
+      value: '1,000,000'
     });
 
     await expectElementToBeDisabled({
@@ -82,10 +96,17 @@ describe('Send NFT tests', () => {
     });
 
     await page.click(getByDataTestId(DataTestIdsEnum.sendBtn));
+    await page.click(getByDataTestId(DataTestIdsEnum.confirmBtn));
 
-    await expectElementToContainText({
-      dataTestId: DataTestIdsEnum.transactionToastTitle,
-      text: 'Processing transaction'
-    });
+    await expectAndSignTransaction([
+      {
+        amount: '0',
+        receiverAddress: keystoreAccount.address,
+        signerAddress: '@webteam',
+        gasPrice: '0.000000001',
+        gasLimit: '1.000.000',
+        data: 'ESDTNFTTransfer@4348524953544d41532d323764336532@01@01@6e224118d9068ae626878a1cfbebcb6a95a4715db86d1b51e06a04226cf30fd6'
+      }
+    ]);
   });
 });

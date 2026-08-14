@@ -1,185 +1,138 @@
 import classNames from 'classnames';
-import Select from 'react-select';
-import { Button, MxLink } from 'components';
-import { capitalize, getFormHasError } from 'helpers';
+import { Button } from 'components/Button';
 import {
-  DataTestIdsEnum,
-  DEVNET_CHAIN_ID,
-  MAINNET_CHAIN_ID,
-  TESTNET_CHAIN_ID
-} from 'localConstants';
-import { routeNames } from 'routes';
-import { EnvironmentsEnum, SendTypeEnum } from 'types';
+  FeaturePageLayout,
+  featurePageLayoutActionRowClassName,
+  featurePageLayoutCancelClassName,
+  featurePageLayoutCommitClassName,
+  featurePageLayoutFieldLabelClassName as fieldLabelClassName,
+  featurePageLayoutFieldWellClassName as fieldWellClassName
+} from 'components/Layout/FeaturePageLayout';
+import { MxLink } from 'components/MxLink';
+import { TokenPickerButton } from 'components/TokenPickerButton';
+import { TransactionProcessingScreen } from 'components/TransactionProcessingScreen';
+import { useCloseToolModal } from 'hooks';
+import { DataTestIdsEnum, RouteNamesEnum } from 'localConstants';
+import { getFormHasError } from 'utils';
 import { useRegisterTokenForm } from '../hooks';
 import { RegisterTokenFormFieldsEnum } from '../types';
 
 export const RegisterTokenForm = () => {
   const {
     formik,
-    handleOnSendTypeChange,
-    handleChainChange,
     isLoading,
-    isNFT,
-    tokenOptions
+    tokenOptions,
+    transactionStatus,
+    resetTransactionStatus
   } = useRegisterTokenForm();
-
-  const chainOptions = [
-    {
-      label: capitalize(EnvironmentsEnum.devnet),
-      value: DEVNET_CHAIN_ID
-    },
-    {
-      label: capitalize(EnvironmentsEnum.testnet),
-      value: TESTNET_CHAIN_ID
-    },
-    {
-      label: capitalize(EnvironmentsEnum.mainnet),
-      value: MAINNET_CHAIN_ID
-    }
-  ];
+  const closeToolModal = useCloseToolModal();
 
   const checkFormHasError = getFormHasError(formik);
   const hasContractError = checkFormHasError(
     RegisterTokenFormFieldsEnum.contract
   );
 
+  if (transactionStatus !== 'idle') {
+    return (
+      <FeaturePageLayout title='Import an existing asset'>
+        <TransactionProcessingScreen
+          status={transactionStatus}
+          successMessage='Token registered! It will show up once confirmed on-chain.'
+          failMessage='Token registration failed. Please check your balance and try again.'
+          onDone={closeToolModal}
+          onTryAgain={resetTransactionStatus}
+        />
+      </FeaturePageLayout>
+    );
+  }
+
+  const selectedToken = formik.values[RegisterTokenFormFieldsEnum.token];
+
   return (
-    <form onSubmit={formik.handleSubmit}>
-      <div className='flex flex-col gap-4 h-full'>
-        <div className='flex flex-col'>
-          <label
-            htmlFor={RegisterTokenFormFieldsEnum.contract}
-            className='block text-sm font-bold mb-2'
-          >
-            Receiver:
-          </label>
-          <input
-            className={classNames(
-              'block w-full p-2 text-sm text-gray-700 placeholder-gray-400 border border-gray-300 rounded',
-              {
-                'border-red-600': hasContractError
-              }
-            )}
-            data-testid={DataTestIdsEnum.contractInput}
-            id={RegisterTokenFormFieldsEnum.contract}
-            name={RegisterTokenFormFieldsEnum.contract}
-            onBlur={formik.handleBlur}
-            onChange={formik.handleChange}
-            placeholder='Enter contract'
-            value={formik.values[RegisterTokenFormFieldsEnum.contract]}
-          />
-          {hasContractError && (
-            <div
-              className='text-red-600 text-sm mt-1'
-              data-testid={DataTestIdsEnum.contractError}
+    <FeaturePageLayout
+      title='Import an existing asset'
+      stepLabel='Cross-chain asset'
+    >
+      <form onSubmit={formik.handleSubmit}>
+        <div className='flex flex-col gap-[18px]'>
+          <p className='text-[13.5px] leading-[1.6] text-canopy-offDim'>
+            Registers an asset that already exists on another chain so it can
+            move here. Registration isn't creation — tokens are created on
+            RWAplatform or MRVplatform using this wallet's address.
+          </p>
+          <div>
+            <label
+              htmlFor={RegisterTokenFormFieldsEnum.contract}
+              className={classNames(fieldLabelClassName, 'mb-[7px]')}
             >
-              {formik.errors[RegisterTokenFormFieldsEnum.contract]}
-            </div>
-          )}
-        </div>
-        <div className='flex flex-col'>
-          <label
-            htmlFor={RegisterTokenFormFieldsEnum.type}
-            className='block text-sm font-bold mb-2'
-          >
-            Type:
-          </label>
-          <div className='flex flex-row gap-4'>
-            <div>
-              <input
-                checked={!isNFT}
-                className='mr-2'
-                data-testid={DataTestIdsEnum.sendEsdtTypeInput}
-                id={SendTypeEnum.esdt}
-                name={RegisterTokenFormFieldsEnum.type}
-                onChange={handleOnSendTypeChange(SendTypeEnum.esdt)}
-                type='radio'
-                value={SendTypeEnum.esdt}
-              />
-              <label htmlFor={SendTypeEnum.esdt} className='text-sm'>
-                {SendTypeEnum.esdt}
-              </label>
-            </div>
-            <div>
-              <input
-                checked={isNFT}
-                className='mr-2'
-                data-testid={DataTestIdsEnum.sendNFtTypeInput}
-                id={SendTypeEnum.nft}
-                name={RegisterTokenFormFieldsEnum.type}
-                onChange={handleOnSendTypeChange(SendTypeEnum.nft)}
-                type='radio'
-                value={SendTypeEnum.nft}
-              />
-              <label htmlFor={SendTypeEnum.nft} className='text-sm'>
-                {SendTypeEnum.nft}
-              </label>
-            </div>
-          </div>
-        </div>
-        <div className='flex flex-col'>
-          <label
-            htmlFor={RegisterTokenFormFieldsEnum.chainId}
-            className='block text-sm font-bold mb-2'
-          >
-            Chain:
-          </label>
-          <div className='flex flex-col'>
-            <Select
-              className='text-sm text-gray-700 placeholder-gray-400'
-              options={chainOptions}
-              name={RegisterTokenFormFieldsEnum.chainId}
-              onChange={handleChainChange}
-              onBlur={() =>
-                formik.setFieldTouched(
-                  RegisterTokenFormFieldsEnum.chainId,
-                  true
-                )
-              }
-              value={formik.values[RegisterTokenFormFieldsEnum.chainId]}
+              Registrar contract
+            </label>
+            <input
+              className={classNames(fieldWellClassName, {
+                'border-danger-600': hasContractError
+              })}
+              data-testid={DataTestIdsEnum.contractInput}
+              id={RegisterTokenFormFieldsEnum.contract}
+              name={RegisterTokenFormFieldsEnum.contract}
+              onBlur={formik.handleBlur}
+              onChange={formik.handleChange}
+              placeholder='Enter registrar contract'
+              value={formik.values[RegisterTokenFormFieldsEnum.contract]}
             />
+            {hasContractError && (
+              <div
+                className='mt-1.5 text-sm text-danger-600'
+                data-testid={DataTestIdsEnum.contractError}
+              >
+                {formik.errors[RegisterTokenFormFieldsEnum.contract]}
+              </div>
+            )}
           </div>
-        </div>
-        <div className='flex flex-col'>
-          <label
-            htmlFor={RegisterTokenFormFieldsEnum.token}
-            className='block text-sm font-bold mb-2'
-          >
-            Token:
-          </label>
-          <div className='flex flex-col'>
-            <Select
-              className='text-sm text-gray-700 placeholder-gray-400'
-              isLoading={isLoading}
+          <div>
+            <label
+              htmlFor={RegisterTokenFormFieldsEnum.token}
+              className={classNames(fieldLabelClassName, 'mb-[7px]')}
+            >
+              Asset
+            </label>
+            <TokenPickerButton
               options={tokenOptions}
-              name={RegisterTokenFormFieldsEnum.token}
+              value={selectedToken}
+              isLoading={isLoading}
               onChange={(option) =>
                 formik.setFieldValue(RegisterTokenFormFieldsEnum.token, option)
               }
               onBlur={() =>
                 formik.setFieldTouched(RegisterTokenFormFieldsEnum.token, true)
               }
-              value={formik.values[RegisterTokenFormFieldsEnum.token]}
+              triggerClassName='w-full'
+              listClassName='w-full'
+              triggerTestId={DataTestIdsEnum.registerTokenAssetPicker}
             />
+            <p className='mt-1.5 text-[12.5px] text-canopy-offDim'>
+              The list covers everything this account holds — tokens and NFTs
+              alike, so there's no type toggle to get wrong.
+            </p>
           </div>
         </div>
-      </div>
-      <div className='mt-4 flex flex-col align-middle'>
-        <Button
-          className='mt-4 mx-auto rounded-lg bg-blue-600 px-4 py-2 text-white'
-          data-testid={DataTestIdsEnum.sendBtn}
-          type='submit'
-        >
-          Send
-        </Button>
-        <MxLink
-          className='block w-full mt-2 px-4 py-2 text-sm text-center text-blue-600'
-          data-testid={DataTestIdsEnum.cancelBtn}
-          to={routeNames.dashboard}
-        >
-          Cancel
-        </MxLink>
-      </div>
-    </form>
+
+        <div className={featurePageLayoutActionRowClassName}>
+          <MxLink
+            className={featurePageLayoutCancelClassName}
+            data-testid={DataTestIdsEnum.cancelBtn}
+            to={RouteNamesEnum.dashboard}
+          >
+            Cancel
+          </MxLink>
+          <Button
+            className={featurePageLayoutCommitClassName}
+            data-testid={DataTestIdsEnum.sendBtn}
+            type='submit'
+          >
+            Import {selectedToken?.label ?? 'asset'}
+          </Button>
+        </div>
+      </form>
+    </FeaturePageLayout>
   );
 };

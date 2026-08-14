@@ -1,69 +1,64 @@
 import { useEffect } from 'react';
-import { MxLink, OutputContainer } from 'components';
-import { useGetAccountInfo } from 'lib';
-import { DataTestIdsEnum } from 'localConstants';
+import classNames from 'classnames';
+import { useSelector } from 'react-redux';
+import { OutputContainer } from 'components/OutputContainer';
+import { useGetAccountInfo } from 'lib/sdkDapp';
 import { useLazyGetNftsQuery } from 'redux/endpoints';
-import { routeNames } from 'routes';
+import { networkSelector } from 'redux/selectors';
 import { NFTRow } from './components';
+import { CanopyEmptyState } from '../../components';
+import { useCappedList } from '../../hooks';
 
-export const NFTs = () => {
+interface NFTsProps {
+  // The Dashboard widget shows a capped preview with a "View All" link to
+  // the full /nfts page, which renders this same component uncapped.
+  capped?: boolean;
+}
+
+// Truncation feedback ("+N more") used to live here too, duplicating the
+// CanopyPanel header's own "View All" -- both pointed at the exact same
+// /nfts destination, so it was redundant rather than a genuinely different
+// affordance. Dropped in favor of the single header action -- consistent
+// with Tokens/Transactions, which likewise render nothing below the list
+// once there's nothing more to show.
+export const NFTs = ({ capped = true }: NFTsProps) => {
   const { websocketEvent, address } = useGetAccountInfo();
   const [fetchNFTs, { data: nftsData, isLoading }] = useLazyGetNftsQuery();
+  const { activeNetwork } = useSelector(networkSelector);
+  const { visibleItems } = useCappedList(nftsData, capped ? 5 : Infinity);
 
   useEffect(() => {
     fetchNFTs({ address });
-  }, [address, websocketEvent]);
+  }, [address, websocketEvent, activeNetwork]);
 
+  // Create NFT already lives in the sidebar's Tools group -- dropped here
+  // to avoid duplicating that entry point inside the panel itself.
   if (!isLoading && nftsData?.length === 0) {
     return (
-      <div className='flex flex-col'>
-        <OutputContainer>
-          <p className='text-gray-400'>No NFTs found</p>
-        </OutputContainer>
-        <div className='mt-5 flex flex-row gap-4'>
-          <MxLink
-            className='inline-block rounded-lg bg-blue-600 px-4 py-2 text-sm text-white'
-            data-testid={DataTestIdsEnum.issueNftBtn}
-            to={routeNames.createNft}
-          >
-            Create NFT
-          </MxLink>
-          <MxLink
-            className='inline-block rounded-lg bg-blue-600 px-4 py-2 text-sm text-white'
-            data-testid={DataTestIdsEnum.issueCollectionBtn}
-            to={routeNames.issueCollection}
-          >
-            Issue Collection
-          </MxLink>
-        </div>
-      </div>
+      <CanopyEmptyState
+        headline='No NFTs or SFTs owned!'
+        description='Your NFTs and SFTs will appear here.'
+      />
     );
   }
 
   return (
-    <div className='flex flex-col'>
+    <div
+      // Tight 20px inset matches the Dashboard panel card in the mockup;
+      // the standalone /nfts page has no card border around this widget,
+      // so it keeps the old roomier inset there (capped=false) until
+      // Step 12 gives that page its own real layout.
+      className={classNames('flex flex-col font-canopySans', {
+        'px-5 pb-5': capped,
+        'p-[22px]': !capped
+      })}
+    >
       <OutputContainer
         isLoading={isLoading}
-        className='p-0 max-h-screen flex flex-wrap justify-center gap-3 py-3'
+        className='p-0 max-h-screen flex flex-wrap gap-3.5'
       >
-        {nftsData?.map((nft) => <NFTRow key={nft.identifier} nft={nft} />)}
+        {visibleItems?.map((nft) => <NFTRow key={nft.identifier} nft={nft} />)}
       </OutputContainer>
-      <div className='mt-5 flex flex-row gap-4'>
-        <MxLink
-          className='inline-block rounded-lg bg-blue-600 px-4 py-2 text-sm text-white'
-          data-testid={DataTestIdsEnum.issueNftBtn}
-          to={routeNames.createNft}
-        >
-          Create NFT
-        </MxLink>
-        <MxLink
-          className='inline-block rounded-lg bg-blue-600 px-4 py-2 text-sm text-white'
-          data-testid={DataTestIdsEnum.issueCollectionBtn}
-          to={routeNames.issueCollection}
-        >
-          Issue Collection
-        </MxLink>
-      </div>
     </div>
   );
 };

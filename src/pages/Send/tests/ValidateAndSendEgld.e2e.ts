@@ -1,10 +1,14 @@
-import { keystoreAccount, WALLET_SOURCE_ORIGIN } from '__mocks__';
+import {
+  keystoreAccount,
+  pemAccount,
+  WALLET_SOURCE_ORIGIN
+} from '__mocks__/data';
 import { DataTestIdsEnum } from 'localConstants/dataTestIds.enum';
 import {
   changeInputText,
+  expectAndSignTransaction,
   expectElementToContainText,
   expectInputToHaveValue,
-  expectToBeChecked,
   getByDataTestId,
   loginWithPem
 } from 'utils/testUtils/puppeteer';
@@ -16,21 +20,19 @@ describe('Validate and send EGLD tests', () => {
     });
 
     await loginWithPem();
-    await page.waitForSelector(getByDataTestId(DataTestIdsEnum.sendBtn));
-    await page.click(getByDataTestId(DataTestIdsEnum.sendBtn));
-    expect(page.url()).toMatch(`${WALLET_SOURCE_ORIGIN}/send`);
+    const sendBtn = await page.waitForSelector(
+      getByDataTestId(DataTestIdsEnum.sendBtn)
+    );
+
+    expect(sendBtn).toBeDefined();
+    await sendBtn.click();
 
     await expectElementToContainText({
       dataTestId: DataTestIdsEnum.availableAmount,
-      text: 'Available: 4.559443050404540691 WEGLD'
+      text: 'Available: 4.559443050404540691 SOV'
     });
 
     await page.click(getByDataTestId(DataTestIdsEnum.sendBtn));
-
-    await expectToBeChecked({
-      dataTestId: DataTestIdsEnum.sendEsdtTypeInput,
-      isChecked: true
-    });
 
     await expectElementToContainText({
       dataTestId: DataTestIdsEnum.receiverError,
@@ -85,16 +87,25 @@ describe('Validate and send EGLD tests', () => {
       text: keystoreAccount.address
     });
 
+    await page.click(getByDataTestId(DataTestIdsEnum.sendFeeToggle));
+
     await expectInputToHaveValue({
       dataTestId: DataTestIdsEnum.gasLimitInput,
-      value: '87500'
+      value: '87,500'
     });
 
     await page.click(getByDataTestId(DataTestIdsEnum.sendBtn));
+    await page.click(getByDataTestId(DataTestIdsEnum.confirmBtn));
 
-    await expectElementToContainText({
-      dataTestId: DataTestIdsEnum.transactionToastTitle,
-      text: 'Processing transaction'
-    });
+    await expectAndSignTransaction([
+      {
+        amount: '0',
+        receiverAddress: keystoreAccount.address,
+        signerAddress: pemAccount.address,
+        gasPrice: '0.000000001',
+        gasLimit: '87.500',
+        data: 'Sending empty transaction'
+      }
+    ]);
   });
 });

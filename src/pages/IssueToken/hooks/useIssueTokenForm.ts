@@ -1,23 +1,26 @@
+import { useEffect, useState } from 'react';
 import { useFormik } from 'formik';
-import { object, string } from 'yup';
+import { boolean, object, string } from 'yup';
 import { useSendTransactions } from 'hooks';
 import {
-  useGetAccount,
-  useGetNetworkConfig,
-  maxDecimals,
-  stringIsFloat,
   Address,
   TokenManagementTransactionsFactory,
-  TransactionsFactoryConfig,
-  parseAmount
-} from 'lib';
+  TransactionsFactoryConfig
+} from 'lib/sdkCore';
+import { useGetAccount, useGetNetworkConfig } from 'lib/sdkDapp/sdkDapp.hooks';
+import { maxDecimals } from 'lib/sdkDapp/sdkDapp.utils';
+import { stringIsFloat, parseAmount } from 'lib/sdkDappUtils/sdkDappUtils';
+import { DECIMALS } from 'lib/sdkDappUtils/sdkDappUtils.constants';
 
-import { DECIMALS } from 'localConstants';
 import { IssueTokenFieldsEnum } from '../types';
+
+export type IssueTokenWizardStepType = 'details' | 'review';
 
 export const useIssueTokenForm = () => {
   const { address } = useGetAccount();
-  const { sendTransactions } = useSendTransactions();
+  const [step, setStep] = useState<IssueTokenWizardStepType>('details');
+  const { sendTransactions, transactionStatus, resetTransactionStatus } =
+    useSendTransactions();
 
   const {
     network: { chainId }
@@ -32,7 +35,13 @@ export const useIssueTokenForm = () => {
       [IssueTokenFieldsEnum.tokenName]: '',
       [IssueTokenFieldsEnum.tokenTicker]: '',
       [IssueTokenFieldsEnum.numDecimals]: 18,
-      [IssueTokenFieldsEnum.mintedValue]: ''
+      [IssueTokenFieldsEnum.mintedValue]: '',
+      [IssueTokenFieldsEnum.canFreeze]: true,
+      [IssueTokenFieldsEnum.canWipe]: true,
+      [IssueTokenFieldsEnum.canPause]: true,
+      [IssueTokenFieldsEnum.canChangeOwner]: true,
+      [IssueTokenFieldsEnum.canUpgrade]: true,
+      [IssueTokenFieldsEnum.canAddSpecialRoles]: true
     },
     validationSchema: object().shape({
       tokenName: string()
@@ -64,10 +73,16 @@ export const useIssueTokenForm = () => {
         )
         .test('isValidNumber', 'Invalid number', (value) =>
           Boolean(value && stringIsFloat(value))
-        )
+        ),
+      canFreeze: boolean(),
+      canWipe: boolean(),
+      canPause: boolean(),
+      canChangeOwner: boolean(),
+      canUpgrade: boolean(),
+      canAddSpecialRoles: boolean()
     }),
     onSubmit: async (values) => {
-      const transaction = factory.createTransactionForIssuingFungible(
+      const transaction = await factory.createTransactionForIssuingFungible(
         new Address(address),
         {
           tokenName: values.tokenName,
@@ -76,19 +91,55 @@ export const useIssueTokenForm = () => {
             parseAmount(values.mintedValue, values.numDecimals)
           ),
           numDecimals: BigInt(values.numDecimals),
-          canFreeze: true,
-          canWipe: true,
-          canPause: true,
-          canChangeOwner: true,
-          canUpgrade: true,
-          canAddSpecialRoles: true
+          canFreeze: values.canFreeze,
+          canWipe: values.canWipe,
+          canPause: values.canPause,
+          canChangeOwner: values.canChangeOwner,
+          canUpgrade: values.canUpgrade,
+          canAddSpecialRoles: values.canAddSpecialRoles
         }
       );
 
       await sendTransactions([transaction]);
-      formik.resetForm();
     }
   });
 
-  return formik;
+  // Only reset the form once the transaction is confirmed on-chain — resetting
+  // unconditionally right after sendTransactions() hid both success (no
+  // confirmation shown) and failure (form silently cleared as if it worked).
+  useEffect(() => {
+    if (transactionStatus === 'success') {
+      formik.resetForm();
+      setStep('details');
+    }
+  }, [transactionStatus]);
+
+  // Step transitions are explicit button clicks, never native form
+  // submission -- same pattern as Send's useSendForm.goToSummary. Step 1's
+  // commit button validates and advances without triggering formik's
+  // onSubmit (the real broadcast), which only fires from step 2's Confirm.
+  const goToReview = async () => {
+    const errors = await formik.validateForm();
+    formik.setTouched({
+      [IssueTokenFieldsEnum.tokenName]: true,
+      [IssueTokenFieldsEnum.tokenTicker]: true,
+      [IssueTokenFieldsEnum.mintedValue]: true,
+      [IssueTokenFieldsEnum.numDecimals]: true
+    });
+
+    if (Object.keys(errors).length === 0) {
+      setStep('review');
+    }
+  };
+
+  const goToDetails = () => setStep('details');
+
+  return {
+    formik,
+    goToDetails,
+    goToReview,
+    step,
+    transactionStatus,
+    resetTransactionStatus
+  };
 };

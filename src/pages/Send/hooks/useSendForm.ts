@@ -1,46 +1,81 @@
-import { ChangeEventHandler, useEffect, useState } from 'react';
+import { ChangeEventHandler, useEffect, useMemo, useState } from 'react';
 import BigNumber from 'bignumber.js';
 import { useFormik } from 'formik';
 import { useSearchParams } from 'react-router-dom';
 import { number, object, string } from 'yup';
-import { getSelectedTokenBalance } from 'helpers';
-import { useSendTransactions, useTokenOptions } from 'hooks';
+import { useDrwaTokenCheck, useSendTransactions, useTokenOptions } from 'hooks';
 import {
-  prepareTransaction,
   getEgldLabel,
   useGetAccountInfo,
   useGetNetworkConfig,
+  addressIsValid,
+  GAS_LIMIT,
+  GAS_PRICE
+} from 'lib/sdkDapp';
+import {
+  prepareTransaction,
   computeNftDataField,
   computeTokenDataField,
   calculateNftGasLimit,
-  addressIsValid,
-  calculateGasLimit
-} from 'lib';
-import {
-  DECIMALS,
-  GAS_LIMIT,
-  GAS_PRICE,
-  SearchParamsEnum
-} from 'localConstants';
-import { SendTypeEnum, TokenOptionType, PartialNftType } from 'types';
+  calculateGasLimit,
+  PartialNftType
+} from 'lib/sdkDappForm';
+import { DECIMALS } from 'lib/sdkDappUtils';
+import { SearchParamsEnum } from 'localConstants';
+import { DrwaTokenPolicyType, SendTypeEnum, TokenOptionType } from 'types';
+import { getSelectedTokenBalance } from 'utils';
+import { getDrwaSendState } from '../helpers/getDrwaSendState';
 import { FormFieldsEnum } from '../types';
+
+const getDrwaPolicyFromToken = (
+  token: unknown
+): DrwaTokenPolicyType | undefined => {
+  if (!token || typeof token !== 'object' || !('drwa' in token)) {
+    return undefined;
+  }
+
+  return (token as { drwa?: DrwaTokenPolicyType }).drwa;
+};
+
+export type SendWizardStepType = 'details' | 'summary';
 
 export const useSendForm = () => {
   const { address, account } = useGetAccountInfo();
   const {
     network: { chainId }
   } = useGetNetworkConfig();
-  const { sendTransactions } = useSendTransactions();
+  const { sendTransactions, transactionStatus, resetTransactionStatus } =
+    useSendTransactions();
   const [searchParams, setSearchParams] = useSearchParams();
   const tokenIdParam = searchParams.get(SearchParamsEnum.tokenId);
-  const isNftParam = searchParams.get(SearchParamsEnum.isNFT);
-  const [sendType, setSendType] = useState(
-    isNftParam ? SendTypeEnum.nft : SendTypeEnum.esdt
-  );
+  const [step, setStep] = useState<SendWizardStepType>('details');
 
   const egldLabel = getEgldLabel();
-  const isNFT = sendType === SendTypeEnum.nft;
-  const { tokenOptions, isLoading, tokens } = useTokenOptions({ sendType });
+  // Real MultiversX wallets have no separate ESDT/NFT type toggle -- a single
+  // token selector lists everything the account owns, and which kind of
+  // asset is selected is a property of the chosen option, not a pre-set UI
+  // mode. `getTokenOptionsByType`/`allTokens` are called for BOTH types here
+  // and merged -- this doesn't change useTokenOptions itself (still used
+  // elsewhere, e.g. SovereignTransfer, with its own single-type list), only
+  // how Send composes it.
+  const { getTokenOptionsByType, allTokens, isLoading } = useTokenOptions({
+    sendType: SendTypeEnum.esdt
+  });
+
+  const tokenOptions: TokenOptionType[] = useMemo(
+    () => [
+      ...getTokenOptionsByType(SendTypeEnum.esdt).map((option) => ({
+        ...option,
+        isNFT: false
+      })),
+      ...getTokenOptionsByType(SendTypeEnum.nft).map((option) => ({
+        ...option,
+        isNFT: true
+      }))
+    ],
+    [allTokens]
+  );
+
   const defaultTokenOption = tokenIdParam
     ? tokenOptions?.find((option) => option.value === tokenIdParam)
     : tokenOptions?.[0];
@@ -51,8 +86,7 @@ export const useSendForm = () => {
       [FormFieldsEnum.data]: '',
       [FormFieldsEnum.gasLimit]: GAS_LIMIT,
       [FormFieldsEnum.receiver]: '',
-      [FormFieldsEnum.token]: defaultTokenOption,
-      [FormFieldsEnum.type]: SendTypeEnum.esdt
+      [FormFieldsEnum.token]: defaultTokenOption
     },
     validationSchema: object({
       [FormFieldsEnum.receiver]: string()
@@ -64,25 +98,37 @@ export const useSendForm = () => {
         .test(
           'differentSender',
           'Receiver should be different than current account',
-          (value) => !value || !isNFT || value !== address
+          // Regular function (not arrow) so `this.parent` resolves to the
+          // sibling fields of this same validationSchema object -- reading
+          // formik.values here instead would close over `formik` before
+          // useFormik() has returned it (a genuine circular reference, since
+          // isNFT now comes from the selected token in form state rather
+          // than a separate pre-formik `sendType` variable).
+          function (value) {
+            const token = this.parent[FormFieldsEnum.token] as
+              | TokenOptionType
+              | undefined;
+            return !value || !token?.isNFT || value !== address;
+          }
         )
         .required('Receiver is required'),
       [FormFieldsEnum.amount]: number()
         .required('Amount is required')
         .min(0, 'Amount must be greater than or equal to 0')
-        .test('insufficientBalance', 'Insufficient balance', (value) => {
-          if (!value || !formik.values[FormFieldsEnum.token]) {
+        .test('insufficientBalance', 'Insufficient balance', function (value) {
+          const selectedTokenOption = this.parent[FormFieldsEnum.token] as
+            | TokenOptionType
+            | undefined;
+
+          if (!value || !selectedTokenOption) {
             return true;
           }
 
-          const selectedTokenOption = formik.values[
-            FormFieldsEnum.token
-          ] as TokenOptionType;
-
           const selectedTokenBalance = getSelectedTokenBalance({
-            isNFT,
+            isNFT: Boolean(selectedTokenOption?.isNFT),
             selectedToken: selectedTokenOption?.value,
-            tokens
+            tokens: allTokens,
+            addCommas: false
           });
 
           return new BigNumber(selectedTokenBalance).isGreaterThanOrEqualTo(
@@ -92,10 +138,23 @@ export const useSendForm = () => {
       [FormFieldsEnum.gasLimit]: number()
         .required('Gas limit is required')
         .positive('Gas limit must be a positive number'),
-      [FormFieldsEnum.token]: object().nullable().required('Token is required'),
-      [FormFieldsEnum.type]: string().required('Type is required')
+      [FormFieldsEnum.token]: object().nullable().required('Token is required')
     }),
     onSubmit: async (values) => {
+      const isNFT = Boolean(values[FormFieldsEnum.token]?.isNFT);
+      const submittedToken = allTokens?.find(
+        (token) => token.identifier === values[FormFieldsEnum.token]?.value
+      );
+      const submittedDrwaPolicy = getDrwaPolicyFromToken(submittedToken);
+      const { isBlocked } = getDrwaSendState({
+        isDrwaToken: Boolean(submittedDrwaPolicy?.regulated),
+        drwaPolicy: submittedDrwaPolicy
+      });
+
+      if (isBlocked) {
+        return;
+      }
+
       const isEgldSend = values[FormFieldsEnum.token]?.value === egldLabel;
 
       const transaction = prepareTransaction({
@@ -111,36 +170,64 @@ export const useSendForm = () => {
       });
 
       await sendTransactions([transaction]);
-
-      formik.resetForm();
     }
   });
 
-  const selectedToken = tokens?.find(
+  const isNFT = Boolean(formik.values[FormFieldsEnum.token]?.isNFT);
+
+  // Only reset the form once the transaction is confirmed on-chain — resetting
+  // unconditionally right after sendTransactions() hid both success (no
+  // confirmation shown) and failure (form silently cleared as if it worked).
+  useEffect(() => {
+    if (transactionStatus === 'success') {
+      formik.resetForm();
+      setStep('details');
+    }
+  }, [transactionStatus]);
+
+  const selectedToken = allTokens?.find(
     (token) => token.identifier === formik.values[FormFieldsEnum.token]?.value
   );
+  const selectedDrwaToken = { drwa: getDrwaPolicyFromToken(selectedToken) };
+  const { isDrwaToken, drwaPolicy } = useDrwaTokenCheck(selectedDrwaToken);
+  const { notice: drwaSendNotice, isBlocked: isDrwaSendBlocked } =
+    getDrwaSendState({
+      isDrwaToken,
+      drwaPolicy
+    });
 
   const isEgldToken = selectedToken?.identifier === egldLabel;
   const availableAmount = getSelectedTokenBalance({
     isNFT,
     selectedToken: formik.values[FormFieldsEnum.token]?.value,
-    tokens
+    tokens: allTokens
   });
 
-  const canEditNftAmount = new BigNumber(availableAmount).isGreaterThan(1);
+  // Math, not display -- needs the raw (comma-free) balance, same reasoning
+  // as the insufficientBalance validation test above.
+  const rawAvailableAmount = getSelectedTokenBalance({
+    isNFT,
+    selectedToken: formik.values[FormFieldsEnum.token]?.value,
+    tokens: allTokens,
+    addCommas: false
+  });
+  const canEditNftAmount = new BigNumber(rawAvailableAmount).isGreaterThan(1);
 
   const resetFormAndGetBalance = () => {
     const balance = defaultTokenOption
       ? getSelectedTokenBalance({
-          isNFT,
+          isNFT: Boolean(defaultTokenOption.isNFT),
           selectedToken: defaultTokenOption.value,
-          tokens
+          tokens: allTokens
         })
       : '';
 
     formik.setFieldValue(FormFieldsEnum.data, '');
     formik.setFieldValue(FormFieldsEnum.token, defaultTokenOption);
-    formik.setFieldValue(FormFieldsEnum.amount, isNFT ? balance : '0');
+    formik.setFieldValue(
+      FormFieldsEnum.amount,
+      defaultTokenOption?.isNFT ? balance : '0'
+    );
     formik.setFieldValue(FormFieldsEnum.gasLimit, GAS_LIMIT);
 
     return balance;
@@ -162,15 +249,6 @@ export const useSendForm = () => {
     return formik.handleChange(event);
   };
 
-  const handleOnSendTypeChange: (
-    sendType: SendTypeEnum
-  ) => ChangeEventHandler<HTMLInputElement> =
-    (selectedType: SendTypeEnum) => (event) => {
-      setSendType(selectedType);
-
-      return formik.handleChange(event);
-    };
-
   useEffect(() => {
     const formTokenValue = formik.values[FormFieldsEnum.token]?.value;
     const selectedTokenValue = defaultTokenOption?.value;
@@ -181,27 +259,6 @@ export const useSendForm = () => {
       setSearchParams();
     }
   }, [defaultTokenOption, tokenIdParam]);
-
-  useEffect(() => {
-    const balance = resetFormAndGetBalance();
-
-    if (!defaultTokenOption || !isNFT) {
-      return;
-    }
-
-    const defaultToken = tokens?.find(
-      (token) => token.identifier === defaultTokenOption.value
-    );
-
-    const data = computeNftDataField({
-      nft: defaultToken as PartialNftType,
-      amount: balance,
-      receiver: formik.values[FormFieldsEnum.receiver],
-      errors: false
-    });
-
-    formik.setFieldValue(FormFieldsEnum.data, data);
-  }, [sendType]);
 
   const calculateDataFieldAndGasLimit = () => {
     if (!selectedToken) {
@@ -244,15 +301,42 @@ export const useSendForm = () => {
     formik.values[FormFieldsEnum.token]
   ]);
 
+  // Step transitions are explicit button clicks, never native form
+  // submission -- this is what lets step 1's Continue button validate and
+  // advance without triggering formik's onSubmit (the real broadcast),
+  // which only fires from step 2's Confirm button.
+  const goToSummary = async () => {
+    const errors = await formik.validateForm();
+    formik.setTouched({
+      [FormFieldsEnum.receiver]: true,
+      [FormFieldsEnum.amount]: true,
+      [FormFieldsEnum.token]: true,
+      [FormFieldsEnum.gasLimit]: true
+    });
+
+    if (Object.keys(errors).length === 0 && !isDrwaSendBlocked) {
+      setStep('summary');
+    }
+  };
+
+  const goToDetails = () => setStep('details');
+
   return {
     availableAmount,
+    rawAvailableAmount,
     canEditNftAmount,
     formik,
+    goToDetails,
+    goToSummary,
     handleOnDataChange,
-    handleOnSendTypeChange,
+    drwaSendNotice,
+    isDrwaSendBlocked,
     isEgldToken,
     isLoading,
     isNFT,
-    tokenOptions
+    step,
+    tokenOptions,
+    transactionStatus,
+    resetTransactionStatus
   };
 };

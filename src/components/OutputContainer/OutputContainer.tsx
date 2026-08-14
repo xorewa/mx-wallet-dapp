@@ -1,7 +1,7 @@
 import type { PropsWithChildren } from 'react';
 import classNames from 'classnames';
-import { Loader } from 'components';
 import { WithClassnameType } from 'types';
+import { Loader } from '../Loader';
 
 interface OutputContainerPropsType
   extends PropsWithChildren,
@@ -15,7 +15,7 @@ export const OutputContainer = (props: OutputContainerPropsType) => {
   return (
     <div
       className={classNames(
-        'text-sm border border-gray-200 rounded overflow-auto output-container',
+        'text-sm border border-neutral-800 rounded overflow-auto output-container',
         className
       )}
       data-testid={props['data-testid']}

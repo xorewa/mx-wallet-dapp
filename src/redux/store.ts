@@ -10,6 +10,7 @@ import {
   REGISTER
 } from 'redux-persist';
 import storage from 'redux-persist/lib/storage';
+import { listenerMiddleware } from './listenerMiddleware';
 import { rootReducer, storageIgnoredSlices } from './reducers';
 import { RootApi } from './rootApi';
 
@@ -29,7 +30,9 @@ export const store = configureStore({
       serializableCheck: {
         ignoredActions: [FLUSH, REHYDRATE, PAUSE, PERSIST, PURGE, REGISTER]
       }
-    }).concat(RootApi.middleware)
+    })
+      .prepend(listenerMiddleware.middleware)
+      .concat(RootApi.middleware)
 });
 
 export const persistor = persistStore(store);

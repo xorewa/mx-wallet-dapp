@@ -1,76 +1,67 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
+import { useSelector } from 'react-redux';
 import { OutputContainer } from 'components/OutputContainer';
-import { TransactionRow } from 'components/sdkDapp.components';
 import {
-  getInterpretedTransaction,
-  useGetNetworkConfig,
-  useGetAccountInfo
-} from 'lib';
-import { useLazyGetTransactionsQuery } from 'redux/endpoints';
-import { ServerTransactionType } from 'types';
+  getActiveTransactionsStatus,
+  InterpretedTransactionType
+} from 'lib/sdkDapp';
+import { networkSelector } from 'redux/selectors';
+import { TransactionDetailsModal, TransactionRow } from './components';
+import { useGetTransactions } from './hooks';
+import { TransactionsPropsType } from './types';
+import { CanopyEmptyState } from '../../components';
 
-const COLUMNS = ['TxHash', 'Age', 'Shard', 'From', 'To', 'Method', 'Value'];
-
-export const Transactions = () => {
-  const { websocketEvent, address } = useGetAccountInfo();
-  const {
-    network: { explorerAddress }
-  } = useGetNetworkConfig();
-
-  const [fetchTransactions, { data: transactions, isLoading }] =
-    useLazyGetTransactionsQuery();
+// Truncation feedback ("+N more") lived here too, duplicating the
+// CanopyPanel header's own "View All" -- both pointed at the exact same
+// /transactions destination, so it was redundant rather than a genuinely
+// different affordance. Dropped in favor of the single header action,
+// consistent with Tokens/NFTs.
+export const Transactions = (props: TransactionsPropsType) => {
+  const { isLoading, getTransactions, transactions } =
+    useGetTransactions(props);
+  const [selectedTransaction, setSelectedTransaction] =
+    useState<InterpretedTransactionType | null>(null);
+  const { activeNetwork } = useSelector(networkSelector);
+  const { success } = getActiveTransactionsStatus();
 
   useEffect(() => {
-    fetchTransactions(address);
-  }, [address, websocketEvent]);
+    if (success) {
+      getTransactions();
+    }
+  }, [success]);
 
-  if (!isLoading && transactions?.length === 0) {
+  useEffect(() => {
+    getTransactions();
+  }, [activeNetwork]);
+
+  if (!isLoading && transactions.length === 0) {
     return (
-      <OutputContainer>
-        <p className='text-gray-400'>No transactions found</p>
-      </OutputContainer>
+      <CanopyEmptyState
+        headline='No transactions available.'
+        description='You have not made any transactions as of yet.'
+      />
     );
   }
 
-  const interpretedTransactions = transactions?.map(
-    (transaction: ServerTransactionType) =>
-      getInterpretedTransaction({
-        transaction,
-        address,
-        explorerAddress
-      })
-  );
-
   return (
-    <div className='flex flex-col'>
+    <div className='flex flex-col px-2 pb-2 font-canopySans'>
       <OutputContainer isLoading={isLoading} className='p-0'>
-        <div className='w-full h-full overflow-x-auto bg-white shadow rounded-lg'>
-          <table className='w-full divide-y divide-gray-200 overflow-auto table-auto'>
-            <thead className='bg-gray-50'>
-              <tr>
-                {COLUMNS.map((column) => (
-                  <th
-                    key={column}
-                    scope='col'
-                    className='px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-1/6'
-                  >
-                    {column}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody className='bg-white divide-y divide-gray-200'>
-              {interpretedTransactions?.map((transaction) => (
-                <TransactionRow
-                  key={transaction.txHash}
-                  className='mx-transactions text-gray-500'
-                  transaction={transaction}
-                />
-              ))}
-            </tbody>
-          </table>
+        <div className='w-full rounded-lg'>
+          {transactions.map((transaction) => (
+            <TransactionRow
+              key={transaction.txHash}
+              transaction={transaction}
+              onSelect={setSelectedTransaction}
+            />
+          ))}
         </div>
       </OutputContainer>
+      {selectedTransaction && (
+        <TransactionDetailsModal
+          transaction={selectedTransaction}
+          onClose={() => setSelectedTransaction(null)}
+        />
+      )}
     </div>
   );
 };

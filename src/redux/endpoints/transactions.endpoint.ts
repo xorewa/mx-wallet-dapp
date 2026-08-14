@@ -1,12 +1,13 @@
-import { getBaseURL } from 'helpers';
 import {
   ACCOUNTS_ENDPOINT,
-  API_CACHE_DURATION_SECONDS,
-  MAX_API_SIZE,
-  TRANSACTIONS_ENDPOINT
-} from 'localConstants';
+  TRANSACTIONS_ENDPOINT,
+  ServerTransactionType
+} from 'lib/sdkDapp';
+
+import { API_CACHE_DURATION_SECONDS, MAX_API_SIZE } from 'localConstants';
+
 import { RootApi } from 'redux/rootApi';
-import { ServerTransactionType } from 'types';
+import { getBaseURL } from 'utils';
 
 const transactionsEndpoints = RootApi.injectEndpoints({
   overrideExisting: true,
@@ -19,9 +20,20 @@ const transactionsEndpoints = RootApi.injectEndpoints({
         method: 'GET',
         params: { size: MAX_API_SIZE }
       })
+    }),
+    getTransactionsCount: builder.query<number, string>({
+      keepUnusedDataFor: API_CACHE_DURATION_SECONDS,
+      query: (address) => ({
+        baseURL: getBaseURL(),
+        url: `/${ACCOUNTS_ENDPOINT}/${address}/${TRANSACTIONS_ENDPOINT}/count`,
+        method: 'GET'
+      })
     })
   })
 });
 
-export const { useLazyGetTransactionsQuery, useGetTransactionsQuery } =
-  transactionsEndpoints;
+export const {
+  useLazyGetTransactionsQuery,
+  useGetTransactionsQuery,
+  useGetTransactionsCountQuery
+} = transactionsEndpoints;

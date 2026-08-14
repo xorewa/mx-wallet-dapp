@@ -1,89 +1,62 @@
-import { ChangeEventHandler, useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { useFormik } from 'formik';
-import { useNavigate } from 'react-router-dom';
-import { SingleValue } from 'react-select';
+import { useSelector } from 'react-redux';
+
 import { object, string } from 'yup';
-import { useRefreshNativeAuthTokenForNetwork } from 'components/NetworkSwitcher/hooks';
-import { networks } from 'config';
-import { capitalize, addressIsErd } from 'helpers';
 import { useSendTransactions } from 'hooks';
-import { addressIsValid, useGetAccountInfo } from 'lib';
 import {
-  DEVNET_CHAIN_ID,
-  MAINNET_CHAIN_ID,
-  TESTNET_CHAIN_ID
-} from 'localConstants';
-import { accountSelector } from 'redux/sdkDapp.selectors';
-import { sdkDappStore } from 'redux/sdkDapp.store';
-import { routeNames } from 'routes';
-import { EnvironmentsEnum, SendTypeEnum } from 'types';
-import { sleep } from 'utils/testUtils/puppeteer';
+  releaseNonce,
+  reserveNonce
+} from 'hooks/useSendTransactions/helpers/nonceSequencer';
+import {
+  useGetAccountInfo,
+  useGetNetworkConfig
+} from 'lib/sdkDapp/sdkDapp.hooks';
+import { addressIsValid } from 'lib/sdkDapp/sdkDapp.utils';
+import { networkSelector } from 'redux/selectors';
+import { addressIsHrp } from 'utils';
 import { useRegisterTokenOptions } from './useRegisterTokenOptions';
 import { getRegisterTokenTransaction } from '../helpers';
 import { RegisterTokenFormFieldsEnum } from '../types';
 
-const defaultChain = {
-  label: capitalize(EnvironmentsEnum.testnet),
-  value: TESTNET_CHAIN_ID
-};
-
-const NetworkChainIdMap: Record<string, EnvironmentsEnum> = {
-  [MAINNET_CHAIN_ID]: EnvironmentsEnum.mainnet,
-  [DEVNET_CHAIN_ID]: EnvironmentsEnum.devnet,
-  [TESTNET_CHAIN_ID]: EnvironmentsEnum.testnet
-};
-
 export const useRegisterTokenForm = () => {
-  const navigate = useNavigate();
   const { account } = useGetAccountInfo();
+  const {
+    activeNetwork: { hrp, sovereignContractAddress, apiAddress }
+  } = useSelector(networkSelector);
 
-  const { sendTransactions } = useSendTransactions({ skipAddNonce: true });
-  const [sendType, setSendType] = useState(SendTypeEnum.esdt);
-  const isNFT = sendType === SendTypeEnum.nft;
-  const { tokenOptions, isLoading, tokens } = useRegisterTokenOptions(sendType);
-
-  const refreshNativeAuthTokenForNetwork =
-    useRefreshNativeAuthTokenForNetwork();
-
-  const switchNetwork = async (networkId: string) => {
-    await refreshNativeAuthTokenForNetwork({
-      networkId,
-      origin: window.location.origin,
-      signMessageCallback: (messageToSign) => Promise.resolve(messageToSign),
-      preventPageReload: true
-    });
-  };
+  const {
+    network: { chainId }
+  } = useGetNetworkConfig();
+  const { sendTransactions, transactionStatus, resetTransactionStatus } =
+    useSendTransactions({ skipAddNonce: true });
+  // No sendType/isNFT toggle -- the picker is a single merged list of
+  // everything this account holds (tokens and collections alike), so which
+  // kind of asset was picked is a property of the selection, not a
+  // separately tracked UI mode (matches Send's own unified picker).
+  const { allTokens, tokenOptions, isLoading } = useRegisterTokenOptions();
 
   const defaultTokenOption = tokenOptions?.[0];
-  const testnetContract =
-    networks.find((network) => network.id === EnvironmentsEnum.testnet)
-      ?.sovereignContractAddress ?? '';
 
   const formik = useFormik({
     initialValues: {
-      [RegisterTokenFormFieldsEnum.contract]: testnetContract,
-      [RegisterTokenFormFieldsEnum.chainId]: defaultChain,
-      [RegisterTokenFormFieldsEnum.token]: defaultTokenOption,
-      [RegisterTokenFormFieldsEnum.type]: SendTypeEnum.esdt
+      [RegisterTokenFormFieldsEnum.contract]: sovereignContractAddress,
+      [RegisterTokenFormFieldsEnum.token]: defaultTokenOption
     },
     validationSchema: object({
       [RegisterTokenFormFieldsEnum.contract]: string()
         .test(
           'addressIsValid',
           'Address is invalid',
-          (value) => !value || addressIsValid(value) || addressIsErd(value)
+          (value) => !value || addressIsValid(value) || addressIsHrp(value, hrp)
         )
         .required('Contract is required'),
       [RegisterTokenFormFieldsEnum.token]: object()
         .nullable()
-        .required('Token is required'),
-      [RegisterTokenFormFieldsEnum.chainId]: object()
-        .nullable()
-        .required('Chain is required'),
-      [RegisterTokenFormFieldsEnum.type]: string().required('Type is required')
+        .required('Token is required')
     }),
     onSubmit: async (values) => {
-      const token = tokens.find((t) =>
+      const token = allTokens.find((t) =>
         'identifier' in t
           ? t.identifier === values.token.value
           : t.ticker === values.token.value
@@ -93,54 +66,45 @@ export const useRegisterTokenForm = () => {
         return;
       }
 
-      const transaction = getRegisterTokenTransaction({
-        ...account,
+      const transaction = await getRegisterTokenTransaction({
+        address: account.address,
+        chainId,
         values,
         token
       });
 
-      await switchNetwork(NetworkChainIdMap[transaction.chainID]);
-      await sleep(1000);
-      const { nonce } = accountSelector(sdkDappStore.getState());
-      transaction.nonce = BigInt(nonce);
-      await sendTransactions([transaction]);
-      navigate(routeNames.dashboard);
+      // See nonceSequencer's own comment: accountSelector(getState()) /
+      // useGetAccountInfo() both read sdk-dapp's internal store, which is
+      // subject to the same nonce-pollution described there. This form opts
+      // out of useSendTransactions' own nonce handling (skipAddNonce: true)
+      // because it needs .nonce set before building/sending, so it reserves
+      // through the same shared sequencer directly -- this keeps it
+      // correctly serialized against every other feature's sends too, not
+      // just protected from stale/polluted values. A failed reservation
+      // (real chain nonce unverifiable) must surface as a failed send, not
+      // silently fall back to a guessed value.
+      let realNonce: number;
+      try {
+        realNonce = await reserveNonce({
+          apiAddress,
+          address: account.address
+        });
+      } catch (error) {
+        console.error('Could not reserve a verified nonce', error);
+        return;
+      }
+      transaction.nonce = BigInt(realNonce);
+
+      const sessionId = await sendTransactions([transaction]);
+      if (!sessionId) {
+        releaseNonce({
+          apiAddress,
+          address: account.address,
+          nonce: realNonce
+        });
+      }
     }
   });
-
-  const resetForm = () => {
-    formik.setFieldValue(RegisterTokenFormFieldsEnum.token, defaultTokenOption);
-    formik.setFieldValue(RegisterTokenFormFieldsEnum.chainId, defaultChain);
-    formik.setFieldValue(RegisterTokenFormFieldsEnum.contract, testnetContract);
-  };
-
-  const handleOnSendTypeChange: (
-    sendType: SendTypeEnum
-  ) => ChangeEventHandler<HTMLInputElement> =
-    (selectedType: SendTypeEnum) => (event) => {
-      setSendType(selectedType);
-
-      return formik.handleChange(event);
-    };
-
-  const handleChainChange = (
-    option: SingleValue<{ label: string; value: string }>
-  ) => {
-    formik.setFieldValue(RegisterTokenFormFieldsEnum.chainId, option);
-
-    if (!option) {
-      return;
-    }
-
-    const selectedNetwork = networks.find(
-      (network) => network.id === option.label.toLowerCase()
-    );
-
-    formik.setFieldValue(
-      RegisterTokenFormFieldsEnum.contract,
-      selectedNetwork?.sovereignContractAddress ?? ''
-    );
-  };
 
   useEffect(() => {
     const formTokenValue =
@@ -148,20 +112,22 @@ export const useRegisterTokenForm = () => {
     const selectedTokenValue = defaultTokenOption?.value;
 
     if (!formTokenValue && formTokenValue !== selectedTokenValue) {
-      resetForm();
+      formik.setFieldValue(
+        RegisterTokenFormFieldsEnum.token,
+        defaultTokenOption
+      );
+      formik.setFieldValue(
+        RegisterTokenFormFieldsEnum.contract,
+        sovereignContractAddress
+      );
     }
   }, [defaultTokenOption]);
 
-  useEffect(() => {
-    formik.setFieldValue(RegisterTokenFormFieldsEnum.token, defaultTokenOption);
-  }, [sendType]);
-
   return {
     formik,
-    handleOnSendTypeChange,
-    handleChainChange,
     isLoading,
-    isNFT,
-    tokenOptions
+    tokenOptions,
+    transactionStatus,
+    resetTransactionStatus
   };
 };

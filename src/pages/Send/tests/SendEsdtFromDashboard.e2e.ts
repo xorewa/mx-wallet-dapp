@@ -1,7 +1,12 @@
-import { keystoreAccount, WALLET_SOURCE_ORIGIN } from '__mocks__';
+import {
+  keystoreAccount,
+  pemAccount,
+  WALLET_SOURCE_ORIGIN
+} from '__mocks__/data';
 import { DataTestIdsEnum } from 'localConstants/dataTestIds.enum';
 import {
   changeInputText,
+  expectAndSignTransaction,
   expectElementToBeDisabled,
   expectElementToContainText,
   expectInputToHaveValue,
@@ -18,18 +23,19 @@ describe('Send ESDT from dashboard tests', () => {
     const tokenId = 'ASH-e3d1b7';
     const testId = `send-${tokenId}`;
     await loginWithPem();
-    await page.waitForSelector(getByDataTestId(testId));
-    await page.click(getByDataTestId(testId));
-    expect(page.url()).toMatch(`${WALLET_SOURCE_ORIGIN}/send`);
+    const sendBtn = await page.waitForSelector(getByDataTestId(testId));
+    await sendBtn.click();
 
     await expectElementToContainText({
       dataTestId: DataTestIdsEnum.availableAmount,
       text: 'Available: 431.835489492912187639 ASH'
     });
 
+    await page.click(getByDataTestId(DataTestIdsEnum.sendFeeToggle));
+
     await expectInputToHaveValue({
       dataTestId: DataTestIdsEnum.gasLimitInput,
-      value: '1000000'
+      value: '1,000,000'
     });
 
     await expectElementToBeDisabled({
@@ -64,10 +70,17 @@ describe('Send ESDT from dashboard tests', () => {
     });
 
     await page.click(getByDataTestId(DataTestIdsEnum.sendBtn));
+    await page.click(getByDataTestId(DataTestIdsEnum.confirmBtn));
 
-    await expectElementToContainText({
-      dataTestId: DataTestIdsEnum.transactionToastTitle,
-      text: 'Processing transaction'
-    });
+    await expectAndSignTransaction([
+      {
+        amount: '1',
+        receiverAddress: keystoreAccount.address,
+        signerAddress: pemAccount.address,
+        gasPrice: '0.000000001',
+        gasLimit: '1.000.000',
+        data: 'ESDTTransfer@4153482d653364316237@0de0b6b3a7640000'
+      }
+    ]);
   });
 });

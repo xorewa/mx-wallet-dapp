@@ -1,3 +1,5 @@
+import { MouseEventHandler } from 'react';
+
 export enum CreateRoutesEnum {
   info = '',
   mnemonicPhrase = 'mnemonic',
@@ -25,6 +27,7 @@ export type PasswordFormPasswordFieldType = Pick<
 
 export interface CreateRecoverPasswordPropsType {
   mnemonic: string;
+  onBack: MouseEventHandler;
   onNext: () => void;
   setCreatedAddress: (address: string) => void;
   setKeystoreString: (keystoreString: string) => void;

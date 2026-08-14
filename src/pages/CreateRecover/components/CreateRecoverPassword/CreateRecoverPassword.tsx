@@ -1,6 +1,6 @@
 import { Formik } from 'formik';
-import { passwordFormSchema } from 'helpers';
 import { DataTestIdsEnum } from 'localConstants';
+import { passwordFormSchema } from 'utils';
 import { CreateRecoverPasswordFormFields } from './components';
 import {
   CreateRecoverFieldNamesEnum,
@@ -18,18 +18,24 @@ const initialValues: PasswordFormInitialValuesType = {
 
 export const CreateRecoverPassword = ({
   mnemonic,
+  onBack,
   onNext,
   setCreatedAddress,
   setKeystoreString
 }: CreateRecoverPasswordPropsType) => {
   const infoSection = (
-    <p
-      className='text-sm text-gray-400 mb-10'
-      data-testid={DataTestIdsEnum.modalSubtitle}
-    >
-      The wallet made a secret key for you and stored it in a file. Protect your
-      Keystore File with a password.
-    </p>
+    <div className='mb-2 flex w-full flex-col items-start gap-1'>
+      <h3 className='text-lg font-medium text-canopy-off'>
+        Protect it with a password
+      </h3>
+      <p
+        className='text-sm text-canopy-offDim'
+        data-testid={DataTestIdsEnum.modalSubtitle}
+      >
+        The wallet made a secret key for you and stored it in a file. This
+        password protects that Keystore file.
+      </p>
+    </div>
   );
 
   const handleSubmit = ({ password }: PasswordFormPasswordFieldType) => {
@@ -53,6 +59,7 @@ export const CreateRecoverPassword = ({
         <CreateRecoverPasswordFormFields
           formikProps={formikProps}
           infoSection={infoSection}
+          onBack={onBack}
         />
       )}
     </Formik>

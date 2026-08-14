@@ -4,25 +4,54 @@ import { useFormik } from 'formik';
 import { number, object, string } from 'yup';
 import { useSendTransactions } from 'hooks';
 import {
-  useGetAccount,
-  useGetNetworkConfig,
   Address,
   TokenManagementTransactionsFactory,
   TransactionsFactoryConfig
-} from 'lib';
+} from 'lib/sdkCore';
+import { NftEnumType, useGetAccount, useGetNetworkConfig } from 'lib/sdkDapp';
+import { CollectionType } from 'lib/sdkDapp';
 import { useGetCollectionsQuery } from 'redux/endpoints';
-import { CollectionType } from 'types';
+import { getGrantCreateRoleTransaction } from '../helpers/getGrantCreateRoleTransaction';
 import { IssueNftFieldsEnum } from '../types';
 
-export const useIssueNftForm = () => {
+// The API includes per-collection role info (role.canCreate etc.) that the SDK's
+// CollectionType doesn't declare yet — extend it locally rather than widen the
+// vendored type or the endpoint's declared return type.
+type CollectionWithRole = CollectionType & {
+  role?: {
+    canCreate?: boolean;
+    canAddQuantity?: boolean;
+  };
+};
+
+interface UseIssueNftFormOptions {
+  // Pre-resolves the collection field when this form is driven by the Issue
+  // NFT wizard (collection already chosen/created in an earlier step),
+  // instead of showing its own collection picker.
+  initialCollection?: { label: string; value: string };
+}
+
+export const useIssueNftForm = (options?: UseIssueNftFormOptions) => {
   const { address } = useGetAccount();
-  const { sendTransactions } = useSendTransactions();
-  const { isLoading, data } = useGetCollectionsQuery(address);
+  const { sendTransactions, transactionStatus, resetTransactionStatus } =
+    useSendTransactions();
+  // Granting the create/add-quantity role is a separate, smaller action from
+  // the main "create NFT" submission — it needs its own independent status
+  // (surfaced via the existing isGrantingRole flag below) so that a
+  // successful role grant doesn't get treated as "the NFT was created" and
+  // close the whole modal before the user submits the actual item.
+  const {
+    sendTransactions: sendRoleTransaction,
+    transactionStatus: roleTransactionStatus
+  } = useSendTransactions();
+  const { isLoading, data, refetch } = useGetCollectionsQuery(address);
   const {
     network: { chainId }
   } = useGetNetworkConfig();
   const [selectedCollection, setSelectedCollection] =
-    useState<CollectionType>();
+    useState<CollectionWithRole>();
+  const [isGrantingRole, setIsGrantingRole] = useState(false);
+  const [awaitingRoleRefresh, setAwaitingRoleRefresh] = useState(false);
 
   const collections =
     data?.map((collection) => ({
@@ -39,7 +68,10 @@ export const useIssueNftForm = () => {
       [IssueNftFieldsEnum.name]: '',
       [IssueNftFieldsEnum.quantity]: 1,
       [IssueNftFieldsEnum.royalties]: 1,
-      [IssueNftFieldsEnum.collection]: { label: '', value: '' },
+      [IssueNftFieldsEnum.collection]: options?.initialCollection ?? {
+        label: '',
+        value: ''
+      },
       [IssueNftFieldsEnum.imageUrl]: ''
     },
     validationSchema: object().shape({
@@ -57,10 +89,15 @@ export const useIssueNftForm = () => {
         .required('Required')
         .min(0, 'Should be greater than or equal to 0')
         .max(100, 'Should be less than or equal to 100'),
-      collection: object().nullable().required('Collection is required')
+      collection: object()
+        .nullable()
+        .required('Collection is required')
+        .test('collection-selected', 'Collection is required', (value) =>
+          Boolean((value as { value?: string })?.value)
+        )
     }),
     onSubmit: async (values) => {
-      const transaction = factory.createTransactionForCreatingNFT(
+      const transaction = await factory.createTransactionForCreatingNFT(
         new Address(address),
         {
           name: values.name,
@@ -76,10 +113,23 @@ export const useIssueNftForm = () => {
       );
 
       await sendTransactions([transaction]);
-      formik.resetForm();
     }
   });
 
+  // Only reset the form once the transaction is confirmed on-chain — resetting
+  // unconditionally right after sendTransactions() hid both success (no
+  // confirmation shown) and failure (form silently cleared as if it worked).
+  useEffect(() => {
+    if (transactionStatus === 'success') {
+      formik.resetForm();
+    }
+  }, [transactionStatus]);
+
+  // Re-derives whenever `data` changes too (not just the selected value) —
+  // otherwise a role-grant's refetch() updates `data` with the new role,
+  // but `selectedCollection` (and hasRequiredRoles below, computed from it)
+  // stays pinned to the stale pre-refetch snapshot forever, since nothing
+  // else re-triggers this effect for the same still-selected collection.
   useEffect(() => {
     const collection = data?.find(
       (col) =>
@@ -87,7 +137,71 @@ export const useIssueNftForm = () => {
     );
 
     setSelectedCollection(collection);
-  }, [formik.values[IssueNftFieldsEnum.collection]]);
+  }, [formik.values[IssueNftFieldsEnum.collection], data]);
 
-  return { formik, isLoading, collections, selectedCollection };
+  // Refetch once the role-grant transaction itself is confirmed on-chain --
+  // was previously wired to the next new-block websocket event instead, but
+  // that's a separate, independently-flaky subscription (confirmed live: it
+  // can simply never fire on this project's ldevnet, leaving the wizard
+  // stuck on "Grant the required role" even after the grant succeeded).
+  // `roleTransactionStatus` is the same sdk-dapp polling-based tracker
+  // already trusted elsewhere in this file (the main NFT-creation submit
+  // above), so this reuses a mechanism already known to work rather than a
+  // second, unproven one.
+  useEffect(() => {
+    if (awaitingRoleRefresh && roleTransactionStatus === 'success') {
+      refetch();
+      setAwaitingRoleRefresh(false);
+    }
+  }, [roleTransactionStatus]);
+
+  // Issuing a collection does not itself grant the issuer the NFTRoleCreate
+  // role — that's a separate on-chain transaction. Default to permissive
+  // (true) when role info is missing so we never block a collection that
+  // already has the role just because the API omitted the field.
+  //
+  // SFT mints additionally require ESDTRoleNFTAddQuantity whenever quantity
+  // > 1 (protocol-enforced in the esdtNFTCreate builtin function) — this
+  // form only allows quantity > 1 for SemiFungibleESDT collections, so only
+  // gate on that role for that type.
+  const needsAddQuantityRole =
+    selectedCollection?.type === NftEnumType.SemiFungibleESDT;
+  const hasRequiredRoles =
+    selectedCollection?.role?.canCreate !== false &&
+    (!needsAddQuantityRole ||
+      selectedCollection?.role?.canAddQuantity !== false);
+
+  const grantCreateRole = async () => {
+    if (!selectedCollection) {
+      return;
+    }
+
+    setIsGrantingRole(true);
+
+    try {
+      const owner = new Address(address);
+      const roleTransaction = await getGrantCreateRoleTransaction({
+        factory,
+        owner,
+        collection: selectedCollection
+      });
+
+      await sendRoleTransaction([roleTransaction]);
+      setAwaitingRoleRefresh(true);
+    } finally {
+      setIsGrantingRole(false);
+    }
+  };
+
+  return {
+    formik,
+    isLoading,
+    collections,
+    selectedCollection,
+    hasRequiredRoles,
+    grantCreateRole,
+    isGrantingRole,
+    transactionStatus,
+    resetTransactionStatus
+  };
 };

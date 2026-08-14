@@ -1,24 +1,46 @@
 import { useState } from 'react';
 import ReCAPTCHA from 'react-google-recaptcha';
-import { Button } from 'components';
-import { getEgldLabel } from 'lib';
+import {
+  featurePageLayoutActionRowClassName,
+  featurePageLayoutCancelClassName,
+  featurePageLayoutCommitClassName
+} from 'components/Layout/FeaturePageLayout';
 import { DataTestIdsEnum } from 'localConstants';
 import { FaucetSettingsReturnType } from 'redux/endpoints';
+import {
+  getInitialFaucetRequestDisabled,
+  isFaucetRequestBlocked
+} from '../../helpers/getFaucetRequestState';
 
 const sitekey = import.meta.env.VITE_APP_GOOGLE_RECAPTCHA_KEY;
 
 export interface FaucetScreenPropsType {
   settings: FaucetSettingsReturnType;
+  isLoading?: boolean;
   onRequestClick: (captcha: string) => void;
+  onCancel: () => void;
 }
 
+// Section J: "You'll receive" amount and "Next request" cooldown as a real
+// info row (was one sentence), and Request/Cancel as one action row with
+// Request naming the actual amount -- fixes the colour inversion where
+// Cancel (a plain text-brand link in Faucet.tsx) read as more prominent
+// than the real primary action (a grey neutral-800 button here).
 export const FaucetScreen = ({
   settings,
-  onRequestClick
+  isLoading = false,
+  onRequestClick,
+  onCancel
 }: FaucetScreenPropsType) => {
   const [captcha, setCaptcha] = useState('');
-  const [requestDisabled, setRequestDisabled] = useState(false);
-  const egldLabel = getEgldLabel();
+  const requiresCaptcha = !settings.recaptchaBypass;
+  const hasCaptchaSiteKey = Boolean(sitekey);
+  const [requestDisabled, setRequestDisabled] = useState(() =>
+    getInitialFaucetRequestDisabled({
+      recaptchaBypass: settings.recaptchaBypass,
+      hasCaptchaSiteKey
+    })
+  );
 
   const onRecaptchaChange = (value: string | null) => {
     setRequestDisabled(!value);
@@ -32,35 +54,76 @@ export const FaucetScreen = ({
     onRequestClick(captcha);
   };
 
-  return (
-    <div className='flex flex-col items-center pb-5'>
-      <h1
-        className='text-2xl whitespace-nowrap mt-5'
-        data-testid={DataTestIdsEnum.modalTitle}
-      >
-        {egldLabel} Faucet
-      </h1>
-      <p
-        className='text-sm text-gray-400 mb-10'
-        data-testid={DataTestIdsEnum.modalSubtitle}
-      >
-        You can request {settings.token} every 24 hours
-      </p>
+  // settings.token is always "{amount} {egldLabel}" (faucet.endpoint.ts) --
+  // split for the mockup's bold-number/dim-label treatment, not a new data
+  // source.
+  const [tokenAmount, ...tokenLabelParts] = settings.token.split(' ');
+  const tokenLabel = tokenLabelParts.join(' ');
 
-      {!settings.recaptchaBypass && sitekey && (
-        <div className='mb-10' data-testid={DataTestIdsEnum.captcha}>
+  return (
+    <div className='flex flex-col gap-[18px]'>
+      <div className='flex items-center justify-between rounded-[8px] border border-canopy-line bg-canopy-bg3 px-4 py-3.5'>
+        <div>
+          <div className='font-canopyMono text-[11px] uppercase tracking-[0.08em] text-canopy-offDim'>
+            You&apos;ll receive
+          </div>
+          <div
+            className='mt-1 text-lg font-medium text-canopy-off'
+            data-testid={DataTestIdsEnum.modalSubtitle}
+          >
+            {tokenAmount}{' '}
+            <span className='text-canopy-offDim'>{tokenLabel}</span>
+          </div>
+        </div>
+        <div className='text-right'>
+          <div className='font-canopyMono text-[11px] uppercase tracking-[0.08em] text-canopy-offDim'>
+            Next request
+          </div>
+          <div className='mt-1 text-sm text-canopy-offDim'>in 24 hours</div>
+        </div>
+      </div>
+
+      {requiresCaptcha && sitekey && (
+        <div
+          className='flex min-h-[78px] items-center justify-center rounded-[8px] border border-neutral-700 bg-neutral-950'
+          data-testid={DataTestIdsEnum.captcha}
+        >
           <ReCAPTCHA sitekey={sitekey} onChange={onRecaptchaChange} />
         </div>
       )}
 
-      <Button
-        data-testid={DataTestIdsEnum.requestFundsButton}
-        disabled={requestDisabled}
-        id={DataTestIdsEnum.requestFundsButton}
-        onClick={handleRequestTokens}
-      >
-        Request Tokens
-      </Button>
+      {requiresCaptcha && !hasCaptchaSiteKey && (
+        <p className='text-center text-sm text-danger-400'>
+          Faucet is enabled, but reCAPTCHA is not configured for this wallet
+          build.
+        </p>
+      )}
+
+      <div className={featurePageLayoutActionRowClassName}>
+        <button
+          type='button'
+          data-testid={DataTestIdsEnum.cancelFaucetBtn}
+          onClick={onCancel}
+          className={featurePageLayoutCancelClassName}
+        >
+          Cancel
+        </button>
+        <button
+          type='button'
+          data-testid={DataTestIdsEnum.requestFundsButton}
+          disabled={isFaucetRequestBlocked({
+            recaptchaBypass: settings.recaptchaBypass,
+            hasCaptchaSiteKey,
+            isLoading,
+            requestDisabled
+          })}
+          id={DataTestIdsEnum.requestFundsButton}
+          onClick={handleRequestTokens}
+          className={featurePageLayoutCommitClassName}
+        >
+          {isLoading ? 'Requesting…' : `Request ${settings.token}`}
+        </button>
+      </div>
     </div>
   );
 };

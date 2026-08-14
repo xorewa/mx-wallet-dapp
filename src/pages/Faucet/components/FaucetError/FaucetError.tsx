@@ -1,25 +1,32 @@
 import { faTimes } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { featurePageLayoutCommitClassName } from 'components/Layout/FeaturePageLayout';
 import { DataTestIdsEnum } from 'localConstants';
 
-export const FaucetError = ({ message }: { message: string }) => (
-  <div className='flex flex-col items-center pb-5'>
-    <h1
-      className='text-2xl whitespace-nowrap mt-5'
-      data-testid={DataTestIdsEnum.faucetTitle}
-    >
-      Failed
-    </h1>
-    <FontAwesomeIcon
-      className='text-red-500 mt-5 mb-1'
-      size='4x'
-      icon={faTimes}
-    />
+// Bug #8: this used to wrap itself in a second FeaturePageLayout even
+// though Faucet.tsx is already wrapped by one via routes.tsx -- a real
+// nested modal. Renders as a state inside the existing shell instead.
+export const FaucetError = ({
+  message,
+  onDismiss
+}: {
+  message: string;
+  onDismiss: () => void;
+}) => (
+  <div className='flex flex-col items-center gap-3 py-4 text-center'>
+    <FontAwesomeIcon className='text-danger-500' size='3x' icon={faTimes} />
     <p
-      className='text-sm text-red-500 mb-5'
+      className='text-sm text-danger-400'
       data-testid={DataTestIdsEnum.faucetErrorMessage}
     >
       {message}
     </p>
+    <button
+      type='button'
+      onClick={onDismiss}
+      className={`${featurePageLayoutCommitClassName} mt-2 w-full`}
+    >
+      Close
+    </button>
   </div>
 );

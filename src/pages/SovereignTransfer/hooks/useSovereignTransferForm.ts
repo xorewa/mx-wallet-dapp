@@ -1,42 +1,60 @@
+import { useEffect, useMemo } from 'react';
 import BigNumber from 'bignumber.js';
 import { useFormik } from 'formik';
 import { useSelector } from 'react-redux';
 import { array, number, object, string } from 'yup';
-import { addressIsErd, getSelectedTokenBalance } from 'helpers';
 import { useSendTransactions, useTokenOptions } from 'hooks';
-import { addressIsValid, useGetAccountInfo, useGetNetworkConfig } from 'lib';
+import {
+  addressIsValid,
+  EnvironmentsEnum,
+  useGetAccount,
+  useGetNetworkConfig
+} from 'lib/sdkDapp';
 import { networkSelector } from 'redux/selectors';
-import { SendTypeEnum } from 'types';
+import { SendTypeEnum, TokenOptionType } from 'types';
+import { addressIsHrp, getSelectedTokenBalance } from 'utils';
 import { getSovereignTransferTransaction } from '../helpers';
 import { SovereignTransferFormFieldsEnum } from '../types';
 
 export const useSovereignTransferForm = () => {
-  const { address } = useGetAccountInfo();
+  const { address } = useGetAccount();
   const {
     network: { chainId }
   } = useGetNetworkConfig();
 
   const {
-    activeNetwork: { sovereignContractAddress }
+    activeNetwork: { sovereignContractAddress, hrp }
   } = useSelector(networkSelector);
 
-  const { sendTransactions } = useSendTransactions();
-  const {
-    allTokens,
-    getTokenOptionsByType,
-    getTokens,
-    isLoading,
-    tokenOptions
-  } = useTokenOptions({
+  const { sendTransactions, transactionStatus, resetTransactionStatus } =
+    useSendTransactions();
+  const { allTokens, getTokenOptionsByType, isLoading } = useTokenOptions({
     sendType: SendTypeEnum.esdt
   });
 
-  const defaultTokenOption = tokenOptions?.[0];
+  // Real MultiversX wallets have no separate ESDT/NFT type toggle -- a
+  // single dropdown lists everything owned, same unified pattern already
+  // built for Send. This used to be a per-row radio (Type: ESDT/NFT) that
+  // pre-filtered the dropdown to one kind at a time; isNFT now comes from
+  // the selected token option itself (TokenOptionType.isNFT) instead of a
+  // separately-tracked form field.
+  const tokenOptions: TokenOptionType[] = useMemo(
+    () => [
+      ...getTokenOptionsByType(SendTypeEnum.esdt).map((option) => ({
+        ...option,
+        isNFT: false
+      })),
+      ...getTokenOptionsByType(SendTypeEnum.nft).map((option) => ({
+        ...option,
+        isNFT: true
+      }))
+    ],
+    [allTokens]
+  );
 
   const defaultToken = {
     [SovereignTransferFormFieldsEnum.amount]: '',
-    [SovereignTransferFormFieldsEnum.token]: defaultTokenOption,
-    [SovereignTransferFormFieldsEnum.type]: SendTypeEnum.esdt
+    [SovereignTransferFormFieldsEnum.token]: tokenOptions?.[0]
   };
 
   const formik = useFormik({
@@ -51,14 +69,14 @@ export const useSovereignTransferForm = () => {
         .test(
           'addressIsValid',
           'Address is invalid',
-          (value) => !value || addressIsValid(value) || addressIsErd(value)
+          (value) => !value || addressIsValid(value) || addressIsHrp(value, hrp)
         )
         .required('Receiver is required'),
       [SovereignTransferFormFieldsEnum.contract]: string()
         .test(
           'addressIsValid',
           'Contract is invalid',
-          (value) => !value || addressIsValid(value)
+          (value) => !value || addressIsValid(value) || addressIsHrp(value, hrp)
         )
         .required('Contract is required'),
       [SovereignTransferFormFieldsEnum.tokens]: array().of(
@@ -79,18 +97,15 @@ export const useSovereignTransferForm = () => {
 
                 // Find current token
                 const selectedToken = this.parent;
-
-                const isNFT =
-                  selectedToken[SovereignTransferFormFieldsEnum.type] ===
-                  SendTypeEnum.nft;
+                const tokenOption = selectedToken[
+                  SovereignTransferFormFieldsEnum.token
+                ] as TokenOptionType | undefined;
 
                 const selectedTokenBalance = getSelectedTokenBalance({
-                  isNFT,
-                  selectedToken:
-                    selectedToken[SovereignTransferFormFieldsEnum.token]?.value,
-                  tokens: getTokens(
-                    selectedToken[SovereignTransferFormFieldsEnum.type]
-                  )
+                  isNFT: Boolean(tokenOption?.isNFT),
+                  selectedToken: tokenOption?.value,
+                  tokens: allTokens,
+                  addCommas: false
                 });
 
                 return new BigNumber(
@@ -100,46 +115,44 @@ export const useSovereignTransferForm = () => {
             ),
           [SovereignTransferFormFieldsEnum.token]: object()
             .nullable()
-            .required('Token is required'),
-          [SovereignTransferFormFieldsEnum.type]:
-            string().required('Type is required')
+            .required('Token is required')
         })
       )
     }),
     onSubmit: async (values) => {
-      const transaction = getSovereignTransferTransaction({
+      const transaction = await getSovereignTransferTransaction({
         address,
-        chainId,
+        chainId: chainId as EnvironmentsEnum,
         tokens: allTokens,
         values
       });
 
       await sendTransactions([transaction]);
-
-      formik.resetForm();
     }
   });
+
+  // Only reset the form once the transaction is confirmed on-chain — resetting
+  // unconditionally right after sendTransactions() hid both success (no
+  // confirmation shown) and failure (form silently cleared as if it worked).
+  useEffect(() => {
+    if (transactionStatus === 'success') {
+      formik.resetForm();
+    }
+  }, [transactionStatus]);
 
   const getSelectedToken = (selectedToken: string) =>
     allTokens?.find((token) => token.identifier === selectedToken);
 
-  const getIsNFT = (type: SendTypeEnum) => type === SendTypeEnum.nft;
-
-  const getTokenAvailableAmount = ({
-    sendType,
-    token
-  }: {
-    sendType: SendTypeEnum;
-    token?: string;
-  }) => {
-    const isNFT = sendType === SendTypeEnum.nft;
-
-    return getSelectedTokenBalance({
-      isNFT,
-      selectedToken: token,
-      tokens: getTokens(sendType)
+  const getTokenAvailableAmount = (
+    token?: TokenOptionType,
+    options?: { addCommas?: boolean }
+  ) =>
+    getSelectedTokenBalance({
+      isNFT: Boolean(token?.isNFT),
+      selectedToken: token?.value,
+      tokens: allTokens,
+      addCommas: options?.addCommas ?? true
     });
-  };
 
   const handleAddToken = () => {
     const formTokens = formik.values[SovereignTransferFormFieldsEnum.tokens];
@@ -153,18 +166,28 @@ export const useSovereignTransferForm = () => {
     formik.setFieldValue(SovereignTransferFormFieldsEnum.tokens, formTokens);
   };
 
-  const getCanEditNftAmount = (availableAmount: number | string) =>
-    new BigNumber(availableAmount).isGreaterThan(1);
+  // Math, not display -- needs the raw (comma-free) balance. BigNumber()
+  // silently returns NaN for a comma-containing string, which broke this
+  // check (and the equivalent insufficientBalance validation above) for
+  // any balance over 999.
+  const getCanEditNftAmount = (token?: TokenOptionType) => {
+    const rawAvailableAmount = getTokenAvailableAmount(token, {
+      addCommas: false
+    });
+
+    return new BigNumber(rawAvailableAmount).isGreaterThan(1);
+  };
 
   return {
     formik,
     getCanEditNftAmount,
-    getIsNFT,
     getSelectedToken,
     getTokenAvailableAmount,
-    getTokenOptionsByType,
     handleAddToken,
     handleRemoveToken,
-    isLoading
+    isLoading,
+    tokenOptions,
+    transactionStatus,
+    resetTransactionStatus
   };
 };
