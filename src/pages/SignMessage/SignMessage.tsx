@@ -1,7 +1,18 @@
 import { useEffect, useState } from 'react';
-import { faXmark } from '@fortawesome/free-solid-svg-icons';
+import {
+  faCircleCheck,
+  faCircleXmark,
+  faCopy
+} from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import classNames from 'classnames';
 import { useDispatch, useSelector } from 'react-redux';
+import {
+  FeaturePageLayout,
+  featurePageLayoutActionRowClassName,
+  featurePageLayoutCancelClassName,
+  featurePageLayoutCommitClassName
+} from 'components/Layout/FeaturePageLayout';
 import {
   useCloseToolModal,
   useReplyToDapp,
@@ -17,13 +28,22 @@ import { parseQueryParams } from 'lib/sdkJsWebWalletIo';
 import { DataTestIdsEnum } from 'localConstants/dataTestIds.enum';
 import { hookSelector } from 'redux/selectors';
 import { resetHook } from 'redux/slices';
+import { VerifySignature } from './components';
+import { buildSignaturePayload } from './helpers';
 import {
-  SignFailure,
-  SignStepIndicator,
-  SignSuccess,
-  VerifySignature
-} from './components';
+  fieldLabelClassName,
+  statusBannerErrorClassName,
+  statusBannerSuccessClassName,
+  textareaClassName
+} from './styles';
 
+// Section K: this and VerifySignature previously reached each other through
+// a "...or verify a signature" text link that silently swapped out the
+// 2-step rail underneath -- two real jobs behind one hidden mode switch.
+// Sign/Verify are now always-visible tabs on one shared "Messages" shell
+// (title fixed regardless of tab, was mode-dependent before), and the step
+// rail (SignStepIndicator) is gone entirely: a result is a status banner,
+// not a second numbered step.
 export const SignMessage = () => {
   const { hookUrl } = useSelector(hookSelector);
   const dispatch = useDispatch();
@@ -31,13 +51,15 @@ export const SignMessage = () => {
   const replyWithCancelled = useReplyWithCancelled({
     caller: 'SignMessage'
   });
-  const [mode, setMode] = useState<'sign' | 'verify'>('sign');
+  const [tab, setTab] = useState<'sign' | 'verify'>('sign');
   const [message, setMessage] = useState('');
   const [signedMessage, setSignedMessage] = useState<Message | null>(null);
   const [state, setState] = useState<'pending' | 'success' | 'error'>(
     'pending'
   );
   const [signature, setSignature] = useState('');
+  const [signErrorMessage, setSignErrorMessage] = useState<string>();
+  const [copied, setCopied] = useState(false);
   const { address } = useGetAccount();
   const provider = getAccountProvider();
   const closeToolModal = useCloseToolModal();
@@ -71,6 +93,9 @@ export const SignMessage = () => {
           dispatch(resetHook());
         }
 
+        setSignErrorMessage(
+          'The connected provider did not return a signature.'
+        );
         setState('error');
         return;
       }
@@ -111,12 +136,16 @@ export const SignMessage = () => {
         });
         dispatch(resetHook());
       }
+      setSignErrorMessage(
+        error instanceof Error ? error.message : 'The signing request failed.'
+      );
       setState('error');
     }
   };
 
   const handleClear = () => {
     setSignature('');
+    setSignErrorMessage(undefined);
     setState('pending');
   };
 
@@ -129,124 +158,181 @@ export const SignMessage = () => {
     }
   };
 
-  const step = state === 'pending' ? 1 : 2;
+  const signaturePayload =
+    state === 'success' && signedMessage
+      ? buildSignaturePayload({
+          data: signedMessage.data,
+          signature,
+          address,
+          version: signedMessage.version,
+          signer: signedMessage.signer
+        })
+      : '';
+
+  const handleCopyPayload = async () => {
+    try {
+      await navigator.clipboard.writeText(signaturePayload);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // Payload is already shown in a selectable well below.
+    }
+  };
 
   return (
-    <div
-      role='dialog'
-      aria-modal='true'
-      className='fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4'
-    >
-      <div
-        className='relative mx-auto flex w-full max-w-[530px] flex-col gap-6 overflow-y-auto rounded-3xl bg-neutral-900 p-8'
-        style={{ maxHeight: '90vh' }}
-      >
+    <FeaturePageLayout title='Messages'>
+      <div className='-mx-5 -mt-5 mb-[18px] flex gap-0.5 border-b border-canopy-line px-5'>
         <button
           type='button'
-          onClick={closeToolModal}
-          aria-label='Close'
-          className='absolute right-6 top-6 text-neutral-500 hover:text-neutral-300'
+          onClick={() => setTab('sign')}
+          className={classNames(
+            'mr-5 border-0 border-b-2 bg-transparent px-1 py-3 text-sm',
+            tab === 'sign'
+              ? 'border-brand font-medium text-canopy-off'
+              : 'border-transparent font-normal text-canopy-offDim'
+          )}
         >
-          <FontAwesomeIcon icon={faXmark} className='h-4 w-4' />
+          Sign
         </button>
+        <button
+          type='button'
+          onClick={() => setTab('verify')}
+          className={classNames(
+            'border-0 border-b-2 bg-transparent px-1 py-3 text-sm',
+            tab === 'verify'
+              ? 'border-brand font-medium text-canopy-off'
+              : 'border-transparent font-normal text-canopy-offDim'
+          )}
+        >
+          Verify
+        </button>
+      </div>
 
-        {mode === 'verify' ? (
-          <VerifySignature onSwitchToSign={() => setMode('sign')} />
-        ) : (
-          <>
-            <SignStepIndicator step={step} />
-
-            {state === 'pending' && (
-              <>
-                <div className='text-center'>
-                  <h1 className='text-xl font-semibold text-neutral-100'>
-                    Message Signing
-                  </h1>
-                  <p className='mt-1 text-sm text-neutral-500'>
-                    Type in the message that you would like to sign
-                  </p>
-                  <button
-                    type='button'
-                    onClick={() => setMode('verify')}
-                    className='mt-1 text-sm text-brand hover:underline'
-                  >
-                    ...or verify a signature
-                  </button>
-                </div>
-
-                <div>
-                  <p className='mb-1 text-xs text-neutral-500'>
-                    Message to sign
-                  </p>
-                  <textarea
-                    placeholder='Write message here'
-                    className='h-32 w-full resize-none rounded-low border border-neutral-700 bg-neutral-950 p-3 text-sm text-neutral-200 placeholder-neutral-600 focus:border-brand focus:outline-none'
-                    value={message}
-                    onChange={(event) => {
-                      setMessage(event.currentTarget.value);
-                    }}
-                  />
-                </div>
-              </>
-            )}
-
-            {state === 'success' && signedMessage != null && (
-              <SignSuccess
-                message={signedMessage}
-                signature={signature}
-                address={address}
-              />
-            )}
-
-            {state === 'error' && <SignFailure />}
-
-            <div className='flex flex-col items-center gap-3'>
-              {state === 'pending' && (
+      {tab === 'verify' ? (
+        <VerifySignature onCancel={handleCancel} />
+      ) : (
+        <>
+          {state === 'pending' && (
+            <div className='flex flex-col gap-[18px]'>
+              <p className='text-[13.5px] leading-[1.6] text-canopy-offDim'>
+                Signing proves you control this address. It costs nothing and
+                never moves funds.
+              </p>
+              <div>
+                <label className={fieldLabelClassName}>Message</label>
+                <textarea
+                  placeholder='Type the message you want to sign'
+                  className={textareaClassName}
+                  value={message}
+                  onChange={(event) => {
+                    setMessage(event.currentTarget.value);
+                  }}
+                />
+              </div>
+              <div className={featurePageLayoutActionRowClassName}>
+                <button
+                  type='button'
+                  data-testid={DataTestIdsEnum.cancelSignMessageBtn}
+                  onClick={handleCancel}
+                  className={featurePageLayoutCancelClassName}
+                >
+                  Close
+                </button>
                 <button
                   type='button'
                   data-testid={DataTestIdsEnum.signMessageBtn}
                   onClick={handleSubmit}
                   disabled={!message.trim()}
-                  className='w-full rounded-low bg-brand py-2.5 text-sm font-semibold text-neutral-900 disabled:cursor-not-allowed disabled:opacity-50'
+                  className={featurePageLayoutCommitClassName}
                 >
-                  Sign
+                  Sign message
                 </button>
-              )}
+              </div>
+            </div>
+          )}
 
-              {state === 'success' && (
+          {state === 'success' && signedMessage != null && (
+            <div className='flex flex-col gap-[18px]'>
+              <div className={statusBannerSuccessClassName}>
+                <FontAwesomeIcon
+                  icon={faCircleCheck}
+                  className='h-3.5 w-3.5 text-success-400'
+                />
+                <span className='text-sm font-medium text-canopy-off'>
+                  Signed
+                </span>
+              </div>
+              <div>
+                <label className={fieldLabelClassName}>Message</label>
+                <div className='rounded-[8px] border border-canopy-line bg-canopy-bg3 px-3.5 py-[11px] text-sm text-canopy-off'>
+                  {Buffer.from(signedMessage.data).toString()}
+                </div>
+              </div>
+              <div>
+                <label className={fieldLabelClassName}>Signature payload</label>
+                <div className='max-h-24 overflow-y-auto break-all rounded-[8px] border border-neutral-700 bg-neutral-950 px-3.5 py-[11px] font-canopyMono text-xs leading-[1.6] text-canopy-offDim'>
+                  {signaturePayload}
+                </div>
+              </div>
+              <div className={featurePageLayoutActionRowClassName}>
                 <button
                   type='button'
                   onClick={handleClear}
-                  className='w-full rounded-low bg-brand py-2.5 text-sm font-semibold text-neutral-900'
+                  className={featurePageLayoutCancelClassName}
                 >
-                  Sign another message
+                  Sign another
                 </button>
-              )}
+                <button
+                  type='button'
+                  onClick={handleCopyPayload}
+                  className={classNames(
+                    featurePageLayoutCommitClassName,
+                    'flex items-center justify-center gap-2'
+                  )}
+                >
+                  <FontAwesomeIcon icon={faCopy} className='h-3 w-3' />
+                  {copied ? 'Copied!' : 'Copy payload'}
+                </button>
+              </div>
+            </div>
+          )}
 
-              {state === 'error' && (
+          {state === 'error' && (
+            <div className='flex flex-col gap-[18px]'>
+              <div className={statusBannerErrorClassName}>
+                <FontAwesomeIcon
+                  icon={faCircleXmark}
+                  className='h-3.5 w-3.5 shrink-0 text-danger-400'
+                />
+                <div>
+                  <div className='text-sm font-medium text-canopy-off'>
+                    Message could not be signed
+                  </div>
+                  <div className='mt-0.5 text-[13px] text-canopy-offDim'>
+                    {signErrorMessage ?? 'The signing request failed.'}
+                  </div>
+                </div>
+              </div>
+              <div className={featurePageLayoutActionRowClassName}>
+                <button
+                  type='button'
+                  onClick={handleCancel}
+                  className={featurePageLayoutCancelClassName}
+                >
+                  Close
+                </button>
                 <button
                   type='button'
                   onClick={handleClear}
-                  className='w-full rounded-low bg-brand py-2.5 text-sm font-semibold text-neutral-900'
+                  className={featurePageLayoutCommitClassName}
                 >
                   Try again
                 </button>
-              )}
+              </div>
             </div>
-          </>
-        )}
-
-        <div className='flex flex-col items-center gap-3'>
-          <button
-            type='button'
-            data-testid={DataTestIdsEnum.cancelSignMessageBtn}
-            onClick={handleCancel}
-            className='text-sm text-brand hover:underline'
-          >
-            Close
-          </button>
-        </div>
-      </div>
-    </div>
+          )}
+        </>
+      )}
+    </FeaturePageLayout>
   );
 };

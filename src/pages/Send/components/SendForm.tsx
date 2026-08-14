@@ -1,20 +1,27 @@
 import { useState } from 'react';
 import {
   faChevronDown,
-  faChevronRight
+  faCircleCheck
 } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import BigNumber from 'bignumber.js';
 import classNames from 'classnames';
-import Select from 'react-select';
 import { Button } from 'components/Button';
+import {
+  FeaturePageLayout,
+  featurePageLayoutActionRowClassName,
+  featurePageLayoutCancelClassName,
+  featurePageLayoutCommitClassName
+} from 'components/Layout/FeaturePageLayout';
 import { MxLink } from 'components/MxLink';
+import { TokenPickerButton } from 'components/TokenPickerButton';
 import { TransactionProcessingScreen } from 'components/TransactionProcessingScreen';
 import { useCloseToolModal } from 'hooks';
-import { FormatAmount, GAS_PRICE } from 'lib/sdkDapp';
+import { addressIsValid, FormatAmount, GAS_PRICE } from 'lib/sdkDapp';
 import { DECIMALS } from 'lib/sdkDappUtils';
 import { DataTestIdsEnum } from 'localConstants';
 import { RouteNamesEnum } from 'localConstants/routes';
+import { useGetEconomicsQuery } from 'redux/endpoints';
 import { getFormHasError } from 'utils';
 import { useSendForm } from '../hooks';
 import { FormFieldsEnum } from '../types';
@@ -28,6 +35,23 @@ const formatGasLimitForDisplay = (value: number | string) => {
     ? numeric.toLocaleString('en-US')
     : String(value);
 };
+
+const formatUsd = (value: number) =>
+  `$${value.toLocaleString('en-US', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  })}`;
+
+// Section B / "the invisible-input fix": every field label here carries an
+// explicit color (11px mono caps, canopy-offDim) -- the old recipe was
+// `block text-sm font-bold` with no color at all, which inherited UA black
+// text outside the authenticated shell's own text-neutral-200 root (bug
+// #1). Folding the color into one shared className structurally prevents
+// that class of bug from recurring on any field added here later.
+const fieldLabelClassName =
+  'block font-canopyMono text-[11px] uppercase tracking-[0.08em] text-canopy-offDim';
+const fieldWellClassName =
+  'block w-full rounded-[8px] border border-neutral-700 bg-neutral-950 font-canopyMono text-canopy-off placeholder-canopy-offDim/60';
 
 export const SendForm = () => {
   const {
@@ -49,6 +73,7 @@ export const SendForm = () => {
     resetTransactionStatus
   } = useSendForm();
   const closeToolModal = useCloseToolModal();
+  const { data: economics } = useGetEconomicsQuery();
   const [isFeeExpanded, setIsFeeExpanded] = useState(false);
 
   const checkFormHasError = getFormHasError(formik);
@@ -59,13 +84,15 @@ export const SendForm = () => {
 
   if (transactionStatus !== 'idle') {
     return (
-      <TransactionProcessingScreen
-        status={transactionStatus}
-        successMessage='Sent! Your transaction is now processing on-chain.'
-        failMessage='That transaction failed. Please check your balance and try again.'
-        onDone={closeToolModal}
-        onTryAgain={resetTransactionStatus}
-      />
+      <FeaturePageLayout title='Send'>
+        <TransactionProcessingScreen
+          status={transactionStatus}
+          successMessage='Sent! Your transaction is now processing on-chain.'
+          failMessage='That transaction failed. Please check your balance and try again.'
+          onDone={closeToolModal}
+          onTryAgain={resetTransactionStatus}
+        />
+      </FeaturePageLayout>
     );
   }
 
@@ -115,22 +142,29 @@ export const SendForm = () => {
 
   const receiverAddress = formik.values[FormFieldsEnum.receiver];
   const dataValue = formik.values[FormFieldsEnum.data];
+  const isReceiverValid =
+    Boolean(receiverAddress) && addressIsValid(receiverAddress);
+
+  // No real per-ESDT price feed exists (bug #14e) -- only the native token's
+  // fiat value is ever real, so the "≈ $x" line is omitted entirely for
+  // anything else rather than showing a fake or zeroed figure.
+  const amountValue = Number(formik.values[FormFieldsEnum.amount]);
+  const amountFiat =
+    isEgldToken &&
+    economics?.price &&
+    Number.isFinite(amountValue) &&
+    amountValue > 0
+      ? amountValue * economics.price
+      : null;
 
   return (
-    <div className='flex flex-col gap-4 h-full'>
-      <div className='mb-1 flex items-center justify-center gap-8 text-xs text-neutral-500'>
-        <span
-          className={classNames({ 'text-neutral-100': step === 'details' })}
-        >
-          1. Transaction Details
-        </span>
-        <span
-          className={classNames({ 'text-neutral-100': step === 'summary' })}
-        >
-          2. Transaction Summary
-        </span>
-      </div>
-
+    <FeaturePageLayout
+      title='Send'
+      stepLabel={
+        step === 'details' ? 'Step 1 of 2 · Details' : 'Step 2 of 2 · Summary'
+      }
+      progress={step === 'details' ? 0.5 : 1}
+    >
       {step === 'details' && (
         <form
           onSubmit={(event) => {
@@ -138,17 +172,18 @@ export const SendForm = () => {
             goToSummary();
           }}
         >
-          <div className='flex flex-col gap-4 h-full'>
-            <div className='flex flex-col'>
+          <div className='flex flex-col gap-[18px]'>
+            <div>
               <label
                 htmlFor={FormFieldsEnum.receiver}
-                className='block text-sm font-bold mb-2'
+                className={classNames(fieldLabelClassName, 'mb-[7px]')}
               >
-                Receiver:
+                Recipient
               </label>
               <input
                 className={classNames(
-                  'block w-full p-2 text-sm text-neutral-100 placeholder-neutral-500 border border-neutral-700 bg-neutral-900 rounded',
+                  fieldWellClassName,
+                  'px-3.5 py-[11px] text-sm',
                   {
                     'border-danger-600': receiverHasError
                   }
@@ -161,37 +196,52 @@ export const SendForm = () => {
                 placeholder='Enter receiver'
                 value={receiverAddress}
               />
-              {receiverHasError && (
+              {receiverHasError ? (
                 <div
-                  className='text-danger-600 text-sm mt-1'
+                  className='mt-1.5 text-sm text-danger-600'
                   data-testid={DataTestIdsEnum.receiverError}
                 >
                   {formik.errors[FormFieldsEnum.receiver]}
                 </div>
+              ) : (
+                isReceiverValid && (
+                  <div className='mt-1.5 flex items-center gap-[7px] text-[13px] text-success-400'>
+                    <FontAwesomeIcon
+                      icon={faCircleCheck}
+                      className='h-[11px] w-[11px]'
+                    />
+                    Valid Dharitri address
+                  </div>
+                )
               )}
             </div>
-            <div className='flex flex-col'>
-              <div className='mb-2 flex items-center justify-between'>
+
+            <div>
+              <div className='mb-[7px] flex items-baseline justify-between'>
                 <label
                   htmlFor={FormFieldsEnum.amount}
-                  className='block text-sm font-bold'
+                  className={fieldLabelClassName}
                 >
-                  Amount:
+                  Amount
                 </label>
                 {formik.values[FormFieldsEnum.token] && (
                   <span
-                    className='text-sm text-neutral-500'
+                    className='text-[13px] text-canopy-offDim'
                     data-testid={DataTestIdsEnum.availableAmount}
                   >
-                    Available: {availableAmount} {selectedTicker}
+                    Available{' '}
+                    <span className='text-canopy-off'>
+                      {availableAmount} {selectedTicker}
+                    </span>
                   </span>
                 )}
               </div>
-              <div className='flex flex-row gap-2'>
-                <div className='relative w-full'>
+              <div className='flex gap-2.5'>
+                <div className='relative flex-1'>
                   <input
                     className={classNames(
-                      'block w-full p-2 pr-12 text-sm text-neutral-100 placeholder-neutral-500 border border-neutral-700 bg-neutral-900 rounded',
+                      fieldWellClassName,
+                      'py-[11px] pl-3.5 pr-14 font-sans text-lg font-medium',
                       {
                         'border-danger-600': amountHasError
                       }
@@ -202,7 +252,7 @@ export const SendForm = () => {
                     name={FormFieldsEnum.amount}
                     onBlur={formik.handleBlur}
                     onChange={formik.handleChange}
-                    placeholder='Amount'
+                    placeholder='0.00'
                     type='number'
                     value={formik.values[FormFieldsEnum.amount]}
                   />
@@ -211,98 +261,83 @@ export const SendForm = () => {
                       type='button'
                       onClick={handleMaxClick}
                       data-testid={DataTestIdsEnum.amountMaxBtn}
-                      className='absolute right-2 top-1/2 -translate-y-1/2 text-xs font-bold text-brand hover:opacity-80'
+                      className='absolute right-[9px] top-1/2 -translate-y-1/2 rounded-full border border-canopy-lineStrong px-2.5 py-[3px] font-canopyMono text-[11px] font-medium uppercase text-brand hover:bg-canopy-bg3'
                     >
-                      MAX
+                      Max
                     </button>
                   )}
                 </div>
-                <div className='flex flex-col w-1/2'>
-                  <Select
-                    className='text-sm'
-                    inputId='send-token-select'
-                    isLoading={isLoading}
-                    options={tokenOptions}
-                    name={FormFieldsEnum.token}
-                    onChange={(option) =>
-                      formik.setFieldValue(FormFieldsEnum.token, option)
-                    }
-                    onBlur={() =>
-                      formik.setFieldTouched(FormFieldsEnum.token, true)
-                    }
-                    value={formik.values[FormFieldsEnum.token]}
-                    styles={{
-                      control: (base) => ({
-                        ...base,
-                        backgroundColor: '#0b1410',
-                        borderColor: '#2a4235',
-                        minHeight: '38px'
-                      }),
-                      singleValue: (base) => ({ ...base, color: '#e8f2eb' }),
-                      input: (base) => ({ ...base, color: '#e8f2eb' }),
-                      placeholder: (base) => ({ ...base, color: '#4a6b58' }),
-                      menu: (base) => ({
-                        ...base,
-                        backgroundColor: '#132218',
-                        border: '1px solid #2a4235'
-                      }),
-                      option: (base, state) => ({
-                        ...base,
-                        backgroundColor: state.isFocused
-                          ? '#1c3025'
-                          : '#132218',
-                        color: '#e8f2eb'
-                      }),
-                      indicatorSeparator: (base) => ({
-                        ...base,
-                        backgroundColor: '#2a4235'
-                      })
-                    }}
-                  />
-                  {tokenHasError && (
-                    <div
-                      className='text-danger-600 text-sm mt-1'
-                      data-testid={DataTestIdsEnum.tokenError}
-                    >
-                      {formik.errors[FormFieldsEnum.token]}
-                    </div>
-                  )}
-                </div>
+                <TokenPickerButton
+                  options={tokenOptions}
+                  value={formik.values[FormFieldsEnum.token]}
+                  isLoading={isLoading}
+                  onChange={(option) =>
+                    formik.setFieldValue(FormFieldsEnum.token, option)
+                  }
+                  onBlur={() =>
+                    formik.setFieldTouched(FormFieldsEnum.token, true)
+                  }
+                />
               </div>
+              {tokenHasError && (
+                <div
+                  className='mt-1.5 text-sm text-danger-600'
+                  data-testid={DataTestIdsEnum.tokenError}
+                >
+                  {formik.errors[FormFieldsEnum.token]}
+                </div>
+              )}
               {amountHasError && (
                 <div
-                  className='text-danger-600 text-sm mt-1'
+                  className='mt-1.5 text-sm text-danger-600'
                   data-testid={DataTestIdsEnum.amountError}
                 >
                   {formik.errors[FormFieldsEnum.amount]}
                 </div>
               )}
+              {!amountHasError && amountFiat !== null && (
+                <div className='mt-1.5 text-[13px] text-canopy-offDim'>
+                  ≈ {formatUsd(amountFiat)}
+                </div>
+              )}
             </div>
-            <div className='flex flex-col'>
-              <label className='block text-sm font-bold mb-2'>Fee:</label>
+
+            <div className='rounded-[8px] border border-canopy-line bg-canopy-bg3'>
               <button
                 type='button'
                 data-testid={DataTestIdsEnum.sendFeeToggle}
                 onClick={() => setIsFeeExpanded((current) => !current)}
-                className='flex w-full items-center justify-between rounded border border-neutral-700 bg-neutral-900 p-2 text-sm text-neutral-100'
+                className='flex w-full items-center justify-between px-3.5 py-3 text-sm text-canopy-off'
               >
-                <FormatAmount value={feeWei} />
-                <FontAwesomeIcon
-                  icon={isFeeExpanded ? faChevronDown : faChevronRight}
-                  className='h-3 w-3 text-neutral-500'
-                />
+                <span className='flex items-center gap-2.5'>
+                  <span className={fieldLabelClassName}>Network fee</span>
+                  <FormatAmount value={feeWei} />
+                </span>
+                <span className='flex items-center gap-2.5 text-[13px] text-canopy-offDim'>
+                  Advanced
+                  <FontAwesomeIcon
+                    icon={faChevronDown}
+                    className={classNames(
+                      'h-[11px] w-[11px] transition-transform',
+                      {
+                        'rotate-180': isFeeExpanded
+                      }
+                    )}
+                  />
+                </span>
               </button>
               {isFeeExpanded && (
-                <div className='mt-2'>
+                <div className='border-t border-canopy-line px-3.5 py-3.5'>
                   <label
                     htmlFor={FormFieldsEnum.gasLimit}
-                    className='block text-xs text-neutral-500 mb-1'
+                    className={classNames(fieldLabelClassName, 'mb-[7px]')}
                   >
                     Gas Limit
                   </label>
                   <input
                     className={classNames(
-                      'block w-full p-2 text-sm text-neutral-100 placeholder-neutral-500 border border-neutral-700 bg-neutral-900 rounded disabled:opacity-50',
+                      fieldWellClassName,
+                      'px-3.5 py-[11px] text-sm disabled:opacity-50',
                       {
                         'border-danger-600': gasLimitHasError
                       }
@@ -319,7 +354,7 @@ export const SendForm = () => {
                   />
                   {gasLimitHasError && (
                     <div
-                      className='text-danger-600 text-sm mt-1'
+                      className='mt-1.5 text-sm text-danger-600'
                       data-testid={DataTestIdsEnum.gasLimitError}
                     >
                       {formik.errors[FormFieldsEnum.gasLimit]}
@@ -328,15 +363,19 @@ export const SendForm = () => {
                 </div>
               )}
             </div>
-            <div className='flex flex-col'>
+
+            <div>
               <label
                 htmlFor={FormFieldsEnum.data}
-                className='block text-sm font-bold mb-2'
+                className={classNames(fieldLabelClassName, 'mb-[7px]')}
               >
-                Data:
+                Data
               </label>
               <textarea
-                className='block w-full p-2 text-sm text-neutral-100 placeholder-neutral-500 border border-neutral-700 bg-neutral-900 rounded disabled:opacity-50'
+                className={classNames(
+                  fieldWellClassName,
+                  'px-3.5 py-[11px] text-sm disabled:opacity-50'
+                )}
                 data-testid={DataTestIdsEnum.dataInput}
                 disabled={!isEgldToken}
                 id={FormFieldsEnum.data}
@@ -347,12 +386,14 @@ export const SendForm = () => {
                 value={dataValue}
               />
             </div>
+
             {drwaSendNotice && (
               <div
-                className={classNames('rounded border p-3 text-sm', {
+                className={classNames('rounded-[8px] border p-3 text-sm', {
                   'border-danger-600 bg-danger-50 text-danger-700':
                     isDrwaSendBlocked,
-                  'border-gold/40 bg-gold/10 text-gold': !isDrwaSendBlocked
+                  'border-canopy-gold/40 bg-canopy-gold/10 text-canopy-gold':
+                    !isDrwaSendBlocked
                 })}
                 data-testid={DataTestIdsEnum.drwaSendNotice}
               >
@@ -360,72 +401,91 @@ export const SendForm = () => {
               </div>
             )}
           </div>
-          <div className='mt-4 flex flex-col align-middle'>
-            <Button
-              className='mt-4 mx-auto rounded-lg bg-brand px-4 py-2 text-neutral-900'
-              data-testid={DataTestIdsEnum.sendBtn}
-              disabled={isDrwaSendBlocked}
-              type='submit'
-            >
-              {selectedTicker ? `Send ${selectedTicker}` : 'Send'}
-            </Button>
+
+          <div className={featurePageLayoutActionRowClassName}>
             <MxLink
-              className='block w-full mt-2 px-4 py-2 text-sm text-center text-neutral-400'
+              className={featurePageLayoutCancelClassName}
               data-testid={DataTestIdsEnum.cancelBtn}
               to={RouteNamesEnum.dashboard}
             >
               Cancel
             </MxLink>
+            <Button
+              className={featurePageLayoutCommitClassName}
+              data-testid={DataTestIdsEnum.sendBtn}
+              disabled={isDrwaSendBlocked}
+              type='submit'
+            >
+              Review send
+            </Button>
           </div>
         </form>
       )}
 
       {step === 'summary' && (
-        <div className='flex flex-col gap-4'>
-          <h2 className='text-center text-xl font-semibold text-neutral-100'>
-            Transaction Summary
-          </h2>
-          <div className='flex flex-col gap-1 border-t border-neutral-800 pt-3'>
-            <span className='text-xs text-neutral-500'>To</span>
-            <span
-              className='break-all text-sm text-neutral-100'
-              data-testid={DataTestIdsEnum.confirmReceiver}
-            >
-              {isNFT ? formik.values[FormFieldsEnum.receiver] : receiverAddress}
-            </span>
-          </div>
-          <div className='flex gap-6 border-t border-neutral-800 pt-3'>
-            <div className='flex flex-col gap-1'>
-              <span className='text-xs text-neutral-500'>Amount</span>
-              <span
-                className='text-sm text-neutral-100'
-                data-testid={DataTestIdsEnum.confirmAmount}
+        <>
+          <div className='flex flex-col gap-[18px]'>
+            <div>
+              <div className={classNames(fieldLabelClassName, 'mb-[7px]')}>
+                To
+              </div>
+              <div
+                className='break-all rounded-[8px] border border-neutral-700 bg-neutral-950 px-3.5 py-[11px] font-canopyMono text-sm text-canopy-off'
+                data-testid={DataTestIdsEnum.confirmReceiver}
               >
-                {formik.values[FormFieldsEnum.amount]} {selectedTicker}
-              </span>
+                {isNFT
+                  ? formik.values[FormFieldsEnum.receiver]
+                  : receiverAddress}
+              </div>
             </div>
-            <div className='flex flex-col gap-1'>
-              <span className='text-xs text-neutral-500'>Fee</span>
-              <span
-                className='text-sm text-neutral-100'
-                data-testid={DataTestIdsEnum.confirmFee}
+            <div className='flex gap-6'>
+              <div className='flex-1'>
+                <div className={classNames(fieldLabelClassName, 'mb-[7px]')}>
+                  Amount
+                </div>
+                <div
+                  className='text-lg font-medium text-canopy-off'
+                  data-testid={DataTestIdsEnum.confirmAmount}
+                >
+                  {formik.values[FormFieldsEnum.amount]} {selectedTicker}
+                </div>
+              </div>
+              <div className='flex-1'>
+                <div className={classNames(fieldLabelClassName, 'mb-[7px]')}>
+                  Fee
+                </div>
+                <div
+                  className='text-lg font-medium text-canopy-off'
+                  data-testid={DataTestIdsEnum.confirmFee}
+                >
+                  <FormatAmount value={feeWei} />
+                </div>
+              </div>
+            </div>
+            <div>
+              <div className={classNames(fieldLabelClassName, 'mb-[7px]')}>
+                Data
+              </div>
+              <div
+                className='break-all rounded-[8px] border border-neutral-700 bg-neutral-950 px-3.5 py-[11px] font-canopyMono text-xs text-canopy-offDim'
+                data-testid={DataTestIdsEnum.confirmData}
               >
-                <FormatAmount value={feeWei} />
-              </span>
+                {dataValue || 'N/A'}
+              </div>
             </div>
           </div>
-          <div className='flex flex-col gap-1 border-t border-neutral-800 pt-3'>
-            <span className='text-xs text-neutral-500'>Data</span>
-            <div
-              className='break-all rounded bg-neutral-950 p-3 text-xs text-neutral-300'
-              data-testid={DataTestIdsEnum.confirmData}
+
+          <div className={featurePageLayoutActionRowClassName}>
+            <button
+              type='button'
+              className={featurePageLayoutCancelClassName}
+              data-testid={DataTestIdsEnum.sendBackBtn}
+              onClick={goToDetails}
             >
-              {dataValue || 'N/A'}
-            </div>
-          </div>
-          <div className='mt-4 flex flex-col align-middle'>
+              Back
+            </button>
             <Button
-              className='mt-4 mx-auto rounded-lg bg-brand px-4 py-2 text-neutral-900'
+              className={featurePageLayoutCommitClassName}
               data-testid={DataTestIdsEnum.confirmBtn}
               disabled={formik.isSubmitting}
               onClick={() => formik.submitForm()}
@@ -433,17 +493,9 @@ export const SendForm = () => {
             >
               Confirm
             </Button>
-            <button
-              className='block w-full mt-2 px-4 py-2 text-sm text-center text-neutral-400'
-              data-testid={DataTestIdsEnum.sendBackBtn}
-              onClick={goToDetails}
-              type='button'
-            >
-              Back
-            </button>
           </div>
-        </div>
+        </>
       )}
-    </div>
+    </FeaturePageLayout>
   );
 };

@@ -1,10 +1,10 @@
-import { useState } from 'react';
 import {
-  faChevronRight,
+  faCircleXmark,
+  faHourglassHalf,
+  faShield,
   faShieldHalved
 } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import classNames from 'classnames';
 import { useSelector } from 'react-redux';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useSendTransactions } from 'hooks';
@@ -23,29 +23,18 @@ import { useGetNetworkStatsQuery } from 'redux/endpoints';
 import { networkSelector } from 'redux/selectors';
 import { AuthRedirectWrapper } from 'wrappers';
 
-interface AccordionRowProps {
-  title: string;
-  isOpen: boolean;
-  onToggle: () => void;
-}
+const truncateAddress = (address: string) =>
+  `${address.slice(0, 8)}…${address.slice(-4)}`;
 
-// The reference site's expanded content for these two sections hasn't been
-// verified yet, so only the collapsed row (title + chevron) is built here.
-const AccordionRow = ({ title, isOpen, onToggle }: AccordionRowProps) => (
-  <button
-    className='flex w-full items-center justify-between border-t border-neutral-800 py-6 text-left first:border-t-0'
-    onClick={onToggle}
-    type='button'
-  >
-    <span className='text-2xl font-medium text-neutral-200'>{title}</span>
-    <FontAwesomeIcon
-      icon={faChevronRight}
-      className={classNames('h-4 w-4 text-neutral-500 transition-transform', {
-        'rotate-90': isOpen
-      })}
-    />
-  </button>
-);
+const numberedStepClassName = 'flex gap-3';
+const numberedStepBadgeClassName =
+  'flex h-6 w-6 flex-none items-center justify-center rounded-full bg-canopy-bg3 text-xs font-medium text-canopy-offDim';
+const primaryButtonClassName =
+  'w-full rounded-[8px] border-0 bg-brand py-[11px] text-sm font-semibold text-neutral-900 transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50';
+const outlinedButtonClassName =
+  'w-full rounded-[8px] border border-canopy-lineStrong bg-transparent py-[11px] text-sm font-medium text-canopy-off transition-colors hover:bg-canopy-bg3 disabled:cursor-not-allowed disabled:opacity-50';
+const cardClassName =
+  'rounded-[14px] border border-canopy-line bg-canopy-bg2 p-5';
 
 export const Guardian = () => {
   const { address } = useGetAccount();
@@ -58,10 +47,6 @@ export const Guardian = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { sendTransactions, transactionStatus } = useSendTransactions();
-  const [openSection, setOpenSection] = useState<string | null>(null);
-
-  const toggleSection = (section: string) =>
-    setOpenSection((current) => (current === section ? null : section));
 
   const guardianAvailable = Boolean(activeNetwork.guardianServiceUrl);
   const hasPendingGuardian = Boolean(account.pendingGuardianAddress);
@@ -126,149 +111,226 @@ export const Guardian = () => {
     await sendTransactions([transaction]);
   };
 
+  // Section G: status leads, and is one of four real states -- the mockup's
+  // own 3 named banners (Not protected / Ready to activate / Protected) plus
+  // a 4th the mockup's annotation explicitly requires keeping: Protected
+  // WITH a replacement already pending (isGuarded && hasPendingGuardian).
+  // Not a fabricated state -- SetGuardian.tsx's replace-while-guarded flow
+  // produces exactly this combination.
+  const isProtectedWithPendingReplacement =
+    account.isGuarded && hasPendingGuardian;
+
   return (
     <AuthRedirectWrapper>
-      <div className='flex w-full flex-col gap-6'>
-        <div className='flex items-center gap-2 rounded-medium bg-neutral-825 px-6 py-4 text-sm text-neutral-400'>
-          <FontAwesomeIcon icon={faShieldHalved} className='h-4 w-4' />
-          Your account status:{' '}
-          <span className='text-neutral-200'>
-            {account.isGuarded ? 'guarded' : 'not guarded'}
-          </span>
-        </div>
+      <div className='flex w-full max-w-[600px] flex-col font-canopySans text-canopy-off'>
+        <h1 className='mb-1.5 text-[28px] font-semibold text-canopy-off'>
+          Guardian
+        </h1>
+        <p className='mb-5 text-sm leading-[1.6] text-canopy-offDim'>
+          {account.isGuarded
+            ? 'Every transaction from this account needs a code from your authenticator app.'
+            : hasActivatableGuardian
+            ? 'A guardian co-signs every transaction with a code from your authenticator app.'
+            : 'A guardian co-signs every transaction with a code from your authenticator app. Someone who steals your keystore still can’t move your funds.'}
+        </p>
 
-        <div className='rounded-medium bg-neutral-950 p-8'>
-          <h1 className='max-w-xl text-3xl font-semibold text-neutral-100'>
-            Secure your wallet and funds with a 2-factor authentication
-            guardian.
-          </h1>
-
-          {!guardianAvailable && !account.isGuarded && (
-            <p className='mt-4 max-w-xl text-sm text-neutral-500'>
+        {!guardianAvailable && !hasActivatableGuardian && !account.isGuarded ? (
+          <div className={cardClassName}>
+            <p className='text-sm text-canopy-offDim'>
               Guardian isn&apos;t available on this network yet.
             </p>
-          )}
-
-          {account.isGuarded && (
-            <>
-              <p className='mt-4 max-w-xl text-sm text-neutral-500'>
-                Removing your guardian is subject to a cooldown period before it
-                takes effect, same as setting one. This works even if the
-                guardian service itself is unreachable — it only needs your own
-                signature.
-                {!guardianAvailable &&
-                  ' (Guardian setup is not available on this network, but removal still is — it never depends on our guardian service.)'}
-              </p>
-              <button
-                onClick={handleRemove}
-                disabled={transactionStatus === 'pending'}
-                className='mt-6 rounded-low bg-neutral-800 px-5 py-3 text-sm font-semibold text-neutral-100 disabled:cursor-not-allowed disabled:opacity-60'
-                type='button'
-              >
-                {transactionStatus === 'pending'
-                  ? 'Removing...'
-                  : 'Remove guardian'}
-              </button>
-
-              {/* Recovery path for a lost/inaccessible authenticator device:
-                  registering a replacement guardian only needs this
-                  account's own signature (verified against mx-chain-go --
-                  SetGuardian is protocol-exempt from the current guardian's
-                  co-signature even while already guarded), unlike Remove
-                  above, which genuinely needs the very device that may be
-                  lost. The replacement sits pending for the same cooldown as
-                  any new guardian, then automatically becomes the active one
-                  -- no further action needed once that passes.
-                  account.activeGuardianAddress is redundant with isGuarded
-                  in every reachable state (verified against mx-chain-go's
-                  GuardAccount builtin: it refuses to set the guarded flag
-                  unless GetActiveGuardian() already succeeds, so isGuarded
-                  can never be true without one) -- kept explicit anyway so
-                  this doesn't silently depend on that protocol guarantee
-                  holding forever. */}
-              {guardianAvailable &&
-                account.activeGuardianAddress &&
-                (hasPendingGuardian ? (
-                  <p className='mt-4 max-w-xl text-sm text-neutral-500'>
-                    A replacement guardian is pending activation at epoch{' '}
-                    {pendingActivationEpoch}
-                    {networkStats
-                      ? ` (currently epoch ${networkStats.epoch})`
-                      : ''}
-                    . It will automatically become your active guardian once
-                    that epoch passes — no further action needed.
-                  </p>
-                ) : (
-                  <>
-                    <p className='mt-4 max-w-xl text-sm text-neutral-500'>
-                      Lost access to your authenticator? Register a replacement
-                      guardian using just this wallet's signature — no code from
-                      the old device required.
-                    </p>
-                    <button
-                      onClick={openSetGuardian}
-                      disabled={transactionStatus === 'pending'}
-                      className='mt-3 rounded-low border border-neutral-700 px-5 py-3 text-sm font-semibold text-neutral-300 hover:bg-neutral-900 disabled:cursor-not-allowed disabled:opacity-60'
-                      type='button'
-                    >
-                      Register a replacement guardian
-                    </button>
-                  </>
-                ))}
-            </>
-          )}
-
-          {guardianAvailable &&
-            !account.isGuarded &&
-            !hasActivatableGuardian && (
-              <button
-                className='mt-6 rounded-low bg-brand px-5 py-3 text-sm font-semibold text-neutral-900 disabled:cursor-not-allowed disabled:opacity-60'
-                onClick={openSetGuardian}
-                type='button'
-              >
-                Add a guardian to this wallet
-              </button>
+          </div>
+        ) : (
+          <>
+            {account.isGuarded ? (
+              <div className='flex items-center gap-3 rounded-[14px] border border-canopy-forestDim bg-canopy-forest/[0.12] px-[18px] py-4'>
+                <FontAwesomeIcon
+                  icon={faShieldHalved}
+                  className='h-4 w-4 shrink-0 text-success-400'
+                />
+                <div className='flex-1'>
+                  <div className='text-sm font-medium text-canopy-off'>
+                    Protected
+                  </div>
+                  <div className='font-canopyMono text-xs text-canopy-offDim'>
+                    {truncateAddress(account.activeGuardianAddress ?? '')}
+                    {account.activeGuardianActivationEpoch !== undefined &&
+                      ` · since epoch ${account.activeGuardianActivationEpoch}`}
+                  </div>
+                </div>
+              </div>
+            ) : hasActivatableGuardian ? (
+              <div className='flex items-center gap-3 rounded-[14px] border border-[#e8a835]/30 bg-[#1A150A] px-[18px] py-4'>
+                <FontAwesomeIcon
+                  icon={faHourglassHalf}
+                  className='h-4 w-4 shrink-0 text-[#e8a835]'
+                />
+                <div className='flex-1'>
+                  <div className='text-sm font-medium text-canopy-off'>
+                    {canActivate ? 'Ready to activate' : 'Pending activation'}
+                  </div>
+                  <div className='text-[13px] text-canopy-offDim'>
+                    {canActivate
+                      ? 'Cooldown passed. One transaction left.'
+                      : `Activates at epoch ${pendingActivationEpoch}${
+                          networkStats
+                            ? ` (currently epoch ${networkStats.epoch})`
+                            : ''
+                        }.`}
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div className='flex items-center gap-3 rounded-[14px] border border-[#e8a835]/30 bg-[#1A150A] px-[18px] py-4'>
+                <FontAwesomeIcon
+                  icon={faShield}
+                  className='h-4 w-4 shrink-0 text-[#e8a835]'
+                />
+                <div className='flex-1'>
+                  <div className='text-sm font-medium text-canopy-off'>
+                    Not protected
+                  </div>
+                  <div className='text-[13px] text-canopy-offDim'>
+                    This account can be emptied with the keystore file alone.
+                  </div>
+                </div>
+              </div>
             )}
 
-          {guardianAvailable &&
-            !account.isGuarded &&
-            hasActivatableGuardian && (
-              <>
-                <p className='mt-4 max-w-xl text-sm text-neutral-500'>
-                  {canActivate
-                    ? 'Your guardian cooldown period has passed — you can now activate it.'
-                    : `Your guardian is set and pending activation at epoch ${pendingActivationEpoch}${
-                        networkStats
-                          ? ` (currently epoch ${networkStats.epoch})`
-                          : ''
-                      }.`}
+            {!account.isGuarded &&
+              !hasActivatableGuardian &&
+              guardianAvailable && (
+                <div className={`mt-4 flex flex-col gap-3 ${cardClassName}`}>
+                  <div className={numberedStepClassName}>
+                    <span className={numberedStepBadgeClassName}>1</span>
+                    <span className='text-[13.5px] leading-[1.5] text-canopy-off'>
+                      Scan a QR code into any authenticator app
+                    </span>
+                  </div>
+                  <div className={numberedStepClassName}>
+                    <span className={numberedStepBadgeClassName}>2</span>
+                    <span className='text-[13.5px] leading-[1.5] text-canopy-off'>
+                      Confirm one code to prove it works
+                    </span>
+                  </div>
+                  <div className={numberedStepClassName}>
+                    <span className={numberedStepBadgeClassName}>3</span>
+                    <span className='text-[13.5px] leading-[1.5] text-canopy-off'>
+                      Sign one transaction, then wait out a cooldown before it
+                      activates
+                    </span>
+                  </div>
+                  <button
+                    className={`${primaryButtonClassName} mt-1`}
+                    onClick={openSetGuardian}
+                    type='button'
+                  >
+                    Add a guardian
+                  </button>
+                </div>
+              )}
+
+            {!account.isGuarded && hasActivatableGuardian && (
+              <div className={`mt-4 ${cardClassName}`}>
+                <p className='mb-4 text-[13.5px] leading-[1.6] text-canopy-offDim'>
+                  Your guardian is registered but not yet enforcing. Until you
+                  activate it, transactions still sign with your key alone.
                 </p>
                 <button
                   onClick={handleActivate}
                   disabled={!canActivate || transactionStatus === 'pending'}
-                  className='mt-6 rounded-low bg-brand px-5 py-3 text-sm font-semibold text-neutral-900 disabled:cursor-not-allowed disabled:opacity-60'
+                  className={primaryButtonClassName}
                   type='button'
                 >
                   {transactionStatus === 'pending'
-                    ? 'Activating...'
+                    ? 'Activating…'
                     : 'Activate guardian'}
                 </button>
+              </div>
+            )}
+
+            {account.isGuarded && (
+              <>
+                {/* Recovery path for a lost/inaccessible authenticator
+                    device: registering a replacement guardian only needs
+                    this account's own signature (verified against
+                    mx-chain-go -- SetGuardian is protocol-exempt from the
+                    current guardian's co-signature even while already
+                    guarded), unlike Remove below, which genuinely needs the
+                    very device that may be lost. */}
+                <div className={`mt-4 ${cardClassName}`}>
+                  {isProtectedWithPendingReplacement ? (
+                    <p className='text-[13.5px] leading-[1.6] text-canopy-offDim'>
+                      A replacement guardian is pending activation at epoch{' '}
+                      {pendingActivationEpoch}
+                      {networkStats
+                        ? ` (currently epoch ${networkStats.epoch})`
+                        : ''}
+                      . It will automatically become your active guardian once
+                      that epoch passes — no further action needed.
+                    </p>
+                  ) : (
+                    <>
+                      <p className='mb-1.5 text-sm font-medium text-canopy-off'>
+                        Lost your authenticator?
+                      </p>
+                      <p className='mb-3.5 text-[13px] leading-[1.6] text-canopy-offDim'>
+                        Register a replacement with this wallet&apos;s signature
+                        alone — no code from the old device. It becomes active
+                        after the same cooldown.
+                      </p>
+                      <button
+                        onClick={openSetGuardian}
+                        disabled={transactionStatus === 'pending'}
+                        className={outlinedButtonClassName}
+                        type='button'
+                      >
+                        Replace guardian
+                      </button>
+                    </>
+                  )}
+                </div>
+
+                {/* Destructive, separated, colour-coded -- Section G's
+                    correction of bug #14c: the paragraph used to claim this
+                    "works even if the guardian service itself is
+                    unreachable", which contradicts what the transaction
+                    below actually does. Unlike SetGuardian, UnGuardAccount
+                    is NOT exempt from guardian co-signing at the protocol
+                    level (verified against mx-chain-go's
+                    VerifyGuardian/IsSetGuardianCall) -- removal genuinely
+                    needs the current authenticator to be reachable.
+                    Replacement above is the real lost-device path; this is
+                    not. */}
+                <div className='mt-3 rounded-[14px] border border-danger-600/25 p-5'>
+                  <p className='mb-1.5 flex items-center gap-2 text-sm font-medium text-canopy-off'>
+                    <FontAwesomeIcon
+                      icon={faCircleXmark}
+                      className='h-3.5 w-3.5 text-danger-400'
+                    />
+                    Remove protection
+                  </p>
+                  <p className='mb-3.5 text-[13px] leading-[1.6] text-canopy-offDim'>
+                    Needs a code from your current authenticator, then a
+                    cooldown. If the device is gone, replace it above instead.
+                    {!guardianAvailable &&
+                      ' Guardian setup is not available on this network, but removal still is -- it uses your existing guardian, not our service.'}
+                  </p>
+                  <button
+                    onClick={handleRemove}
+                    disabled={transactionStatus === 'pending'}
+                    className='w-full rounded-[8px] border border-danger-600/40 bg-transparent py-[11px] text-sm font-medium text-danger-400 transition-colors hover:bg-danger-950 disabled:cursor-not-allowed disabled:opacity-50'
+                    type='button'
+                  >
+                    {transactionStatus === 'pending'
+                      ? 'Removing…'
+                      : 'Remove guardian'}
+                  </button>
+                </div>
               </>
             )}
-        </div>
-
-        <div className='rounded-medium bg-neutral-825 px-6'>
-          <AccordionRow
-            title='How it works'
-            isOpen={openSection === 'how-it-works'}
-            onToggle={() => toggleSection('how-it-works')}
-          />
-          <AccordionRow
-            title='Other Guardian Options'
-            isOpen={openSection === 'other-options'}
-            onToggle={() => toggleSection('other-options')}
-          />
-        </div>
+          </>
+        )}
       </div>
     </AuthRedirectWrapper>
   );

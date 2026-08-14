@@ -1,8 +1,8 @@
 import { useState } from 'react';
+import axios from 'axios';
 import { apiTimeout, transactionSize } from 'config';
 import {
   getInterpretedTransaction,
-  getTransactions,
   InterpretedTransactionType,
   ServerTransactionType,
   useGetAccount,
@@ -36,15 +36,33 @@ export const useGetTransactions = (payload?: TransactionsPropsType) => {
       // own default condition and is what actually returns the account's
       // full history -- verified live, count now matches
       // /accounts/{address}/transactions/count exactly.
-      const { data } = await getTransactions({
-        apiAddress,
-        sender: address,
-        receiver: address,
-        condition: 'should',
-        transactionSize,
-        apiTimeout,
-        ...(payload ?? {})
-      });
+      //
+      // Called directly instead of through sdk-dapp's getTransactions() --
+      // that helper's param list is fixed (sender/receiver/condition/
+      // after/before/search/size/withScResults/withUsername/status) with no
+      // passthrough for anything else, so there is no way to ask it for
+      // withLogs. Without it the API never returns `logs.events`, so a
+      // failed transaction's real signalError reason (e.g. "not enough
+      // gas") can never be read -- confirmed live against this project's
+      // own LDevnet API: the identical query with withLogs=true returns
+      // `logs.events[0]` for a real failed tx, without it `logs` is simply
+      // absent from the response.
+      const { transactionSize: requestedSize, ...restPayload } = payload ?? {};
+      const { data } = await axios.get<ServerTransactionType[]>(
+        `${apiAddress}/transactions`,
+        {
+          params: {
+            sender: address,
+            receiver: address,
+            condition: 'should',
+            size: requestedSize ?? transactionSize,
+            withScResults: true,
+            withLogs: true,
+            ...restPayload
+          },
+          ...(apiTimeout ? { timeout: parseInt(String(apiTimeout)) } : {})
+        }
+      );
 
       const interpretedTransactions = data.map(
         (transaction: ServerTransactionType) =>

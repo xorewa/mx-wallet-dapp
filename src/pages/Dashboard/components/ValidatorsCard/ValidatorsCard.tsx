@@ -3,7 +3,7 @@ import { useGetNetworkConfig } from 'lib/sdkDapp';
 import { RouteNamesEnum } from 'localConstants/routes';
 import { useGetNodesCountQuery } from 'redux/endpoints';
 import { useStakedAmount } from '../../hooks';
-import { CanopyPanel, canopyPanelPillClassName } from '../CanopyPanel';
+import { CanopyPanel, canopyPanelLinkClassName } from '../CanopyPanel';
 
 // "Canopy Dashboard" Validators panel (canopy-dashboard-dev-spec.md §4.9).
 // "Active Validators" previously showed useGetNodesByOwnerQuery(address)'s
@@ -11,9 +11,12 @@ import { CanopyPanel, canopyPanelPillClassName } from '../CanopyPanel';
 // figure. Fixed to the real network-wide eligible count via
 // useGetNodesCountQuery({status:'eligible'}), the same real endpoint
 // src/pages/ValidatorDashboard/ValidatorDashboard.tsx already uses
-// correctly for this exact stat. "Your Validator Stake" and APY were
-// already real; now sourced from the shared useStakedAmount hook instead
-// of a second copy-pasted calculation.
+// correctly for this exact stat. "Your stake" was already real; now
+// sourced from the shared useStakedAmount hook instead of a second
+// copy-pasted calculation. APY/fiat dropped from this specific card --
+// APY already lives one panel up in Staking, so repeating it here doubled
+// up; this panel's job is just "how big is the validator set, and am I in
+// it", matching the refined mockup's plain two-stat strip.
 export const ValidatorsCard = () => {
   const {
     network: { egldLabel }
@@ -21,50 +24,36 @@ export const ValidatorsCard = () => {
   const { data: eligibleCount } = useGetNodesCountQuery({
     status: 'eligible'
   });
-  const { totalStakeEgld, totalStakeFiat, apy, isExtremeApy } =
-    useStakedAmount();
+  const { totalStakeEgld } = useStakedAmount();
 
   return (
     <CanopyPanel
       title='Validators'
-      className='flex flex-1 flex-col'
       headerAction={
         <MxLink
           to={RouteNamesEnum.validate}
-          className={canopyPanelPillClassName}
+          className={canopyPanelLinkClassName}
         >
-          Open Dashboard
+          Open →
         </MxLink>
       }
     >
-      <div className='flex flex-1 flex-col justify-center gap-3.5 p-[18px] sm:flex-row'>
-        <div className='flex-1 rounded-[10px] border border-canopy-line bg-canopy-bg3 px-4.5 py-4'>
-          <p className='mb-1.5 text-[11.5px] text-canopy-offDim'>
-            Active Validators
+      <div className='grid grid-cols-2 border-t border-canopy-line'>
+        <div className='px-5 py-3.5'>
+          <p className='mb-1 font-canopyMono text-[11px] uppercase text-canopy-offDim'>
+            Active
           </p>
           <p className='text-[15px] font-medium text-canopy-off'>
-            {eligibleCount ?? '—'} Nodes
+            {eligibleCount ?? '—'} nodes
           </p>
-          {apy && (
-            <p className='mt-0.5 text-[11px] text-canopy-offDim'>
-              Up to {apy}% APY
-            </p>
-          )}
-          {isExtremeApy && (
-            <p className='mt-0.5 text-[10px] leading-snug text-canopy-offDim'>
-              Elevated due to low staking participation on this network.
-            </p>
-          )}
         </div>
-        <div className='flex-1 rounded-[10px] border border-canopy-line bg-canopy-bg3 px-4.5 py-4'>
-          <p className='mb-1.5 text-[11.5px] text-canopy-offDim'>
-            Your Validator Stake
+        <div className='border-l border-canopy-line px-5 py-3.5'>
+          <p className='mb-1 font-canopyMono text-[11px] uppercase text-canopy-offDim'>
+            Your stake
           </p>
           <p className='text-[15px] font-medium text-canopy-off'>
-            {totalStakeEgld.toFixed(4)} {egldLabel}
-          </p>
-          <p className='mt-0.5 text-[11px] text-canopy-offDim'>
-            ≈ ${totalStakeFiat ? totalStakeFiat.toFixed(2) : '0.00'}
+            {totalStakeEgld.toFixed(4)}{' '}
+            <span className='text-canopy-offDim'>{egldLabel}</span>
           </p>
         </div>
       </div>

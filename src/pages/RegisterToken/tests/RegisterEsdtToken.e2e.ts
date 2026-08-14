@@ -5,7 +5,6 @@ import {
   changeInputText,
   expectAndSignTransaction,
   expectInputToHaveValue,
-  expectToBeChecked,
   getByDataTestId
 } from 'utils/testUtils/puppeteer';
 import { navigateToRegisterTokenPage } from './helpers';
@@ -16,11 +15,6 @@ const contractAddress =
 describe('Register ESDT Token test', () => {
   it('should register an ESDT token from sovereign to testnet successfully', async () => {
     await navigateToRegisterTokenPage();
-
-    await expectToBeChecked({
-      dataTestId: DataTestIdsEnum.sendEsdtTypeInput,
-      isChecked: true
-    });
 
     await changeInputText({
       dataTestId: DataTestIdsEnum.contractInput,
@@ -33,8 +27,14 @@ describe('Register ESDT Token test', () => {
       value: contractAddress
     });
 
-    await page.type('#react-select-2-input', 'MEX');
-    await page.keyboard.press('Enter');
+    // The picker is now a single merged list of everything this account
+    // holds (no separate esdt/nft radio) -- open it and pick the same
+    // token the old react-select search for "MEX" actually landed on
+    // (confirmed against the real mock data and this test's own expected
+    // tx payload below, which decodes to "EGLDMEXFL-2ed783"), by its
+    // identifier-keyed option testid, same convention as Send's picker.
+    await page.click(getByDataTestId(DataTestIdsEnum.registerTokenAssetPicker));
+    await page.click(getByDataTestId('EGLDMEXFL-2ed783-04'));
     await page.click(getByDataTestId(DataTestIdsEnum.sendBtn));
 
     const mainTx = {

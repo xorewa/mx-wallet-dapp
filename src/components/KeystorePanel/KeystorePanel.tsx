@@ -1,6 +1,7 @@
 import { useCallback, useState, useEffect, ChangeEvent } from 'react';
 import { faEye, faEyeSlash } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { formatFileSize } from 'components/FileDropzone';
 import { DataTestIdsEnum } from 'localConstants/dataTestIds.enum';
 import { accessWallet } from '../../providers/Keystore/accessWallet';
 import { parseKeystoreJSON } from '../../providers/Keystore/parseKeystoreJSON';
@@ -34,8 +35,15 @@ export const KeystorePanel = ({
   const [isPasswordVisible, setIsPasswordVisible] = useState(false);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [fileName, setFileName] = useState<string>('');
+  const [fileMeta, setFileMeta] = useState<string>('');
   const [password, setPassword] = useState<string>('');
-  const [error, setError] = useState<string>('');
+  // Split from the single conflated `error` this used to be -- Section S's
+  // "errors attach to the file, one position" is specifically about the
+  // *file* error (bad/unreadable keystore), which now renders on the
+  // FileDropzone itself via FileLoginPanel's `error` prop. A wrong
+  // password is a different field's problem and stays next to that field.
+  const [fileError, setFileError] = useState<string>('');
+  const [passwordError, setPasswordError] = useState<string>('');
   const [showAddressSelection, setShowAddressSelection] = useState(false);
   const [keystoreData, setKeystoreData] = useState<Record<string, any> | null>(
     null
@@ -61,32 +69,51 @@ export const KeystorePanel = ({
 
   const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) {
-      setSelectedFile(file);
-      setFileName(file.name);
-      setError('');
-      setSavedFileContent(null);
+    if (!file) {
+      return;
     }
+
+    setSelectedFile(file);
+    setFileName(file.name);
+    setFileMeta('');
+    setFileError('');
+    setSavedFileContent(null);
+
+    // Parse eagerly on selection (Section S: "the file states what it
+    // is" -- kind + size -- rather than waiting until submit to find out
+    // the file is unreadable).
+    void parseKeystoreJSON(file).then((parsed) => {
+      if (!parsed) {
+        setFileError('Invalid keystore file format');
+        return;
+      }
+
+      const kind = parsed.kind === 'mnemonic' ? 'mnemonic' : 'secret key';
+      setFileMeta(`${kind} keystore · ${formatFileSize(file.size)}`);
+    });
   };
 
   const handleFileRemove = () => {
     setSelectedFile(null);
     setFileName('');
+    setFileMeta('');
     setSavedFileContent(null);
-    setError('');
+    setFileError('');
   };
 
   const handleSubmit = async (values: FileLoginFormValues) => {
     const file = values.file || selectedFile;
     const submittedPassword = values.password || password;
 
+    setPasswordError('');
+
     if (!file && !savedFileContent) {
-      setError('Please select a keystore file');
+      setFileError('Please select a keystore file');
       return;
     }
 
     if (!submittedPassword) {
-      setError('Please enter your keystore password');
+      setPasswordError('Please enter your keystore password');
       return;
     }
 
@@ -108,7 +135,7 @@ export const KeystorePanel = ({
     }
 
     if (!keystoreDataParsed) {
-      setError('Invalid keystore file format');
+      setFileError('Invalid keystore file format');
       return;
     }
 
@@ -119,7 +146,7 @@ export const KeystorePanel = ({
     });
 
     if (!walletData) {
-      setError('Invalid password or corrupted keystore file');
+      setPasswordError('Invalid password or corrupted keystore file');
       return;
     }
 
@@ -182,6 +209,7 @@ export const KeystorePanel = ({
     <FileLoginPanel
       onSubmit={handleSubmit}
       fileName={fileName}
+      fileMeta={fileMeta}
       onFileChange={handleFileChange}
       onFileRemove={handleFileRemove}
       fileLabel='Keystore File'
@@ -195,12 +223,14 @@ export const KeystorePanel = ({
         password
       }}
       skipValidation={Boolean(savedFileContent)}
+      error={fileError}
+      submitLabel='Access Wallet'
     >
       {(formikProps) => (
         <div>
           <div className='relative'>
             <input
-              className='w-full rounded-low border border-neutral-700 bg-neutral-950 p-2 pr-10 text-sm text-neutral-200 placeholder-neutral-500'
+              className='w-full rounded-low border border-canopy-line bg-canopy-bg p-2 pr-10 text-sm text-canopy-off placeholder-canopy-offDim'
               type={isPasswordVisible ? 'text' : 'password'}
               value={formikProps.values.password}
               onChange={formikProps.handleChange}
@@ -214,7 +244,7 @@ export const KeystorePanel = ({
               type='button'
               onClick={() => setIsPasswordVisible((visible) => !visible)}
               aria-label={isPasswordVisible ? 'Hide password' : 'Show password'}
-              className='absolute right-3 top-1/2 -translate-y-1/2 text-neutral-500 hover:text-neutral-300'
+              className='absolute right-3 top-1/2 -translate-y-1/2 text-canopy-offDim hover:text-canopy-off'
             >
               <FontAwesomeIcon
                 icon={isPasswordVisible ? faEyeSlash : faEye}
@@ -227,7 +257,9 @@ export const KeystorePanel = ({
               {formikProps.errors.password}
             </div>
           )}
-          {error && <div className='mt-1 text-sm text-danger-500'>{error}</div>}
+          {passwordError && (
+            <div className='mt-1 text-sm text-danger-500'>{passwordError}</div>
+          )}
         </div>
       )}
     </FileLoginPanel>

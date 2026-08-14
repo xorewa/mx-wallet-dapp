@@ -1,9 +1,4 @@
 import { useEffect, useState } from 'react';
-import {
-  faQuestion,
-  faTableCellsLarge
-} from '@fortawesome/free-solid-svg-icons';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { Outlet, useMatch, useNavigate } from 'react-router-dom';
 import { Footer } from 'components/Layout/Footer';
 import { MxLink } from 'components/MxLink';
@@ -14,12 +9,10 @@ import { CreateRecoverRoutesEnum } from 'pages/CreateRecover/routes';
 import { AuthRedirectWrapper } from 'wrappers';
 import {
   EcosystemDiagram,
-  FeatureGrid,
   hasSeenOnboarding,
   NetworkStatsPanel,
   OnboardingModal,
-  StackSection,
-  StakingTeaser
+  StackSection
 } from './components';
 
 // "Canopy Landing" -- the pre-authentication entry page, rebuilt to replace
@@ -50,9 +43,10 @@ export const Home = () => {
     return <Outlet />;
   }
 
-  // Matches the reference: the first click on "Create a new wallet" shows
-  // onboarding (if not seen yet) instead of opening the create-wallet modal;
-  // a second click is needed to actually open it.
+  // First click on "Create a new wallet" shows onboarding (if not seen yet)
+  // instead of opening the create-wallet modal directly. No second click is
+  // needed after that: onboarding's own step 4 ("Create a wallet" / "I
+  // already have one") navigates directly and marks onboardingSeen itself.
   const handleCreateClick = () => {
     if (!hasSeenOnboarding()) {
       setShowOnboarding(true);
@@ -68,39 +62,28 @@ export const Home = () => {
         <SecurityWarningBar />
 
         <header className='flex items-center justify-between border-b border-canopy-line px-6 py-[18px] sm:px-10'>
-          <div className='flex items-center gap-1.5 text-sm font-semibold tracking-[0.01em]'>
-            Dharitri<span className='text-canopy-gold'>·</span>Wallet
+          <div className='flex items-center gap-2.5'>
+            <div className='flex items-center gap-1.5 text-sm font-semibold tracking-[0.01em]'>
+              Dharitri<span className='text-canopy-gold'>·</span>Wallet
+            </div>
+            <NetworkSwitcher />
           </div>
 
           <nav className='hidden items-center gap-8 font-canopyMono text-[13px] text-canopy-offDim sm:flex'>
             <a href='#stack' className='hover:text-canopy-off'>
-              Stack
+              The stack
             </a>
             <a href='#ecosystem' className='hover:text-canopy-off'>
-              Ecosystem
+              Works with
             </a>
           </nav>
 
-          <div className='flex items-center gap-2.5'>
-            <NetworkSwitcher />
-            <button
-              type='button'
-              aria-label='Help'
-              className='flex h-[34px] w-[34px] items-center justify-center rounded-full border border-canopy-lineStrong text-canopy-offDim transition-colors hover:bg-canopy-bg2'
-            >
-              <FontAwesomeIcon icon={faQuestion} className='h-3.5 w-3.5' />
-            </button>
-            <button
-              type='button'
-              aria-label='Apps'
-              className='flex h-[34px] w-[34px] items-center justify-center rounded-full border border-canopy-lineStrong text-canopy-offDim transition-colors hover:bg-canopy-bg2'
-            >
-              <FontAwesomeIcon
-                icon={faTableCellsLarge}
-                className='h-3.5 w-3.5'
-              />
-            </button>
-          </div>
+          <MxLink
+            to={RouteNamesEnum.unlock}
+            className='rounded-low border border-canopy-lineStrong px-4 py-2 text-sm font-semibold text-canopy-off hover:bg-canopy-bg2'
+          >
+            Open wallet
+          </MxLink>
         </header>
 
         <main className='flex flex-1 flex-col'>
@@ -112,16 +95,21 @@ export const Home = () => {
           >
             <div className='mx-auto max-w-6xl'>
               <p className='mb-3 font-canopyMono text-[12.5px] font-semibold uppercase tracking-[0.1em] text-canopy-gold'>
-                Sovereign infrastructure
+                The wallet for the Dharitri network
               </p>
               <h1 className='max-w-2xl text-[34px] font-medium leading-[1.2] text-canopy-off'>
-                Store, move, and put your assets to work{' '}
-                <span className='text-canopy-offDim'>— sovereignly.</span>
+                Hold and move real-world assets on a chain built for them.
               </h1>
               <p className='mt-4 max-w-xl text-[15px] text-canopy-offDim'>
-                Connect to the Dharitri stack: regulated real-world asset
-                tokenization, satellite-verified carbon MRV, and cross-rail
-                payments — all from one wallet you control.
+                Dharitri is a sovereign layer-1 for tokenized real-world assets,
+                satellite-verified carbon measurement, and cross-rail
+                settlement. This wallet is where you hold those assets and sign
+                for them.
+              </p>
+              <p className='mt-3 max-w-xl text-[15px] text-canopy-offDim'>
+                Built on MultiversX technology — so MultiversX-compatible
+                wallets, hardware signers and explorers work with your Dharitri
+                account out of the box.
               </p>
 
               <div className='mt-7 flex gap-3'>
@@ -130,13 +118,13 @@ export const Home = () => {
                   onClick={handleCreateClick}
                   className='rounded-low bg-brand px-4 py-2.5 text-sm font-semibold text-neutral-900'
                 >
-                  Create a new wallet
+                  Create a wallet
                 </button>
                 <MxLink
                   to={RouteNamesEnum.unlock}
                   className='rounded-low border border-canopy-lineStrong px-4 py-2.5 text-sm font-semibold text-canopy-off hover:bg-canopy-bg2'
                 >
-                  I already have a wallet
+                  I already have one
                 </MxLink>
               </div>
 
@@ -147,21 +135,23 @@ export const Home = () => {
           </div>
 
           <StackSection />
-          <FeatureGrid />
-
-          <div className='border-t border-canopy-line px-6 py-14 sm:px-10'>
-            <div className='mx-auto max-w-6xl'>
-              <StakingTeaser />
-            </div>
-          </div>
-
           <EcosystemDiagram />
         </main>
 
         <Footer />
 
         {showOnboarding && (
-          <OnboardingModal onClose={() => setShowOnboarding(false)} />
+          <OnboardingModal
+            onClose={() => setShowOnboarding(false)}
+            onCreateWallet={() => {
+              setShowOnboarding(false);
+              navigate(CreateRecoverRoutesEnum.create);
+            }}
+            onHaveWallet={() => {
+              setShowOnboarding(false);
+              navigate(RouteNamesEnum.unlock);
+            }}
+          />
         )}
 
         {(isCreateActive || isRecoverActive) && <Outlet />}

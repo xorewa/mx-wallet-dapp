@@ -57,6 +57,7 @@ describe('Issue Token test', () => {
     });
 
     await page.click(getByDataTestId(DataTestIdsEnum.issueTokenBtn));
+    await page.click(getByDataTestId(DataTestIdsEnum.confirmBtn));
 
     await expectAndSignTransaction([
       {

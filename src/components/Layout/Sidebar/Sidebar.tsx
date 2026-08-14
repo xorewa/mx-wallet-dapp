@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import {
   faBorderAll,
   faChartPie,
@@ -16,7 +17,9 @@ import {
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import classNames from 'classnames';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { useGetAccountInfo, useGetNetworkConfig } from 'lib/sdkDapp';
 import { RouteNamesEnum } from 'localConstants/routes';
+import { version } from '../../../../package.json';
 import { MxLink } from '../../MxLink/MxLink';
 
 interface SidebarItem {
@@ -40,12 +43,6 @@ const groups: SidebarGroup[] = [
     items: [
       { label: 'Dashboard', to: RouteNamesEnum.dashboard, icon: faChartPie },
       {
-        label: 'Hub',
-        to: RouteNamesEnum.hub,
-        icon: faBorderAll,
-        badge: 'Beta'
-      },
-      {
         label: 'Transactions',
         to: RouteNamesEnum.transactions,
         icon: faRightLeft
@@ -59,13 +56,12 @@ const groups: SidebarGroup[] = [
         label: 'NFTs',
         to: RouteNamesEnum.nfts,
         icon: faImage
+      },
+      {
+        label: 'Explore',
+        to: RouteNamesEnum.hub,
+        icon: faBorderAll
       }
-    ]
-  },
-  {
-    label: 'Security',
-    items: [
-      { label: 'Guardian', to: RouteNamesEnum.guardian, icon: faShieldHalved }
     ]
   },
   {
@@ -94,8 +90,15 @@ const groups: SidebarGroup[] = [
       {
         label: 'Staking Provider',
         to: RouteNamesEnum.stakingProvider,
-        icon: faShareNodes
+        icon: faShareNodes,
+        isToolModal: true
       }
+    ]
+  },
+  {
+    label: 'Security',
+    items: [
+      { label: 'Guardian', to: RouteNamesEnum.guardian, icon: faShieldHalved }
     ]
   },
   {
@@ -108,21 +111,27 @@ const groups: SidebarGroup[] = [
         isToolModal: true
       },
       {
+        label: 'New token',
+        to: RouteNamesEnum.issueToken,
+        icon: faStamp,
+        isToolModal: true
+      },
+      {
+        label: 'New NFT',
+        to: RouteNamesEnum.createNft,
+        icon: faWandMagicSparkles,
+        isToolModal: true
+      },
+      {
         label: 'Faucet',
         to: RouteNamesEnum.faucet,
         icon: faDroplet,
         isToolModal: true
       },
       {
-        label: 'Issue NFT',
-        to: RouteNamesEnum.createNft,
-        icon: faWandMagicSparkles,
-        isToolModal: true
-      },
-      {
-        label: 'Issue Token',
-        to: RouteNamesEnum.issueToken,
-        icon: faStamp,
+        label: 'Sovereign Transfer',
+        to: RouteNamesEnum.sovereignTransfer,
+        icon: faRightLeft,
         isToolModal: true
       }
     ]
@@ -143,11 +152,31 @@ export const Sidebar = () => {
   const location = useLocation();
   const { pathname } = location;
   const navigate = useNavigate();
+  const { account } = useGetAccountInfo();
+  const {
+    network: { name: networkName }
+  } = useGetNetworkConfig();
+  const [walletVersion, setWalletVersion] = useState<string | null>(null);
+
+  useEffect(() => {
+    const loadVersion = async () => {
+      try {
+        const versionModule = await import('../../../../version.json');
+        setWalletVersion(versionModule.hash);
+      } catch (error) {
+        console.error('Failed to load version information', error);
+        setWalletVersion(null);
+      }
+    };
+
+    loadVersion();
+  }, []);
+
   // Spec §6 explicitly requires a real navigation replacement below 960px,
   // not silence -- full design for that is out of scope here (flagged in
-  // the plan), so this renders the same 5 top-level items (Dashboard/Hub/
-  // Transactions/Tokens/NFTs) as a horizontal scroll strip. The grouped
-  // items (Security/Staking/For Validators/Tools) still need their own
+  // the plan), so this renders the same 5 top-level items (Dashboard/
+  // Transactions/Tokens/NFTs/Explore) as a horizontal scroll strip. The grouped
+  // items (Staking/For Validators/Security/Tools) still need their own
   // mobile treatment (e.g. a drawer) as a separate design pass.
   const topLevelItems = groups[0].items;
 
@@ -174,34 +203,47 @@ export const Sidebar = () => {
           );
         })}
       </nav>
-      <aside className='sticky top-0 hidden max-h-screen w-sidebar-nav-width shrink-0 self-start flex-col gap-[22px] overflow-y-auto border-r border-canopy-line bg-canopy-bg2 px-[18px] py-[26px] font-canopySans min-[960px]:flex'>
+      <aside className='sticky top-0 hidden max-h-screen w-sidebar-nav-width shrink-0 self-start flex-col gap-6 overflow-y-auto border-r border-canopy-line bg-canopy-bg2 px-3.5 py-5 font-canopySans min-[960px]:flex'>
         {groups.map((group, groupIndex) => (
           <div
             key={group.label ?? `group-${groupIndex}`}
             className='flex flex-col gap-0.5'
           >
             {group.label && (
-              <span className='mb-2 px-2.5 font-canopyMono text-[10.5px] uppercase tracking-[0.1em] text-canopy-offDim'>
+              <span className='mb-1.5 px-3 font-canopyMono text-[11px] uppercase tracking-[0.1em] text-canopy-offDim'>
                 {group.label}
               </span>
             )}
             {group.items.map((item) => {
               const isActive =
                 item.matchActive !== false && pathname === item.to;
+              // Active bg is canopy-forest at 16% opacity (not the solid
+              // forestDim swatch used for hover elsewhere) plus a left
+              // indicator stripe -- an inset box-shadow in the mockup;
+              // border-l reads the same at this width and avoids fighting
+              // the row's own rounded corners.
               const className = classNames(
-                'flex w-full items-center gap-3 rounded-[9px] px-2.5 py-2.5 text-[13.5px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-canopy-forest focus-visible:ring-offset-2 focus-visible:ring-offset-canopy-bg2',
+                'flex w-full items-center gap-3 rounded-lg border-l-2 px-3 py-[9px] text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-canopy-forest focus-visible:ring-offset-2 focus-visible:ring-offset-canopy-bg2',
                 isActive
-                  ? 'bg-canopy-forestDim text-canopy-off'
-                  : 'text-canopy-offDim hover:bg-canopy-bg3 hover:text-canopy-off'
+                  ? 'border-brand bg-canopy-forest/[0.16] font-medium text-canopy-off'
+                  : 'border-transparent font-normal text-canopy-offDim hover:bg-canopy-bg3 hover:text-canopy-off'
               );
               const dataTestId = `sidebar-${item.label
                 .toLowerCase()
                 .replace(/\s+/g, '-')}`;
+              // Guardian gets a status dot when the account isn't guarded --
+              // visible without opening the page, mirroring the hero's own
+              // amber Guardian CTA. Same #e8a835 amber as that CTA, not
+              // canopy-gold -- a distinct color in the mockup, not a reuse.
+              const showGuardianDot =
+                item.label === 'Guardian' && !account.isGuarded;
               const content = (
                 <>
                   <FontAwesomeIcon
                     icon={item.icon}
-                    className='h-[14px] w-[18px] shrink-0'
+                    className={classNames('h-[13px] w-4 shrink-0', {
+                      'text-brand': isActive
+                    })}
                   />
                   <span className='flex flex-1 items-center gap-1.5 truncate'>
                     {item.label}
@@ -209,6 +251,9 @@ export const Sidebar = () => {
                       <span className='ml-auto rounded-full bg-canopy-gold/[0.15] px-1.5 py-0.5 text-[9px] font-semibold uppercase leading-none text-canopy-gold'>
                         {item.badge}
                       </span>
+                    )}
+                    {showGuardianDot && (
+                      <span className='ml-auto h-[7px] w-[7px] shrink-0 rounded-full bg-[#e8a835]' />
                     )}
                   </span>
                 </>
@@ -247,6 +292,25 @@ export const Sidebar = () => {
             })}
           </div>
         ))}
+
+        {/* Build info + Disclaimer moved into the sidebar (Section A of the
+            design handoff) -- it used to be a neutral-500 bar centred under
+            the whole page, which read as dead space on short pages and
+            still said "Mainnet Build" on LDevnet. mt-auto pins it to the
+            bottom of the sidebar's own flex column, always visible without
+            competing with page content. */}
+        <div className='mt-auto flex flex-col border-t border-canopy-line px-3 pt-3.5 font-canopyMono text-[11px] leading-[1.7] text-canopy-offDim'>
+          <span>
+            {networkName} build {version}
+            {walletVersion && `-${walletVersion}`}
+          </span>
+          <a
+            href='/disclaimer'
+            className='w-fit text-canopy-offDim underline decoration-canopy-lineStrong decoration-1 underline-offset-[3px] hover:text-canopy-off'
+          >
+            Disclaimer
+          </a>
+        </div>
       </aside>
     </>
   );

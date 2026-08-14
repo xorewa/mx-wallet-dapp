@@ -1,4 +1,4 @@
-import { ChangeEventHandler, useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { useFormik } from 'formik';
 import { useSelector } from 'react-redux';
 
@@ -14,7 +14,6 @@ import {
 } from 'lib/sdkDapp/sdkDapp.hooks';
 import { addressIsValid } from 'lib/sdkDapp/sdkDapp.utils';
 import { networkSelector } from 'redux/selectors';
-import { SendTypeEnum } from 'types';
 import { addressIsHrp } from 'utils';
 import { useRegisterTokenOptions } from './useRegisterTokenOptions';
 import { getRegisterTokenTransaction } from '../helpers';
@@ -31,17 +30,18 @@ export const useRegisterTokenForm = () => {
   } = useGetNetworkConfig();
   const { sendTransactions, transactionStatus, resetTransactionStatus } =
     useSendTransactions({ skipAddNonce: true });
-  const [sendType, setSendType] = useState(SendTypeEnum.esdt);
-  const isNFT = sendType === SendTypeEnum.nft;
-  const { tokenOptions, isLoading, tokens } = useRegisterTokenOptions(sendType);
+  // No sendType/isNFT toggle -- the picker is a single merged list of
+  // everything this account holds (tokens and collections alike), so which
+  // kind of asset was picked is a property of the selection, not a
+  // separately tracked UI mode (matches Send's own unified picker).
+  const { allTokens, tokenOptions, isLoading } = useRegisterTokenOptions();
 
   const defaultTokenOption = tokenOptions?.[0];
 
   const formik = useFormik({
     initialValues: {
       [RegisterTokenFormFieldsEnum.contract]: sovereignContractAddress,
-      [RegisterTokenFormFieldsEnum.token]: defaultTokenOption,
-      [RegisterTokenFormFieldsEnum.type]: SendTypeEnum.esdt
+      [RegisterTokenFormFieldsEnum.token]: defaultTokenOption
     },
     validationSchema: object({
       [RegisterTokenFormFieldsEnum.contract]: string()
@@ -53,11 +53,10 @@ export const useRegisterTokenForm = () => {
         .required('Contract is required'),
       [RegisterTokenFormFieldsEnum.token]: object()
         .nullable()
-        .required('Token is required'),
-      [RegisterTokenFormFieldsEnum.type]: string().required('Type is required')
+        .required('Token is required')
     }),
     onSubmit: async (values) => {
-      const token = tokens.find((t) =>
+      const token = allTokens.find((t) =>
         'identifier' in t
           ? t.identifier === values.token.value
           : t.ticker === values.token.value
@@ -107,42 +106,26 @@ export const useRegisterTokenForm = () => {
     }
   });
 
-  const resetForm = () => {
-    formik.setFieldValue(RegisterTokenFormFieldsEnum.token, defaultTokenOption);
-    formik.setFieldValue(
-      RegisterTokenFormFieldsEnum.contract,
-      sovereignContractAddress
-    );
-  };
-
-  const handleOnSendTypeChange: (
-    sendType: SendTypeEnum
-  ) => ChangeEventHandler<HTMLInputElement> =
-    (selectedType: SendTypeEnum) => (event) => {
-      setSendType(selectedType);
-
-      return formik.handleChange(event);
-    };
-
   useEffect(() => {
     const formTokenValue =
       formik.values[RegisterTokenFormFieldsEnum.token]?.value;
     const selectedTokenValue = defaultTokenOption?.value;
 
     if (!formTokenValue && formTokenValue !== selectedTokenValue) {
-      resetForm();
+      formik.setFieldValue(
+        RegisterTokenFormFieldsEnum.token,
+        defaultTokenOption
+      );
+      formik.setFieldValue(
+        RegisterTokenFormFieldsEnum.contract,
+        sovereignContractAddress
+      );
     }
   }, [defaultTokenOption]);
 
-  useEffect(() => {
-    formik.setFieldValue(RegisterTokenFormFieldsEnum.token, defaultTokenOption);
-  }, [sendType]);
-
   return {
     formik,
-    handleOnSendTypeChange,
     isLoading,
-    isNFT,
     tokenOptions,
     transactionStatus,
     resetTransactionStatus

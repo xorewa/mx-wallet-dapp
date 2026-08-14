@@ -8,12 +8,7 @@ import {
   TokenManagementTransactionsFactory,
   TransactionsFactoryConfig
 } from 'lib/sdkCore';
-import {
-  NftEnumType,
-  useGetAccount,
-  useGetAccountInfo,
-  useGetNetworkConfig
-} from 'lib/sdkDapp';
+import { NftEnumType, useGetAccount, useGetNetworkConfig } from 'lib/sdkDapp';
 import { CollectionType } from 'lib/sdkDapp';
 import { useGetCollectionsQuery } from 'redux/endpoints';
 import { getGrantCreateRoleTransaction } from '../helpers/getGrantCreateRoleTransaction';
@@ -38,7 +33,6 @@ interface UseIssueNftFormOptions {
 
 export const useIssueNftForm = (options?: UseIssueNftFormOptions) => {
   const { address } = useGetAccount();
-  const { websocketEvent } = useGetAccountInfo();
   const { sendTransactions, transactionStatus, resetTransactionStatus } =
     useSendTransactions();
   // Granting the create/add-quantity role is a separate, smaller action from
@@ -46,7 +40,10 @@ export const useIssueNftForm = (options?: UseIssueNftFormOptions) => {
   // (surfaced via the existing isGrantingRole flag below) so that a
   // successful role grant doesn't get treated as "the NFT was created" and
   // close the whole modal before the user submits the actual item.
-  const { sendTransactions: sendRoleTransaction } = useSendTransactions();
+  const {
+    sendTransactions: sendRoleTransaction,
+    transactionStatus: roleTransactionStatus
+  } = useSendTransactions();
   const { isLoading, data, refetch } = useGetCollectionsQuery(address);
   const {
     network: { chainId }
@@ -142,15 +139,21 @@ export const useIssueNftForm = (options?: UseIssueNftFormOptions) => {
     setSelectedCollection(collection);
   }, [formik.values[IssueNftFieldsEnum.collection], data]);
 
-  // Mirrors the Faucet/Dashboard pattern: a sent transaction doesn't confirm
-  // synchronously, so wait for the next new-block websocket event (rather than
-  // a fixed timeout) before refetching to pick up the updated role.
+  // Refetch once the role-grant transaction itself is confirmed on-chain --
+  // was previously wired to the next new-block websocket event instead, but
+  // that's a separate, independently-flaky subscription (confirmed live: it
+  // can simply never fire on this project's ldevnet, leaving the wizard
+  // stuck on "Grant the required role" even after the grant succeeded).
+  // `roleTransactionStatus` is the same sdk-dapp polling-based tracker
+  // already trusted elsewhere in this file (the main NFT-creation submit
+  // above), so this reuses a mechanism already known to work rather than a
+  // second, unproven one.
   useEffect(() => {
-    if (awaitingRoleRefresh) {
+    if (awaitingRoleRefresh && roleTransactionStatus === 'success') {
       refetch();
       setAwaitingRoleRefresh(false);
     }
-  }, [websocketEvent]);
+  }, [roleTransactionStatus]);
 
   // Issuing a collection does not itself grant the issuer the NFTRoleCreate
   // role — that's a separate on-chain transaction. Default to permissive

@@ -1,37 +1,65 @@
 import { useEffect, useRef, useState } from 'react';
-import { faCircleInfo, faShareNodes } from '@fortawesome/free-solid-svg-icons';
+import {
+  faCircleCheck,
+  faCircleInfo,
+  faTriangleExclamation
+} from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import BigNumber from 'bignumber.js';
-import { useNavigate } from 'react-router-dom';
-import { useSendTransactions } from 'hooks';
+import classNames from 'classnames';
+import { useSelector } from 'react-redux';
+import { Button } from 'components/Button';
+import {
+  FeaturePageLayout,
+  featurePageLayoutActionRowClassName,
+  featurePageLayoutCancelClassName,
+  featurePageLayoutCommitClassName,
+  featurePageLayoutFieldLabelClassName as fieldLabelClassName,
+  featurePageLayoutFieldWellClassName as fieldWellClassName
+} from 'components/Layout/FeaturePageLayout';
+import { MxLink } from 'components/MxLink';
+import { useCloseToolModal, useSendTransactions } from 'hooks';
 import {
   Address,
   DelegationTransactionsFactory,
   TransactionsFactoryConfig
 } from 'lib/sdkCore';
-import { useGetAccountInfo, useGetNetworkConfig } from 'lib/sdkDapp';
+import {
+  addressIsValid,
+  useGetAccountInfo,
+  useGetNetworkConfig
+} from 'lib/sdkDapp';
 import { formatAmount, parseAmount } from 'lib/sdkDappUtils';
+import { DataTestIdsEnum } from 'localConstants';
 import { RouteNamesEnum } from 'localConstants/routes';
-import { AuthRedirectWrapper } from 'wrappers';
+import { networkSelector } from 'redux/selectors';
 import { getDeployedContractAddress } from './helpers/getDeployedContractAddress';
 
 // The minimum initial stake to deploy a delegation contract is a genesis
-// economics constant, not exposed by the public API — this value is taken
-// directly from the reference devnet wallet's own displayed threshold.
+// economics constant, not exposed by the public API -- this value is taken
+// directly from the reference devnet wallet's own displayed threshold. A
+// Dharitri genesis with a different threshold would silently block or
+// under-block here; move this to network config before fork.
 const MIN_DELEGATION_CONTRACT_STAKE_EGLD = 1250;
 
+const truncateAddress = (address: string) =>
+  `${address.slice(0, 10)}…${address.slice(-8)}`;
+
 export const StakingProvider = () => {
-  const navigate = useNavigate();
+  const closeToolModal = useCloseToolModal();
   const { address, account } = useGetAccountInfo();
   const {
     network: { chainId, egldLabel, decimals, apiAddress }
   } = useGetNetworkConfig();
+  const { activeNetwork } = useSelector(networkSelector);
   const numDecimals = decimals ? Number(decimals) : 18;
-  const { sendTransactions, transactionStatus } = useSendTransactions();
 
-  // Separate hook instance (own transactionStatus) so the metadata step's
-  // pending/success/fail state can never collide with the deploy step's --
-  // they're two independent transactions, potentially sent minutes apart.
+  // Two independent useSendTransactions instances, deliberately not shared --
+  // deploy and metadata are two independent transactions, potentially sent
+  // minutes apart. A shared status would let their pending/success/fail
+  // states collide (e.g. a stale metadata failure reading as a deploy
+  // failure, or vice versa).
+  const { sendTransactions, transactionStatus } = useSendTransactions();
   const {
     sendTransactions: sendMetadataTransactions,
     transactionStatus: metadataStatus
@@ -40,10 +68,11 @@ export const StakingProvider = () => {
   const [deployedContractAddress, setDeployedContractAddress] = useState('');
   const [addressLookupError, setAddressLookupError] = useState('');
   const [isLookingUpAddress, setIsLookingUpAddress] = useState(false);
-  // useSendTransactions' transactionStatus stays 'success' after a send
-  // completes -- without this, the address-lookup effect below would refire
-  // on every unrelated re-render while status remains 'success', not just
-  // the one transition that actually followed a real deploy.
+  const [manualAddress, setManualAddress] = useState('');
+  // transactionStatus stays 'success' after a send completes -- without this
+  // ref, the address-lookup effect below would refire on every unrelated
+  // re-render while status remains 'success', not just the one transition
+  // that actually followed a real deploy.
   const resolvedDeploySuccessRef = useRef(false);
 
   const [providerName, setProviderName] = useState('');
@@ -67,14 +96,25 @@ export const StakingProvider = () => {
       })
       .catch((error) => {
         console.error('Could not resolve the deployed contract address', error);
+        // A deploy can succeed while this lookup fails -- the fallback lets
+        // the user paste the address in directly rather than sending them to
+        // hunt for it on the Transactions page.
         setAddressLookupError(
-          'Your contract deployed successfully, but we could not automatically detect its address. Check the Transactions page for the new contract to set its name, website, and identifier manually later.'
+          'Your contract deployed successfully, but we could not automatically detect its address.'
         );
       })
       .finally(() => {
         setIsLookingUpAddress(false);
       });
   }, [transactionStatus, apiAddress, address]);
+
+  const handleUseManualAddress = () => {
+    if (!addressIsValid(manualAddress)) {
+      return;
+    }
+    setDeployedContractAddress(manualAddress);
+    setAddressLookupError('');
+  };
 
   const handleSetMetadata = async () => {
     setMetadataError('');
@@ -134,6 +174,7 @@ export const StakingProvider = () => {
     resolvedDeploySuccessRef.current = false;
     setDeployedContractAddress('');
     setAddressLookupError('');
+    setManualAddress('');
     setMetadataSaved(false);
 
     const amountEgld = new BigNumber(stakeAmount || '0');
@@ -191,9 +232,6 @@ export const StakingProvider = () => {
           }
         );
       await sendTransactions([transaction]);
-      setStakeAmount(String(MIN_DELEGATION_CONTRACT_STAKE_EGLD));
-      setMaxCap('');
-      setServiceFee('');
     } catch (error) {
       setFormError(
         error instanceof Error
@@ -203,206 +241,386 @@ export const StakingProvider = () => {
     }
   };
 
-  return (
-    <AuthRedirectWrapper>
-      <div className='flex w-full flex-col gap-6'>
-        <div className='flex items-center gap-2 rounded-medium bg-warning-950 px-6 py-4 text-sm text-warning-200'>
-          <FontAwesomeIcon icon={faShareNodes} className='h-4 w-4' />
-          Your Staking Provider
-        </div>
+  const deployed = transactionStatus === 'success';
 
-        {hasInsufficientFunds ? (
-          <div className='rounded-medium bg-neutral-950 p-8'>
-            <h1 className='text-3xl font-semibold'>
-              <span className='text-warning-400'>Insufficient funds</span>{' '}
-              <span className='text-neutral-100'>
-                to deploy a delegation contract! Add more funds below.
-              </span>
-            </h1>
+  if (deployed) {
+    const showAddressForm = Boolean(deployedContractAddress) && !metadataSaved;
 
-            <div className='mt-6 flex items-start gap-3 rounded-low bg-neutral-900 p-4 text-sm text-neutral-300'>
+    return (
+      <FeaturePageLayout
+        title='Name your provider'
+        stepLabel='Step 2 of 2 · Identity'
+        progress={1}
+      >
+        <div className='flex flex-col gap-4'>
+          {deployedContractAddress && (
+            <div className='flex items-center gap-[11px] rounded-[8px] border border-canopy-forestDim bg-canopy-forest/[0.12] px-3.5 py-3'>
               <FontAwesomeIcon
-                icon={faCircleInfo}
-                className='mt-0.5 h-4 w-4 shrink-0 text-neutral-500'
+                icon={faCircleCheck}
+                className='h-3.5 w-3.5 text-success-400'
               />
-              <p>
-                In order to deploy your own delegation smart contract, you need
-                to put forward your initial stake of at least{' '}
-                <strong>
-                  {MIN_DELEGATION_CONTRACT_STAKE_EGLD} {egldLabel}
-                </strong>{' '}
-                which will be added to the staking pool.
-                <br />
-                <br />
-                Your current balance is{' '}
-                <strong>
-                  {balance.toFixed(2)} {egldLabel}
-                </strong>
-                , meaning you need at least another{' '}
-                <strong>
-                  {missing.toFixed(2)} {egldLabel}
-                </strong>{' '}
-                to be able to deploy your first delegation contract.
-              </p>
-            </div>
-
-            <button
-              className='mt-6 rounded-low bg-brand px-5 py-3 text-sm font-semibold text-neutral-900'
-              onClick={() => navigate(RouteNamesEnum.faucet)}
-              type='button'
-            >
-              Receive funds
-            </button>
-          </div>
-        ) : (
-          <div className='rounded-medium bg-neutral-950 p-8'>
-            <h1 className='text-3xl font-semibold text-neutral-100'>
-              Deploy your own delegation contract
-            </h1>
-            <p className='mt-4 max-w-xl text-sm text-neutral-400'>
-              You have enough {egldLabel} to deploy a delegation contract. Set
-              your initial stake, an optional delegation cap, and your service
-              fee below.
-            </p>
-
-            <div className='mt-6 flex max-w-sm flex-col gap-3'>
-              <label className='flex flex-col gap-1 text-xs text-neutral-500'>
-                Initial stake ({egldLabel}, min{' '}
-                {MIN_DELEGATION_CONTRACT_STAKE_EGLD})
-                <input
-                  value={stakeAmount}
-                  onChange={(event) => setStakeAmount(event.target.value)}
-                  className='rounded-low border border-neutral-700 bg-neutral-900 px-3 py-2 text-sm text-neutral-200 placeholder-neutral-600'
-                />
-              </label>
-              <label className='flex flex-col gap-1 text-xs text-neutral-500'>
-                Delegation cap ({egldLabel}, 0 = uncapped)
-                <input
-                  placeholder='0'
-                  value={maxCap}
-                  onChange={(event) => setMaxCap(event.target.value)}
-                  className='rounded-low border border-neutral-700 bg-neutral-900 px-3 py-2 text-sm text-neutral-200 placeholder-neutral-600'
-                />
-              </label>
-              <label className='flex flex-col gap-1 text-xs text-neutral-500'>
-                Service fee (%)
-                <input
-                  placeholder='0'
-                  value={serviceFee}
-                  onChange={(event) => setServiceFee(event.target.value)}
-                  className='rounded-low border border-neutral-700 bg-neutral-900 px-3 py-2 text-sm text-neutral-200 placeholder-neutral-600'
-                />
-              </label>
-            </div>
-
-            {formError && (
-              <div className='mt-4 max-w-sm rounded-low bg-danger-950 px-4 py-3 text-sm text-danger-300'>
-                {formError}
-              </div>
-            )}
-
-            <button
-              className='mt-6 rounded-low bg-brand px-5 py-3 text-sm font-semibold text-neutral-900 disabled:cursor-not-allowed disabled:opacity-60'
-              onClick={handleDeploy}
-              disabled={transactionStatus === 'pending'}
-              type='button'
-            >
-              {transactionStatus === 'pending'
-                ? 'Deploying...'
-                : 'Deploy Contract'}
-            </button>
-          </div>
-        )}
-
-        {transactionStatus === 'success' && (
-          <div className='rounded-medium bg-neutral-950 p-8'>
-            <h1 className='text-3xl font-semibold text-neutral-100'>
-              Set your provider&apos;s name
-            </h1>
-            <p className='mt-4 max-w-xl text-sm text-neutral-400'>
-              Your delegation contract is live. Give it a name, website, and
-              identifier so delegators can recognize it on the Stake page
-              instead of just its address.
-            </p>
-
-            {isLookingUpAddress && (
-              <p className='mt-4 text-sm text-neutral-500'>
-                Looking up your new contract&apos;s address...
-              </p>
-            )}
-
-            {addressLookupError && (
-              <div className='mt-4 max-w-xl rounded-low bg-danger-950 px-4 py-3 text-sm text-danger-300'>
-                {addressLookupError}
-              </div>
-            )}
-
-            {deployedContractAddress && !metadataSaved && (
-              <>
-                <p className='mt-4 max-w-xl break-all font-mono text-xs text-neutral-500'>
-                  {deployedContractAddress}
-                </p>
-
-                <div className='mt-6 flex max-w-sm flex-col gap-3'>
-                  <label className='flex flex-col gap-1 text-xs text-neutral-500'>
-                    Name
-                    <input
-                      value={providerName}
-                      onChange={(event) => setProviderName(event.target.value)}
-                      placeholder='My Staking Provider'
-                      className='rounded-low border border-neutral-700 bg-neutral-900 px-3 py-2 text-sm text-neutral-200 placeholder-neutral-600'
-                    />
-                  </label>
-                  <label className='flex flex-col gap-1 text-xs text-neutral-500'>
-                    Website (optional)
-                    <input
-                      value={providerWebsite}
-                      onChange={(event) =>
-                        setProviderWebsite(event.target.value)
-                      }
-                      placeholder='https://example.com'
-                      className='rounded-low border border-neutral-700 bg-neutral-900 px-3 py-2 text-sm text-neutral-200 placeholder-neutral-600'
-                    />
-                  </label>
-                  <label className='flex flex-col gap-1 text-xs text-neutral-500'>
-                    Identifier (optional)
-                    <input
-                      value={providerIdentifier}
-                      onChange={(event) =>
-                        setProviderIdentifier(event.target.value)
-                      }
-                      placeholder='keybase.io username, if verified there'
-                      className='rounded-low border border-neutral-700 bg-neutral-900 px-3 py-2 text-sm text-neutral-200 placeholder-neutral-600'
-                    />
-                  </label>
+              <div>
+                <div className='text-sm font-medium text-canopy-off'>
+                  Contract live
                 </div>
+                <div className='font-canopyMono text-xs text-canopy-offDim'>
+                  {truncateAddress(deployedContractAddress)}
+                </div>
+              </div>
+            </div>
+          )}
 
-                {metadataError && (
-                  <div className='mt-4 max-w-sm rounded-low bg-danger-950 px-4 py-3 text-sm text-danger-300'>
-                    {metadataError}
-                  </div>
-                )}
+          {isLookingUpAddress && (
+            <p className='text-sm text-canopy-offDim'>
+              Looking up your new contract&apos;s address...
+            </p>
+          )}
 
-                <button
-                  className='mt-6 rounded-low bg-brand px-5 py-3 text-sm font-semibold text-neutral-900 disabled:cursor-not-allowed disabled:opacity-60'
-                  onClick={handleSetMetadata}
-                  disabled={metadataStatus === 'pending'}
+          {addressLookupError && !deployedContractAddress && (
+            <div className='flex flex-col gap-3 rounded-[8px] border border-danger-600/40 bg-danger-950 px-3.5 py-3 text-sm text-danger-300'>
+              <span>{addressLookupError}</span>
+              <div>
+                <label
+                  htmlFor='manualAddress'
+                  className={classNames(fieldLabelClassName, 'mb-[7px]')}
+                >
+                  Delegation contract address
+                </label>
+                <input
+                  className={fieldWellClassName}
+                  data-testid={
+                    DataTestIdsEnum.stakingProviderManualAddressInput
+                  }
+                  id='manualAddress'
+                  onChange={(event) => setManualAddress(event.target.value)}
+                  placeholder='Paste the address from your deploy transaction'
+                  value={manualAddress}
+                />
+                <Button
+                  className='mt-2.5 rounded-[8px] border border-canopy-lineStrong bg-transparent px-3.5 py-2 text-sm font-medium text-canopy-off disabled:cursor-not-allowed disabled:opacity-50'
+                  disabled={!addressIsValid(manualAddress)}
+                  onClick={handleUseManualAddress}
                   type='button'
                 >
-                  {metadataStatus === 'pending' ? 'Saving...' : 'Save'}
-                </button>
-              </>
-            )}
+                  Use this address
+                </Button>
+              </div>
+            </div>
+          )}
 
-            {metadataSaved && (
-              <p className='mt-4 text-sm text-success-400'>
-                Metadata saved. It may take a few moments to appear on the Stake
-                page.
+          {!isLookingUpAddress &&
+            !deployedContractAddress &&
+            !addressLookupError && (
+              <p className='text-sm text-canopy-offDim'>
+                Until you set a name, delegators see only this address on the
+                Stake page.
               </p>
             )}
+
+          {showAddressForm && (
+            <>
+              <p className='text-[13.5px] leading-[1.6] text-canopy-offDim'>
+                Until you set a name, delegators see only this address on the
+                Stake page.
+              </p>
+              <div>
+                <label
+                  htmlFor='providerName'
+                  className={classNames(fieldLabelClassName, 'mb-[7px]')}
+                >
+                  Name
+                </label>
+                <input
+                  className={fieldWellClassName}
+                  data-testid={DataTestIdsEnum.stakingProviderNameInput}
+                  id='providerName'
+                  onChange={(event) => setProviderName(event.target.value)}
+                  placeholder='My Staking Provider'
+                  value={providerName}
+                />
+              </div>
+              <div>
+                <label
+                  htmlFor='providerWebsite'
+                  className={classNames(fieldLabelClassName, 'mb-[7px]')}
+                >
+                  Website · optional
+                </label>
+                <input
+                  className={fieldWellClassName}
+                  data-testid={DataTestIdsEnum.stakingProviderWebsiteInput}
+                  id='providerWebsite'
+                  onChange={(event) => setProviderWebsite(event.target.value)}
+                  placeholder='https://example.com'
+                  value={providerWebsite}
+                />
+              </div>
+              <div>
+                <label
+                  htmlFor='providerIdentifier'
+                  className={classNames(fieldLabelClassName, 'mb-[7px]')}
+                >
+                  Keybase identifier · optional
+                </label>
+                <input
+                  className={fieldWellClassName}
+                  data-testid={DataTestIdsEnum.stakingProviderKeybaseInput}
+                  id='providerIdentifier'
+                  onChange={(event) =>
+                    setProviderIdentifier(event.target.value)
+                  }
+                  placeholder='username, if verified on keybase.io'
+                  value={providerIdentifier}
+                />
+                <p className='mt-1.5 text-[12.5px] text-canopy-offDim'>
+                  Shows your verified avatar beside the provider name.
+                </p>
+              </div>
+
+              {metadataError && (
+                <div className='rounded-[8px] border border-danger-600/40 bg-danger-950 px-3.5 py-3 text-sm text-danger-300'>
+                  {metadataError}
+                </div>
+              )}
+            </>
+          )}
+
+          {metadataSaved && (
+            <p className='text-sm text-success-400'>
+              Metadata saved. It may take a few moments to appear on the Stake
+              page.
+            </p>
+          )}
+        </div>
+
+        <div className={featurePageLayoutActionRowClassName}>
+          <button
+            type='button'
+            className={featurePageLayoutCancelClassName}
+            data-testid={DataTestIdsEnum.stakingProviderDoLaterBtn}
+            onClick={closeToolModal}
+          >
+            {metadataSaved ? 'Done' : 'Do this later'}
+          </button>
+          {showAddressForm && (
+            <Button
+              className={featurePageLayoutCommitClassName}
+              data-testid={DataTestIdsEnum.stakingProviderSaveNameBtn}
+              disabled={metadataStatus === 'pending'}
+              onClick={handleSetMetadata}
+              type='button'
+            >
+              {metadataStatus === 'pending' ? 'Saving...' : 'Save name'}
+            </Button>
+          )}
+        </div>
+      </FeaturePageLayout>
+    );
+  }
+
+  if (hasInsufficientFunds) {
+    return (
+      <FeaturePageLayout title='Become a staking provider'>
+        <div className='flex flex-col gap-4'>
+          <div className='flex items-start gap-3 rounded-[8px] border border-warning-400/30 bg-[#1A150A] px-4 py-3.5'>
+            <FontAwesomeIcon
+              icon={faTriangleExclamation}
+              className='mt-0.5 h-3.5 w-3.5 text-warning-400'
+            />
+            <div>
+              <div className='text-sm font-medium text-canopy-off'>
+                You need {MIN_DELEGATION_CONTRACT_STAKE_EGLD} {egldLabel} to
+                deploy
+              </div>
+              <div className='mt-0.5 text-[13px] leading-[1.55] text-canopy-offDim'>
+                You hold {balance.toFixed(2)}, so you are {missing.toFixed(2)}{' '}
+                short.
+              </div>
+            </div>
+          </div>
+
+          <p className='text-[13.5px] leading-[1.6] text-canopy-offDim'>
+            The minimum is a genesis economics constant — the initial stake that
+            seeds your pool, not a fee. It stays staked and earns alongside your
+            delegators.
+          </p>
+
+          <div className='flex items-center justify-between rounded-[8px] border border-canopy-line bg-canopy-bg3 px-4 py-3.5'>
+            <div>
+              <div className={fieldLabelClassName}>Still needed</div>
+              <div className='mt-1 text-lg font-medium text-warning-400'>
+                {missing.toFixed(2)}{' '}
+                <span className='text-canopy-offDim'>{egldLabel}</span>
+              </div>
+            </div>
+            {activeNetwork.faucet ? (
+              <MxLink
+                className='shrink-0 rounded-[8px] bg-brand px-4 py-2 text-[13px] font-semibold text-neutral-900 hover:opacity-90'
+                data-testid={DataTestIdsEnum.stakingProviderFaucetBtn}
+                to={RouteNamesEnum.faucet}
+              >
+                Open faucet
+              </MxLink>
+            ) : (
+              <span className='max-w-[160px] text-right text-xs text-canopy-offDim'>
+                No faucet on this network
+              </span>
+            )}
+          </div>
+          <p className='text-[12.5px] leading-[1.5] text-canopy-offDim'>
+            {activeNetwork.faucet
+              ? 'Faucet gives test funds every 24 hours and only exists on test networks.'
+              : 'This network has no faucet — acquire funds the way you normally would on it.'}
+          </p>
+        </div>
+
+        <div className={featurePageLayoutActionRowClassName}>
+          <button
+            type='button'
+            className={classNames(featurePageLayoutCancelClassName, 'flex-[2]')}
+            onClick={closeToolModal}
+          >
+            Close
+          </button>
+        </div>
+      </FeaturePageLayout>
+    );
+  }
+
+  return (
+    <FeaturePageLayout
+      title='Become a staking provider'
+      stepLabel='Step 1 of 2 · Contract'
+      progress={0.5}
+    >
+      <div className='flex flex-col gap-4'>
+        <p className='text-[13.5px] leading-[1.6] text-canopy-offDim'>
+          You deploy a delegation contract others can stake into. You set the
+          fee you take, and your own stake goes in first.
+        </p>
+
+        <div className='flex items-center justify-between rounded-[8px] border border-canopy-line bg-canopy-bg3 px-4 py-3.5'>
+          <div>
+            <div className={fieldLabelClassName}>Minimum to deploy</div>
+            <div className='mt-1 text-lg font-medium text-canopy-off'>
+              {MIN_DELEGATION_CONTRACT_STAKE_EGLD}{' '}
+              <span className='text-canopy-offDim'>{egldLabel}</span>
+            </div>
+          </div>
+          <div className='text-right'>
+            <div className={fieldLabelClassName}>Your balance</div>
+            <div className='mt-1 text-lg font-medium text-success-400'>
+              {balance.toFixed(2)}
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <label
+            htmlFor='stakeAmount'
+            className={classNames(fieldLabelClassName, 'mb-[7px]')}
+          >
+            Your initial stake
+          </label>
+          <input
+            className={fieldWellClassName}
+            data-testid={DataTestIdsEnum.stakingProviderStakeInput}
+            id='stakeAmount'
+            onChange={(event) => setStakeAmount(event.target.value)}
+            value={stakeAmount}
+          />
+          <p className='mt-1.5 text-[12.5px] leading-[1.5] text-canopy-offDim'>
+            Goes into the pool as the first delegation. Minimum{' '}
+            {MIN_DELEGATION_CONTRACT_STAKE_EGLD} — a genesis constant, so it
+            cannot be lowered.
+          </p>
+        </div>
+
+        <div>
+          <label
+            htmlFor='maxCap'
+            className={classNames(fieldLabelClassName, 'mb-[7px]')}
+          >
+            Delegation cap
+          </label>
+          <input
+            className={fieldWellClassName}
+            data-testid={DataTestIdsEnum.stakingProviderCapInput}
+            id='maxCap'
+            onChange={(event) => setMaxCap(event.target.value)}
+            placeholder='Leave empty for uncapped'
+            value={maxCap}
+          />
+          <p className='mt-1.5 text-[12.5px] leading-[1.5] text-canopy-offDim'>
+            The most that can ever be staked here, yours included. Empty is sent
+            on-chain as 0, which means uncapped.
+          </p>
+        </div>
+
+        <div>
+          <label
+            htmlFor='serviceFee'
+            className={classNames(fieldLabelClassName, 'mb-[7px]')}
+          >
+            Your service fee
+          </label>
+          <div className='relative'>
+            <input
+              className={classNames(fieldWellClassName, 'pr-8')}
+              data-testid={DataTestIdsEnum.stakingProviderFeeInput}
+              id='serviceFee'
+              onChange={(event) => setServiceFee(event.target.value)}
+              value={serviceFee}
+            />
+            <span className='absolute right-3.5 top-1/2 -translate-y-1/2 text-sm text-canopy-offDim'>
+              %
+            </span>
+          </div>
+          <p className='mt-1.5 text-[12.5px] leading-[1.5] text-canopy-offDim'>
+            Your cut of what your delegators earn. Stored on-chain as 1000
+            per-10000 — the wallet converts it, you never type basis points.
+          </p>
+        </div>
+
+        <div className='flex gap-[11px] rounded-[8px] border border-canopy-gold/30 bg-[#191709] px-3.5 py-3 text-[13px] leading-[1.55] text-canopy-off'>
+          <FontAwesomeIcon
+            icon={faCircleInfo}
+            className='mt-0.5 h-[11px] w-[11px] shrink-0 text-canopy-gold'
+          />
+          <span>
+            Two transactions total: this deploy, then naming your provider. Both
+            signed by you; the second can wait.
+          </span>
+        </div>
+
+        {formError && (
+          <div className='rounded-[8px] border border-danger-600/40 bg-danger-950 px-3.5 py-3 text-sm text-danger-300'>
+            {formError}
           </div>
         )}
       </div>
-    </AuthRedirectWrapper>
+
+      <div className={featurePageLayoutActionRowClassName}>
+        <button
+          type='button'
+          className={featurePageLayoutCancelClassName}
+          data-testid={DataTestIdsEnum.cancelBtn}
+          onClick={closeToolModal}
+        >
+          Cancel
+        </button>
+        <Button
+          className={featurePageLayoutCommitClassName}
+          data-testid={DataTestIdsEnum.stakingProviderDeployBtn}
+          disabled={transactionStatus === 'pending'}
+          onClick={handleDeploy}
+          type='button'
+        >
+          {transactionStatus === 'pending'
+            ? 'Deploying...'
+            : `Deploy for ${stakeAmount || 0} ${egldLabel}`}
+        </Button>
+      </div>
+    </FeaturePageLayout>
   );
 };

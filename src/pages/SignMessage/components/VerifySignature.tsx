@@ -4,18 +4,27 @@ import {
   faCircleXmark
 } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { SignStepIndicator } from './SignStepIndicator';
+import classNames from 'classnames';
+import {
+  featurePageLayoutActionRowClassName,
+  featurePageLayoutCancelClassName,
+  featurePageLayoutCommitClassName
+} from 'components/Layout/FeaturePageLayout';
 import { verifySignaturePayload } from '../helpers';
+import {
+  fieldLabelClassName,
+  statusBannerErrorClassName,
+  statusBannerSuccessClassName,
+  textareaClassName
+} from '../styles';
 
 interface VerifySignaturePropsType {
-  onSwitchToSign: () => void;
+  onCancel: () => void;
 }
 
 type VerifyState = 'pending' | 'valid' | 'invalid' | 'error';
 
-export const VerifySignature = ({
-  onSwitchToSign
-}: VerifySignaturePropsType) => {
+export const VerifySignature = ({ onCancel }: VerifySignaturePropsType) => {
   const [payload, setPayload] = useState('');
   const [state, setState] = useState<VerifyState>('pending');
   const [errorMessage, setErrorMessage] = useState('');
@@ -49,120 +58,131 @@ export const VerifySignature = ({
     setErrorMessage('');
   };
 
-  const step = state === 'pending' ? 1 : 2;
+  const hasError = state === 'invalid' || state === 'error';
 
   return (
-    <>
-      <SignStepIndicator
-        step={step}
-        labels={['Input Signature', 'Check Validity']}
-      />
-
-      {state === 'pending' && (
-        <>
-          <div className='text-center'>
-            <h1 className='text-xl font-semibold text-neutral-100'>
-              Signature Verifying
-            </h1>
-            <p className='mt-1 text-sm text-neutral-500'>
-              Paste in the signature you would like to verify
-            </p>
-            <button
-              type='button'
-              onClick={onSwitchToSign}
-              className='mt-1 text-sm text-brand hover:underline'
-            >
-              ...or sign a message
-            </button>
-          </div>
-
-          <div>
-            <p className='mb-1 text-xs text-neutral-500'>Signature to verify</p>
-            <textarea
-              placeholder='Paste the signature payload here'
-              className='h-32 w-full resize-none rounded-low border border-neutral-700 bg-neutral-950 p-3 text-sm text-neutral-200 placeholder-neutral-600 focus:border-brand focus:outline-none'
-              value={payload}
-              onChange={(event) => setPayload(event.currentTarget.value)}
-            />
-          </div>
-        </>
-      )}
-
-      {state === 'valid' && decoded && (
-        <div className='flex flex-col items-center gap-4 text-center'>
+    <div className='flex flex-col gap-[18px]'>
+      {state === 'valid' && (
+        <div className={statusBannerSuccessClassName}>
           <FontAwesomeIcon
             icon={faCircleCheck}
-            className='h-10 w-10 text-success-400'
+            className='h-3.5 w-3.5 text-success-400'
           />
-          <p className='text-lg font-semibold text-neutral-100'>
+          <span className='text-sm font-medium text-canopy-off'>
             Signature is valid
-          </p>
-          <div className='w-full text-left'>
-            <p className='mb-1 text-xs text-neutral-500'>Signed by</p>
-            <p className='break-all rounded-low border border-neutral-700 bg-neutral-950 p-3 text-xs text-neutral-300'>
-              {decoded.address}
-            </p>
-          </div>
-          <div className='w-full text-left'>
-            <p className='mb-1 text-xs text-neutral-500'>Message</p>
-            <p className='break-all rounded-low border border-neutral-700 bg-neutral-950 p-3 text-xs text-neutral-300'>
-              {decoded.text}
-            </p>
-          </div>
+          </span>
         </div>
       )}
 
+      {/* Section K: real, distinct copy per real code path (verified
+          against signaturePayload.ts's own VerifySignatureResult union) --
+          'invalid' means the payload parsed fine but the signature wasn't
+          produced by the address inside it; 'error' means the payload
+          itself couldn't be read. Not the same failure, so not the same
+          message. */}
       {state === 'invalid' && (
-        <div className='flex flex-col items-center gap-4 text-center'>
+        <div className={statusBannerErrorClassName}>
           <FontAwesomeIcon
             icon={faCircleXmark}
-            className='h-10 w-10 text-danger-400'
+            className='h-3.5 w-3.5 shrink-0 text-danger-400'
           />
-          <p className='text-lg font-semibold text-neutral-100'>
-            Signature is invalid
-          </p>
-          <p className='text-sm text-neutral-500'>
-            This signature does not match the message and address in the pasted
-            payload.
-          </p>
+          <div>
+            <div className='text-sm font-medium text-canopy-off'>
+              Signature doesn&apos;t match
+            </div>
+            <div className='mt-0.5 text-[13px] text-canopy-offDim'>
+              The payload is valid JSON, but the signature wasn&apos;t produced
+              by the address inside it.
+            </div>
+          </div>
         </div>
       )}
 
       {state === 'error' && (
-        <div className='flex flex-col items-center gap-4 text-center'>
+        <div className={statusBannerErrorClassName}>
           <FontAwesomeIcon
             icon={faCircleXmark}
-            className='h-10 w-10 text-danger-400'
+            className='h-3.5 w-3.5 shrink-0 text-danger-400'
           />
-          <p className='text-lg font-semibold text-neutral-100'>
-            Could not verify
-          </p>
-          <p className='text-sm text-neutral-500'>{errorMessage}</p>
+          <div>
+            <div className='text-sm font-medium text-canopy-off'>
+              Could not verify
+            </div>
+            <div className='mt-0.5 text-[13px] text-canopy-offDim'>
+              {errorMessage}
+            </div>
+          </div>
         </div>
       )}
 
-      <div className='flex flex-col items-center gap-3'>
+      {state === 'valid' && decoded ? (
+        <>
+          <div>
+            <label className={fieldLabelClassName}>Signed by</label>
+            <div className='break-all rounded-[8px] border border-neutral-700 bg-neutral-950 px-3.5 py-[11px] font-canopyMono text-xs text-canopy-off'>
+              {decoded.address}
+            </div>
+          </div>
+          <div>
+            <label className={fieldLabelClassName}>Message</label>
+            <div className='rounded-[8px] border border-canopy-line bg-canopy-bg3 px-3.5 py-[11px] text-sm text-canopy-off'>
+              {decoded.text}
+            </div>
+          </div>
+        </>
+      ) : (
+        <div>
+          <label className={fieldLabelClassName}>Payload to verify</label>
+          <textarea
+            placeholder='Paste the signature payload here'
+            className={classNames(
+              textareaClassName,
+              'font-canopyMono text-xs leading-[1.6]',
+              hasError && 'border-danger-600'
+            )}
+            value={payload}
+            onChange={(event) => setPayload(event.currentTarget.value)}
+          />
+        </div>
+      )}
+
+      <div className={featurePageLayoutActionRowClassName}>
+        <button
+          type='button'
+          onClick={onCancel}
+          className={featurePageLayoutCancelClassName}
+        >
+          Close
+        </button>
         {state === 'pending' && (
           <button
             type='button'
             onClick={handleVerify}
             disabled={!payload.trim()}
-            className='w-full rounded-low bg-brand py-2.5 text-sm font-semibold text-neutral-900 disabled:cursor-not-allowed disabled:opacity-50'
+            className={featurePageLayoutCommitClassName}
           >
             Verify
           </button>
         )}
-
-        {state !== 'pending' && (
+        {hasError && (
           <button
             type='button'
             onClick={handleClear}
-            className='w-full rounded-low bg-brand py-2.5 text-sm font-semibold text-neutral-900'
+            className={featurePageLayoutCommitClassName}
           >
-            Verify another signature
+            Verify again
+          </button>
+        )}
+        {state === 'valid' && (
+          <button
+            type='button'
+            onClick={handleClear}
+            className={featurePageLayoutCommitClassName}
+          >
+            Verify another
           </button>
         )}
       </div>
-    </>
+    </div>
   );
 };

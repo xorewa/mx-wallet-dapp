@@ -6,7 +6,6 @@ import { RouteNamesEnum } from 'localConstants/routes';
 import {
   AdvancedOptionsGrid,
   CanopyFooter,
-  CanopyGroup,
   CanopyLeftPanel,
   CanopySectionLabel,
   DontHaveWalletPanel,
@@ -52,24 +51,26 @@ export const Unlock = () => {
               Unlock your wallet
             </h1>
             <p className='mb-9 text-[14.5px] text-canopy-offDim'>
-              Choose how you&apos;d like to connect.
+              This wallet holds Dharitri assets. It runs on MultiversX
+              technology, so MultiversX-compatible signers work here too.
             </p>
 
             <XPortalHeroCard onLoginSuccess={onUnlockRedirect} />
 
-            <CanopySectionLabel>Connection Methods</CanopySectionLabel>
+            <CanopySectionLabel>Or connect with</CanopySectionLabel>
             <ProviderCards onLoginSuccess={onUnlockRedirect} />
 
-            <CanopyGroup label='Advanced Options'>
+            <div className='mt-[30px]'>
+              <CanopySectionLabel>From a file or phrase</CanopySectionLabel>
               <AdvancedOptionsGrid
                 onLoginSuccess={onUnlockRedirect}
                 autoOpenKeystore={autoOpenKeystore}
               />
-            </CanopyGroup>
+            </div>
 
-            <CanopyGroup label="Don't Have a Wallet?">
+            <div className='mt-[30px] border-t border-canopy-line pt-[22px]'>
               <DontHaveWalletPanel />
-            </CanopyGroup>
+            </div>
           </div>
         </main>
 

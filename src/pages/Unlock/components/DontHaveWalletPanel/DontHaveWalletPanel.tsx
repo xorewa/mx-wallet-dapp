@@ -1,31 +1,25 @@
 import { MxLink } from 'components/MxLink';
 import { CreateRecoverRoutesEnum } from 'pages/CreateRecover/routes';
 
-// "Canopy Split" don't-have-a-wallet links (canopy-unlock-dev-spec.md §4.5 /
-// prototype .s1-newhere). The xPortal-download link moved into the QR block
-// above (XPortalHeroCard) to match the prototype; the arrow direction is
-// intentional -- diagonal for the external Ledger link, horizontal for the
-// in-app Create flow.
+// "Canopy Split" footer row (Section C of the design handoff, prototype
+// .s1-newhere): "First time here?" / "Create a Dharitri wallet ->", the one
+// content pairing the mockup actually shows for this row. The external
+// "Get a Ledger" link this used to carry alongside it is dropped here, not
+// because Ledger purchase stopped mattering, but because it's redundant
+// with the Ledger provider row above (Section C's own copy audit already
+// credits Ledger SAS there) -- this row's real job is the create-wallet
+// hand-off, which is also the one action the mockup's copy audit calls out
+// by name ("Create a Dharitri wallet").
 export const DontHaveWalletPanel = () => {
   return (
-    <div className='flex flex-wrap gap-[22px] font-canopySans text-[13px]'>
-      <a
-        href='https://www.ledger.com/'
-        target='_blank'
-        rel='noreferrer'
-        className='group flex items-center gap-2 text-canopy-off focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-canopy-forest focus-visible:ring-offset-2 focus-visible:ring-offset-canopy-bg'
-      >
-        Get a Ledger
-        <span className='text-xs text-canopy-offDim transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-canopy-gold motion-reduce:transition-none'>
-          ↗
-        </span>
-      </a>
+    <div className='flex items-center justify-between font-canopySans text-[13px]'>
+      <span className='text-canopy-offDim'>First time here?</span>
       <MxLink
         to={CreateRecoverRoutesEnum.create}
-        className='group flex items-center gap-2 text-canopy-off focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-canopy-forest focus-visible:ring-offset-2 focus-visible:ring-offset-canopy-bg'
+        className='group flex items-center gap-2 font-medium text-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-canopy-forest focus-visible:ring-offset-2 focus-visible:ring-offset-canopy-bg'
       >
-        Create new wallet
-        <span className='text-xs text-canopy-offDim transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-canopy-gold motion-reduce:transition-none'>
+        Create a Dharitri wallet
+        <span className='text-xs transition-transform duration-150 group-hover:translate-x-0.5 motion-reduce:transition-none'>
           →
         </span>
       </MxLink>

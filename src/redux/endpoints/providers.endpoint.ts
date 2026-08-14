@@ -59,6 +59,28 @@ const providersEndpoints = RootApi.injectEndpoints({
         url: '/delegation',
         method: 'GET'
       })
+    }),
+    // Real on-chain flag for "does this address already own a delegation
+    // contract" (ISSUE-280) -- the /providers list's own `owner` field is
+    // NOT a reliable signal for this: confirmed live that a delegation
+    // contract left with an incomplete makeNewContractFromValidatorData
+    // deployment can show an `owner` that doesn't match the address that
+    // actually triggered creation. This reads the exact same storage slot
+    // mx-chain-go's callerAlreadyDeployed() checks
+    // (vm/systemSmartContracts/delegationManager.go:631-633) directly, keyed
+    // by the caller's own address under the delegation manager contract.
+    getDelegationManagerCallerStorage: builder.query<
+      string | undefined,
+      { delegationManagerBech32Address: string; callerAddressHex: string }
+    >({
+      keepUnusedDataFor: API_CACHE_DURATION_SECONDS,
+      query: ({ delegationManagerBech32Address, callerAddressHex }) => ({
+        baseURL: getBaseURL(),
+        url: `/address/${delegationManagerBech32Address}/key/${callerAddressHex}`,
+        method: 'GET'
+      }),
+      transformResponse: (response: { data: { value: string } }) =>
+        response.data.value || undefined
     })
   })
 });
@@ -66,5 +88,6 @@ const providersEndpoints = RootApi.injectEndpoints({
 export const {
   useGetProvidersQuery,
   useGetIdentitiesQuery,
-  useGetNetworkDelegationQuery
+  useGetNetworkDelegationQuery,
+  useGetDelegationManagerCallerStorageQuery
 } = providersEndpoints;

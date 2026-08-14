@@ -20,15 +20,15 @@ export const CreateRecoverDownloadScreen = ({
       <div className='flex flex-col items-center justify-center gap-4 w-full'>
         <PageState
           icon={faCheckCircle}
-          iconClass='fa-3x text-brand'
-          iconBgClass='bg-neutral-900'
+          iconClass='fa-3x text-canopy-forest'
+          iconBgClass='bg-canopy-bg3'
           className='mx-auto text-center'
           description={infoSection}
         />
 
         <button
           type='button'
-          className='text-sm text-brand hover:underline'
+          className='text-sm text-canopy-gold hover:underline'
           data-testid={DataTestIdsEnum.accessWalletBtn}
           onClick={() =>
             navigate(RouteNamesEnum.unlock, {

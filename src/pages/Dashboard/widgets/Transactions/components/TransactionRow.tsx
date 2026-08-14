@@ -14,6 +14,7 @@ import {
   InterpretedTransactionType,
   useGetAccount
 } from 'lib/sdkDapp';
+import { getTransactionFailureReason } from '../helpers/getTransactionFailureReason';
 
 const FAILED_STATUSES = ['fail', 'invalid', 'notExecuted', 'rewardReverted'];
 
@@ -38,6 +39,40 @@ const iconFor = (methodName: string, isOutgoing: boolean): IconDefinition => {
   return faFileContract;
 };
 
+// Plain-language action label (Section A of the design handoff): the
+// primary slot used to show a bare method name like "ESDTNFTTransfer".
+// Same "can't be exhaustively mapped" limits as iconFor above -- known
+// transfer/staking/delegation calls get real words, anything else keeps
+// its raw method name rather than guessing at a translation.
+const actionLabelFor = (
+  methodName: string,
+  isOutgoing: boolean,
+  ticker?: string
+): string => {
+  const name = methodName.toLowerCase();
+  if (name === 'transaction') {
+    return isOutgoing
+      ? `Sent ${ticker ?? ''}`.trim()
+      : `Received ${ticker ?? ''}`.trim();
+  }
+  if (name.includes('nfttransfer')) {
+    return 'NFT transfer';
+  }
+  if (name.includes('undelegat')) {
+    return 'Undelegated';
+  }
+  if (name.includes('delegat')) {
+    return 'Delegated';
+  }
+  if (name.includes('unstake')) {
+    return 'Unstaked';
+  }
+  if (name.includes('stake')) {
+    return 'Staked';
+  }
+  return methodName;
+};
+
 interface TransactionRowProps {
   transaction: InterpretedTransactionType;
   onSelect: (transaction: InterpretedTransactionType) => void;
@@ -53,13 +88,50 @@ export const TransactionRow = ({
   const counterparty = isOutgoing ? transaction.receiver : transaction.sender;
   const primaryToken = transaction.transactionDetails.transactionTokens[0];
   const methodName = transaction.transactionDetails.method.name;
+  const actionLabel = actionLabelFor(
+    methodName,
+    isOutgoing,
+    primaryToken?.ticker
+  );
+  const failureReason = isFailed
+    ? getTransactionFailureReason(transaction)
+    : null;
 
   return (
     <button
-      className='grid w-full grid-cols-[90px_1fr_2fr_140px] items-center gap-4 border-b border-canopy-line px-4 py-3 text-left text-sm last:border-b-0 hover:bg-canopy-bg3'
+      className='grid w-full grid-cols-[36px_1fr_150px_160px] items-center gap-3.5 rounded-[8px] px-3 py-3 text-left text-sm hover:bg-canopy-bg3'
       onClick={() => onSelect(transaction)}
       type='button'
     >
+      <span
+        className={classNames(
+          'flex h-8 w-8 items-center justify-center rounded-full',
+          isFailed
+            ? 'bg-danger-600/[0.14] text-danger-400'
+            : !isOutgoing
+            ? 'bg-success-500/[0.14] text-success-400'
+            : 'bg-canopy-bg3 text-canopy-offDim'
+        )}
+      >
+        <FontAwesomeIcon
+          icon={isFailed ? faCircleXmark : iconFor(methodName, isOutgoing)}
+          className='h-3 w-3'
+        />
+      </span>
+      <div className='min-w-0'>
+        <div className='flex items-center gap-2 truncate font-medium text-canopy-off'>
+          {actionLabel}
+          {isFailed && (
+            <span className='shrink-0 rounded-full bg-danger-600/[0.14] px-2 py-px font-canopyMono text-[11px] font-normal text-danger-400'>
+              failed
+            </span>
+          )}
+        </div>
+        <div className='truncate font-canopyMono text-xs text-canopy-offDim'>
+          {isOutgoing ? 'To' : 'From'} {truncateAddress(counterparty)}
+          {failureReason && ` · ${failureReason}`}
+        </div>
+      </div>
       <span
         className='text-canopy-offDim'
         title={transaction.transactionDetails.age.tooltip}
@@ -67,33 +139,17 @@ export const TransactionRow = ({
         {transaction.transactionDetails.age.timeAgo}
       </span>
       <span
-        className={classNames('flex items-center gap-2 truncate', {
-          'text-canopy-terracotta': isFailed,
-          'text-canopy-off': !isFailed
-        })}
-      >
-        <FontAwesomeIcon
-          icon={isFailed ? faCircleXmark : iconFor(methodName, isOutgoing)}
-          className='h-3.5 w-3.5 shrink-0'
-        />
-        {isFailed ? `Failed: ${methodName}` : methodName}
-      </span>
-      <span className='truncate text-canopy-offDim'>
-        {isOutgoing ? 'To' : 'From'}{' '}
-        <span className='text-canopy-off'>{truncateAddress(counterparty)}</span>
-      </span>
-      <span
-        className={classNames('text-right', {
-          'text-canopy-terracotta': isFailed,
-          'text-canopy-forest': !isFailed && !isOutgoing,
+        className={classNames('text-right font-medium', {
+          'text-canopy-offDim': isFailed,
+          'text-success-400': !isFailed && !isOutgoing,
           'text-canopy-off': !isFailed && isOutgoing
         })}
       >
         {isFailed ? (
-          'Failed'
+          '—'
         ) : primaryToken ? (
           <>
-            {isOutgoing ? '-' : '+'}
+            {isOutgoing ? '−' : '+'}
             <FormatAmount
               value={primaryToken.value}
               decimals={primaryToken.decimals}
@@ -102,7 +158,7 @@ export const TransactionRow = ({
           </>
         ) : (
           <>
-            {isOutgoing ? '-' : '+'}
+            {isOutgoing ? '−' : '+'}
             <FormatAmount value={transaction.value} />
           </>
         )}

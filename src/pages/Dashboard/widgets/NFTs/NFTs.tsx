@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import classNames from 'classnames';
 import { useSelector } from 'react-redux';
 import { OutputContainer } from 'components/OutputContainer';
 import { useGetAccountInfo } from 'lib/sdkDapp';
@@ -42,10 +43,19 @@ export const NFTs = ({ capped = true }: NFTsProps) => {
   }
 
   return (
-    <div className='flex flex-col p-[22px] font-canopySans'>
+    <div
+      // Tight 20px inset matches the Dashboard panel card in the mockup;
+      // the standalone /nfts page has no card border around this widget,
+      // so it keeps the old roomier inset there (capped=false) until
+      // Step 12 gives that page its own real layout.
+      className={classNames('flex flex-col font-canopySans', {
+        'px-5 pb-5': capped,
+        'p-[22px]': !capped
+      })}
+    >
       <OutputContainer
         isLoading={isLoading}
-        className='p-0 max-h-screen flex flex-wrap justify-center gap-3 py-3'
+        className='p-0 max-h-screen flex flex-wrap gap-3.5'
       >
         {visibleItems?.map((nft) => <NFTRow key={nft.identifier} nft={nft} />)}
       </OutputContainer>

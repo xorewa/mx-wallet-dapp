@@ -62,15 +62,20 @@ export const CreateQuiz = ({
         return (
           <form
             onSubmit={handleSubmit}
-            className='flex flex-col items-center justify-center gap-4 w-full text-neutral-300'
+            className='flex min-h-full w-full flex-col items-center justify-start gap-4 text-canopy-off'
           >
-            <div className='w-full flex flex-col items-center justify-center mb-6'>
-              <p
-                className='text-sm text-neutral-400 mb-6'
-                data-testid={DataTestIdsEnum.modalSubtitle}
-              >
-                Enter the words from your Secret Phrase as indicated below.
-              </p>
+            <div className='w-full flex-1'>
+              <div className='mb-6 flex w-full flex-col items-start gap-1'>
+                <h3 className='text-lg font-medium text-canopy-off'>
+                  Confirm your phrase
+                </h3>
+                <p
+                  className='text-sm text-canopy-offDim'
+                  data-testid={DataTestIdsEnum.modalSubtitle}
+                >
+                  Enter the words from your secret phrase as indicated below.
+                </p>
+              </div>
 
               <div className='flex flex-col items-center justify-center gap-4 w-full'>
                 {Object.keys(initialValues).map((ordinal) => {
@@ -80,7 +85,7 @@ export const CreateQuiz = ({
                     <div key={ordinal} className='w-full'>
                       <label
                         htmlFor={ordinal}
-                        className='block text-sm font-bold mb-2 text-neutral-300'
+                        className='mb-2 block text-sm font-medium text-canopy-off'
                       >
                         Word{' '}
                         <span data-testid={`${ordinal}Label`}>
@@ -146,23 +151,24 @@ export const CreateQuiz = ({
               </div>
             </div>
 
-            <Button
-              className='w-full rounded-low bg-brand py-2.5 text-sm font-semibold text-neutral-900 disabled:cursor-not-allowed disabled:opacity-50'
-              data-testid={DataTestIdsEnum.goToDownloadButton}
-              disabled={isSubmitting}
-              id='createWalletBtn'
-              type='submit'
-            >
-              Continue
-            </Button>
-
-            <Button
-              className='text-sm text-brand hover:underline'
-              data-testid={DataTestIdsEnum.backToWordsButton}
-              onClick={onBack}
-            >
-              Back to words
-            </Button>
+            <div className='flex w-full gap-3'>
+              <Button
+                className='flex-1 rounded-low border border-canopy-lineStrong py-2.5 text-sm font-semibold text-canopy-off hover:bg-canopy-bg3'
+                data-testid={DataTestIdsEnum.backToWordsButton}
+                onClick={onBack}
+              >
+                Back
+              </Button>
+              <Button
+                className='flex-[2] rounded-low bg-canopy-forest py-2.5 text-sm font-semibold text-canopy-off hover:bg-canopy-forestDim disabled:cursor-not-allowed disabled:opacity-50'
+                data-testid={DataTestIdsEnum.goToDownloadButton}
+                disabled={isSubmitting}
+                id='createWalletBtn'
+                type='submit'
+              >
+                Continue
+              </Button>
+            </div>
           </form>
         );
       }}

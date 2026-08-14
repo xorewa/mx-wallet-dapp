@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import {
   faArrowDown,
   faArrowUp,
+  faCircleInfo,
   faCreditCard,
   faRotate,
   faShield,
@@ -16,6 +17,7 @@ import { formatAmount } from 'lib/sdkDappUtils';
 import { RouteNamesEnum } from 'localConstants/routes';
 import { useGetEconomicsQuery } from 'redux/endpoints';
 import { networkSelector } from 'redux/selectors';
+import { useDelegatedStake } from '../../hooks';
 
 const formatUsd = (value: number) =>
   `$${value.toLocaleString('en-US', {
@@ -28,28 +30,42 @@ interface ActionPillProps {
   icon: typeof faArrowUp;
   primary?: boolean;
   disabled?: boolean;
+  title?: string;
   onClick: () => void;
 }
 
+// rounded-[8px], not rounded-full -- these are the hero's action buttons,
+// a different shape from the pill-styled Guardian CTA beside them. Easy to
+// conflate since both live in the same hero; the mockup keeps them
+// visually distinct on purpose (actions vs. status).
 const ActionPill = ({
   label,
   icon,
   primary,
   disabled,
+  title,
   onClick
 }: ActionPillProps) => (
   <button
     type='button'
     onClick={onClick}
     disabled={disabled}
+    title={title}
     className={
       primary
-        ? 'flex items-center gap-2 rounded-full border border-canopy-forest bg-canopy-forest px-4 py-2.5 text-[12.5px] font-medium text-canopy-bg transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-canopy-off focus-visible:ring-offset-2 focus-visible:ring-offset-canopy-forest'
-        : 'flex items-center gap-2 rounded-full border border-canopy-lineStrong px-4 py-2.5 text-[12.5px] font-medium text-canopy-off transition-colors hover:border-canopy-forest hover:bg-canopy-forest/10 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-canopy-lineStrong disabled:hover:bg-transparent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-canopy-forest focus-visible:ring-offset-2 focus-visible:ring-offset-canopy-bg'
+        ? 'flex items-center gap-[9px] rounded-[8px] bg-brand px-5 py-[11px] text-sm font-semibold text-neutral-900 transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-canopy-off focus-visible:ring-offset-2 focus-visible:ring-offset-canopy-bg'
+        : disabled
+        ? 'flex items-center gap-[9px] rounded-[8px] border border-dashed border-canopy-lineStrong px-5 py-[11px] text-sm font-medium text-canopy-offDim cursor-not-allowed'
+        : 'flex items-center gap-[9px] rounded-[8px] border border-canopy-lineStrong px-5 py-[11px] text-sm font-medium text-canopy-off transition-colors hover:border-canopy-forest hover:bg-canopy-forest/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-canopy-forest focus-visible:ring-offset-2 focus-visible:ring-offset-canopy-bg'
     }
   >
     <FontAwesomeIcon icon={icon} className='h-3 w-3' />
     {label}
+    {disabled && (
+      <span className='font-canopyMono text-[11px] text-canopy-offDim'>
+        n/a here
+      </span>
+    )}
   </button>
 );
 
@@ -135,17 +151,27 @@ export const CanopyBalanceHero = () => {
   const { account } = useGetAccountInfo();
   const { data: economics } = useGetEconomicsQuery();
   const { activeNetwork } = useSelector(networkSelector);
+  const { totalStakeEgld } = useDelegatedStake();
   const navigate = useNavigate();
   const location = useLocation();
+  const [otherTokensTooltipOpen, setOtherTokensTooltipOpen] = useState(false);
 
+  const balanceDecimals = network.decimals ? Number(network.decimals) : 18;
   const balanceNumber = parseFloat(
     formatAmount({
       input: account.balance,
-      decimals: network.decimals ? Number(network.decimals) : 18,
+      decimals: balanceDecimals,
       digits: 4,
-      showLastNonZeroDecimal: true
+      showLastNonZeroDecimal: false
     })
   );
+  // Full precision (no digits cap) for the hover/title tooltip -- the 4
+  // decimals shown inline are a display convenience, not the real balance.
+  const fullPrecisionBalance = formatAmount({
+    input: account.balance,
+    decimals: balanceDecimals,
+    showLastNonZeroDecimal: true
+  });
   const price = economics?.price ?? 0;
   const fiatBalance = balanceNumber * price;
 
@@ -174,7 +200,7 @@ export const CanopyBalanceHero = () => {
 
   return (
     <div
-      className='relative mb-[22px] overflow-hidden rounded-2xl border border-canopy-line p-[30px] pb-[26px] font-canopySans'
+      className='relative mb-[22px] overflow-hidden rounded-[14px] border border-canopy-line font-canopySans'
       style={{
         background: 'linear-gradient(160deg, #0D1B12, #0A130E 70%)'
       }}
@@ -208,59 +234,68 @@ export const CanopyBalanceHero = () => {
         />
       </svg>
 
-      <div className='relative z-10 mb-[26px] flex items-start justify-between'>
-        <span className='font-canopyMono text-xs text-canopy-offDim'>
-          Portfolio
-        </span>
+      <div className='relative z-10 px-[28px] pb-[22px] pt-[26px]'>
+        <PromoStrip />
 
-        <button
-          type='button'
-          onClick={handleGuardianClick}
-          aria-live='polite'
-          className={
-            account.isGuarded
-              ? 'flex items-center gap-1.5 rounded-full border border-canopy-forest bg-canopy-forest/10 px-3.5 py-1.5 text-[11.5px] text-canopy-forest focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-canopy-forest focus-visible:ring-offset-2 focus-visible:ring-offset-canopy-bg'
-              : hasActivatableGuardian
-              ? 'flex items-center gap-1.5 rounded-full border border-canopy-gold bg-canopy-gold/10 px-3.5 py-1.5 text-[11.5px] text-canopy-gold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-canopy-gold focus-visible:ring-offset-2 focus-visible:ring-offset-canopy-bg'
-              : 'flex items-center gap-1.5 rounded-full border border-canopy-lineStrong px-3.5 py-1.5 text-[11.5px] text-canopy-offDim focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-canopy-forest focus-visible:ring-offset-2 focus-visible:ring-offset-canopy-bg'
-          }
-        >
-          {account.isGuarded ? (
-            <>
-              <FontAwesomeIcon icon={faShieldHalved} className='h-3 w-3' />
-              Guarded
-            </>
-          ) : hasActivatableGuardian ? (
-            <>
-              <FontAwesomeIcon icon={faShield} className='h-3 w-3' />
-              Guardian Pending
-            </>
-          ) : (
-            <>
-              Set Up Guardian
-              <FontAwesomeIcon icon={faShield} className='h-3 w-3' />
-            </>
-          )}
-        </button>
-      </div>
+        {/* No "Portfolio" eyebrow here -- not in the refined mockup. The
+            balance block and Guardian CTA sit side by side (items-start),
+            not stacked in separate rows. */}
+        <div className='flex items-start justify-between gap-8'>
+          <div>
+            <div className='mb-2.5 font-canopyMono text-[11px] uppercase tracking-[0.1em] text-canopy-offDim'>
+              Total balance
+            </div>
+            <div
+              className='flex items-baseline gap-2.5'
+              title={`${fullPrecisionBalance} ${network.egldLabel}`}
+            >
+              <span className='text-[40px] font-semibold leading-none text-canopy-off'>
+                {balanceNumber.toLocaleString('en-US', {
+                  minimumFractionDigits: 4,
+                  maximumFractionDigits: 4
+                })}
+              </span>
+              <span className='text-lg font-medium text-canopy-offDim'>
+                {network.egldLabel}
+              </span>
+            </div>
+            <div className='mt-2 text-sm text-canopy-offDim'>
+              ≈ {formatUsd(fiatBalance)}
+            </div>
+          </div>
 
-      <PromoStrip />
-
-      <div className='relative z-10 mb-[22px]'>
-        <div className='mb-1.5 text-xs text-canopy-offDim'>Total balance</div>
-        <div className='text-[38px] font-medium text-canopy-off'>
-          {balanceNumber.toLocaleString('en-US', {
-            minimumFractionDigits: 2,
-            maximumFractionDigits: 4
-          })}{' '}
-          {network.egldLabel}{' '}
-          <span className='text-[15px] font-normal text-canopy-offDim'>
-            ≈ {formatUsd(fiatBalance)}
-          </span>
+          <button
+            type='button'
+            onClick={handleGuardianClick}
+            aria-live='polite'
+            className={
+              account.isGuarded
+                ? 'flex shrink-0 items-center gap-[9px] rounded-full border border-canopy-forest bg-canopy-forest/10 px-[15px] py-2 text-[13px] font-medium text-canopy-forest focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-canopy-forest focus-visible:ring-offset-2 focus-visible:ring-offset-canopy-bg'
+                : 'flex shrink-0 items-center gap-[9px] rounded-full border border-[#e8a835]/40 bg-[#e8a835]/10 px-[15px] py-2 text-[13px] font-medium text-[#e8a835] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e8a835] focus-visible:ring-offset-2 focus-visible:ring-offset-canopy-bg'
+            }
+          >
+            {account.isGuarded ? (
+              <>
+                <FontAwesomeIcon icon={faShieldHalved} className='h-3 w-3' />
+                Guarded
+              </>
+            ) : hasActivatableGuardian ? (
+              <>
+                <FontAwesomeIcon icon={faShield} className='h-3 w-3' />
+                Guardian Pending
+              </>
+            ) : (
+              <>
+                <FontAwesomeIcon icon={faShield} className='h-3 w-3' />
+                Set up Guardian
+                <span className='opacity-70'>→</span>
+              </>
+            )}
+          </button>
         </div>
       </div>
 
-      <div className='relative z-10 flex flex-wrap gap-2.5'>
+      <div className='relative z-10 flex flex-wrap gap-2.5 px-[28px] pb-[22px]'>
         <ActionPill
           label='Send'
           icon={faArrowUp}
@@ -273,15 +308,20 @@ export const CanopyBalanceHero = () => {
           onClick={() => openToolModal(RouteNamesEnum.receive)}
         />
         <ActionPill
-          label='Swap'
-          icon={faRotate}
-          disabled={!activeNetwork.swapUrl}
-          onClick={() => openToolModal(RouteNamesEnum.swap)}
-        />
-        <ActionPill
           label='Buy'
           icon={faCreditCard}
           onClick={() => openToolModal(RouteNamesEnum.buy)}
+        />
+        <ActionPill
+          label='Swap'
+          icon={faRotate}
+          disabled={!activeNetwork.swapUrl}
+          title={
+            activeNetwork.swapUrl
+              ? undefined
+              : `Swap isn't available on ${network.name} yet`
+          }
+          onClick={() => openToolModal(RouteNamesEnum.swap)}
         />
         {activeNetwork.hasSovereignTransfer && (
           <ActionPill
@@ -290,6 +330,62 @@ export const CanopyBalanceHero = () => {
             onClick={() => openToolModal(RouteNamesEnum.sovereignTransfer)}
           />
         )}
+      </div>
+
+      {/* Stat strip folded into the hero (Section A): three cards each
+          repeating "xEGLD ≈ $0.00" became one divided strip attached to
+          the balance it describes. Nothing dropped -- Available/Staked/
+          Other tokens are all still real, just relocated from a separate
+          CanopyStatRow. */}
+      <div className='relative z-10 grid grid-cols-1 border-t border-canopy-line sm:grid-cols-3'>
+        <div className='px-[28px] py-4'>
+          <div className='mb-1.5 font-canopyMono text-[11px] uppercase tracking-[0.08em] text-canopy-offDim'>
+            Available
+          </div>
+          <div className='text-[16px] font-medium text-canopy-off'>
+            {balanceNumber.toLocaleString('en-US', {
+              maximumFractionDigits: 4
+            })}{' '}
+            <span className='text-canopy-offDim'>{network.egldLabel}</span>
+          </div>
+        </div>
+        <div className='border-canopy-line px-[28px] py-4 sm:border-l'>
+          <div className='mb-1.5 font-canopyMono text-[11px] uppercase tracking-[0.08em] text-canopy-offDim'>
+            Staked
+          </div>
+          <div className='text-[16px] font-medium text-canopy-off'>
+            {totalStakeEgld.toFixed(4)}{' '}
+            <span className='text-canopy-offDim'>{network.egldLabel}</span>
+          </div>
+        </div>
+        <div className='relative border-canopy-line px-[28px] py-4 sm:border-l'>
+          <div className='mb-1.5 flex items-center gap-1.5 font-canopyMono text-[11px] uppercase tracking-[0.08em] text-canopy-offDim'>
+            Other tokens
+            <button
+              type='button'
+              aria-label='What counts as Other Tokens'
+              onMouseEnter={() => setOtherTokensTooltipOpen(true)}
+              onMouseLeave={() => setOtherTokensTooltipOpen(false)}
+              onFocus={() => setOtherTokensTooltipOpen(true)}
+              onBlur={() => setOtherTokensTooltipOpen(false)}
+              className='text-canopy-offDim opacity-60 hover:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-canopy-forest'
+            >
+              <FontAwesomeIcon icon={faCircleInfo} className='h-2.5 w-2.5' />
+            </button>
+            {otherTokensTooltipOpen && (
+              <span
+                role='tooltip'
+                className='absolute left-0 top-full z-10 mt-1 w-56 rounded-[8px] border border-canopy-lineStrong bg-canopy-bg3 px-3 py-2 text-[11px] font-normal normal-case text-canopy-offDim shadow-lg'
+              >
+                Tokens without a live USD price feed aren&apos;t included in
+                this total.
+              </span>
+            )}
+          </div>
+          <div className='text-[16px] font-medium text-canopy-offDim'>
+            No price feed
+          </div>
+        </div>
       </div>
     </div>
   );

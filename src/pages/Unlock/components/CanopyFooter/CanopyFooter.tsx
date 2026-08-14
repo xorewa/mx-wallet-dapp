@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useGetNetworkConfig } from 'lib/sdkDapp';
 import { version } from '../../../../../package.json';
 
 // "Canopy Split" footer (canopy-unlock-dev-spec.md §3.4 / prototype
@@ -10,6 +11,9 @@ import { version } from '../../../../../package.json';
 // src/scripts/createVersionFile), just with this screen's own two-line
 // layout/copy/year.
 export const CanopyFooter = () => {
+  const {
+    network: { name: networkName }
+  } = useGetNetworkConfig();
   const [walletVersion, setWalletVersion] = useState<string | null>(null);
 
   useEffect(() => {
@@ -30,7 +34,7 @@ export const CanopyFooter = () => {
     <footer className='relative z-10 border-t border-canopy-line bg-canopy-bg px-8 py-[18px] text-center font-canopyMono text-[11px] leading-[1.8] text-canopy-offDim'>
       {walletVersion && (
         <div>
-          Mainnet Build {version}-{walletVersion}
+          {networkName} Build {version}-{walletVersion}
         </div>
       )}
       <div>Made with ♥ by the Dharitri team, {new Date().getFullYear()}</div>

@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useFormik } from 'formik';
 import { boolean, object, string } from 'yup';
 import { useSendTransactions } from 'hooks';
@@ -14,8 +14,11 @@ import { DECIMALS } from 'lib/sdkDappUtils/sdkDappUtils.constants';
 
 import { IssueTokenFieldsEnum } from '../types';
 
+export type IssueTokenWizardStepType = 'details' | 'review';
+
 export const useIssueTokenForm = () => {
   const { address } = useGetAccount();
+  const [step, setStep] = useState<IssueTokenWizardStepType>('details');
   const { sendTransactions, transactionStatus, resetTransactionStatus } =
     useSendTransactions();
 
@@ -107,11 +110,35 @@ export const useIssueTokenForm = () => {
   useEffect(() => {
     if (transactionStatus === 'success') {
       formik.resetForm();
+      setStep('details');
     }
   }, [transactionStatus]);
 
+  // Step transitions are explicit button clicks, never native form
+  // submission -- same pattern as Send's useSendForm.goToSummary. Step 1's
+  // commit button validates and advances without triggering formik's
+  // onSubmit (the real broadcast), which only fires from step 2's Confirm.
+  const goToReview = async () => {
+    const errors = await formik.validateForm();
+    formik.setTouched({
+      [IssueTokenFieldsEnum.tokenName]: true,
+      [IssueTokenFieldsEnum.tokenTicker]: true,
+      [IssueTokenFieldsEnum.mintedValue]: true,
+      [IssueTokenFieldsEnum.numDecimals]: true
+    });
+
+    if (Object.keys(errors).length === 0) {
+      setStep('review');
+    }
+  };
+
+  const goToDetails = () => setStep('details');
+
   return {
     formik,
+    goToDetails,
+    goToReview,
+    step,
     transactionStatus,
     resetTransactionStatus
   };

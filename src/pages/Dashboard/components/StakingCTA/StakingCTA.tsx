@@ -4,7 +4,7 @@ import { useGetAccountInfo, useGetNetworkConfig } from 'lib/sdkDapp';
 import { formatAmount } from 'lib/sdkDappUtils';
 import { RouteNamesEnum } from 'localConstants/routes';
 import { useDelegatedStake } from '../../hooks';
-import { CanopyPanel, canopyPanelPillClassName } from '../CanopyPanel';
+import { CanopyPanel, canopyPanelLinkClassName } from '../CanopyPanel';
 
 // "Canopy Dashboard" Staking panel (canopy-dashboard-dev-spec.md §4.8):
 // real 3-way branch on account balance + staked amount. The previous
@@ -40,14 +40,18 @@ export const StakingCTA = () => {
       title='Staking'
       className='flex flex-1 flex-col'
       headerAction={
-        <MxLink to={RouteNamesEnum.stake} className={canopyPanelPillClassName}>
-          Open Dashboard
+        <MxLink to={RouteNamesEnum.stake} className={canopyPanelLinkClassName}>
+          Open →
         </MxLink>
       }
     >
       <div className='flex flex-1 flex-col justify-center p-[22px]'>
         {isLoading ? null : hasStake ? (
           <>
+            <p className='mb-3 text-[12.5px] leading-[1.6] text-canopy-offDim'>
+              Staking your {network.egldLabel} earns rewards and helps secure
+              the Dharitri Network.
+            </p>
             <p className='mb-1 text-[11.5px] text-canopy-offDim'>
               Currently staked
             </p>
@@ -56,9 +60,14 @@ export const StakingCTA = () => {
             </p>
             {apy && (
               <div className='mb-4'>
-                <p className='text-xs text-canopy-offDim'>
-                  Earning up to {apy}% APY
-                </p>
+                <div className='flex items-baseline gap-2'>
+                  <span className='text-2xl font-semibold text-brand-light'>
+                    {apy}%
+                  </span>
+                  <span className='font-canopyMono text-xs text-canopy-offDim'>
+                    est. APY
+                  </span>
+                </div>
                 {isExtremeApy && (
                   <p className='mt-1 text-[11px] leading-snug text-canopy-offDim'>
                     Elevated due to low staking participation on this network.
@@ -74,29 +83,46 @@ export const StakingCTA = () => {
                 as pending product sign-off. */}
             <MxLink
               to={RouteNamesEnum.stake}
-              className='w-fit rounded-full border border-canopy-forest bg-canopy-forest/10 px-4 py-2 text-[13px] text-canopy-forest transition-colors hover:bg-canopy-forest/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-canopy-forest'
+              className='w-fit rounded-full bg-brand px-4 py-2 text-[13px] font-medium text-neutral-900 transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-canopy-off focus-visible:ring-offset-2 focus-visible:ring-offset-canopy-bg2'
             >
               Manage
             </MxLink>
           </>
         ) : (
           <>
-            <p className='mb-4 text-[12.5px] leading-[1.6] text-canopy-offDim'>
-              By staking your {network.egldLabel} you earn rewards and help keep
-              the Dharitri Network secure.
+            <p className='mb-3 text-[12.5px] leading-[1.6] text-canopy-offDim'>
+              Staking your {network.egldLabel} earns rewards and helps secure
+              the Dharitri Network.
             </p>
+            {apy && (
+              <div className='mb-4'>
+                <div className='flex items-baseline gap-2'>
+                  <span className='text-2xl font-semibold text-brand-light'>
+                    {apy}%
+                  </span>
+                  <span className='font-canopyMono text-xs text-canopy-offDim'>
+                    est. APY
+                  </span>
+                </div>
+                {isExtremeApy && (
+                  <p className='mt-1 text-[11px] leading-snug text-canopy-offDim'>
+                    Elevated due to low staking participation on this network.
+                  </p>
+                )}
+              </div>
+            )}
             {balanceNumber === 0 ? (
               <button
                 type='button'
                 onClick={openBuy}
-                className='w-fit rounded-full border border-canopy-forest bg-canopy-forest px-4 py-2 text-[13px] font-medium text-canopy-bg transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-canopy-off focus-visible:ring-offset-2 focus-visible:ring-offset-canopy-forest'
+                className='w-fit rounded-full bg-brand px-4 py-2 text-[13px] font-medium text-neutral-900 transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-canopy-off focus-visible:ring-offset-2 focus-visible:ring-offset-canopy-bg2'
               >
                 Buy {network.egldLabel}
               </button>
             ) : (
               <MxLink
                 to={RouteNamesEnum.stake}
-                className='w-fit rounded-full border border-canopy-forest bg-canopy-forest px-4 py-2 text-[13px] font-medium text-canopy-bg transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-canopy-off focus-visible:ring-offset-2 focus-visible:ring-offset-canopy-forest'
+                className='w-fit rounded-full bg-brand px-4 py-2 text-[13px] font-medium text-neutral-900 transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-canopy-off focus-visible:ring-offset-2 focus-visible:ring-offset-canopy-bg2'
               >
                 Stake {network.egldLabel}
               </MxLink>

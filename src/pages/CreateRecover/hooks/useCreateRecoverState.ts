@@ -3,28 +3,32 @@ import { matchPath, useLocation } from 'react-router-dom';
 import { CreateRecoverProviderTypeEnum } from '../types';
 
 interface CreateRecoverState {
-  titles: string[];
+  title: string;
+  sections: string[];
 }
 
+// Section I of the design handoff: the title used to change every step
+// ('Create wallet' / 'Create wallet' / 'Surprise quiz' / 'Awesome, now
+// create a password' / 'Wallet created!') and didn't read as a sequence.
+// It's now one constant title per route, with `sections` driving a
+// separate "Step X of Y · <section>" label instead.
 const createRecoverDetails: Record<
   CreateRecoverProviderTypeEnum,
   CreateRecoverState
 > = {
   [CreateRecoverProviderTypeEnum.create]: {
-    titles: [
-      'Create wallet',
-      'Create wallet',
-      'Surprise quiz',
-      'Awesome, now create a password',
-      'Wallet created!'
+    title: 'Create a wallet',
+    sections: [
+      'Get started',
+      'Secret phrase',
+      'Confirm phrase',
+      'Password',
+      'Done'
     ]
   },
   [CreateRecoverProviderTypeEnum.recover]: {
-    titles: [
-      'Recover Keystore file',
-      'Awesome, now create a password',
-      'Wallet created!'
-    ]
+    title: 'Recover a wallet',
+    sections: ['Secret phrase', 'Password', 'Done']
   }
 };
 
@@ -43,7 +47,8 @@ export const useCreateRecoverState = () => {
     ? CreateRecoverProviderTypeEnum.create
     : CreateRecoverProviderTypeEnum.recover;
 
-  const steps = createRecoverDetails[providerType].titles.length - 1;
+  const { title, sections } = createRecoverDetails[providerType];
+  const steps = sections.length - 1;
 
   const onBack = (event: MouseEvent) => {
     event.preventDefault();
@@ -66,7 +71,9 @@ export const useCreateRecoverState = () => {
   return {
     createdAddress,
     currentStep,
-    currentTitle: createRecoverDetails[providerType].titles[currentStep],
+    currentTitle: title,
+    currentSection: sections[currentStep],
+    totalSteps: sections.length,
     isCreateRoute,
     keystoreString,
     mnemonic,

@@ -6,6 +6,7 @@ import {
   IconDefinition
 } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { useGetNetworkConfig } from 'lib/sdkDapp';
 
 interface FeatureItem {
   icon: IconDefinition;
@@ -20,30 +21,38 @@ interface FeatureItem {
 // ProviderCards.tsx. "Hardware wallet" uses the same faMicrochip icon as
 // Unlock's real Ledger provider entry, since that's a genuinely supported
 // provider, not a placeholder claim.
-const features: FeatureItem[] = [
-  {
-    icon: faArrowRightArrowLeft,
-    title: 'Buy, store, send and swap REWA',
-    description: 'On desktop and mobile, with the same account everywhere.'
-  },
-  {
-    icon: faPuzzlePiece,
-    title: 'Connect to ecosystem dApps',
-    description: 'DRWA, Solum and DugongPay, plus any app built on the stack.'
-  },
-  {
-    icon: faMicrochip,
-    title: 'Use a hardware wallet',
-    description: 'Sign safely with Ledger — your keys never leave the device.'
-  },
-  {
-    icon: faChartLine,
-    title: 'Understand your activity',
-    description: 'Every transaction, stake and transfer in one clear view.'
-  }
-];
-
 export const FeatureGrid = () => {
+  const {
+    network: { egldLabel }
+  } = useGetNetworkConfig();
+
+  // Built inside the component (not a module-level constant) so the ticker
+  // reads from the real network config instead of a hardcoded literal --
+  // this used to hardcode "REWA" here while the rest of the app rendered
+  // xEGLD from network.egldLabel (bug #16).
+  const features: FeatureItem[] = [
+    {
+      icon: faArrowRightArrowLeft,
+      title: `Buy, store, send and swap ${egldLabel}`,
+      description: 'On desktop and mobile, with the same account everywhere.'
+    },
+    {
+      icon: faPuzzlePiece,
+      title: 'Connect to ecosystem dApps',
+      description: 'DRWA, Solum and DugongPay, plus any app built on the stack.'
+    },
+    {
+      icon: faMicrochip,
+      title: 'Use a hardware wallet',
+      description: 'Sign safely with Ledger — your keys never leave the device.'
+    },
+    {
+      icon: faChartLine,
+      title: 'Understand your activity',
+      description: 'Every transaction, stake and transfer in one clear view.'
+    }
+  ];
+
   return (
     <section className='border-t border-canopy-line px-6 py-14 sm:px-10'>
       <div className='mx-auto max-w-6xl'>

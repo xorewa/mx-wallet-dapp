@@ -1,5 +1,6 @@
-import { faSpinner } from '@fortawesome/free-solid-svg-icons';
+import { faQrcode, faSpinner } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { useGetNetworkConfig } from 'lib/sdkDapp';
 import { useWalletConnectLogin } from '../../hooks';
 import { CanopyBadge } from '../CanopyBadge';
 
@@ -17,6 +18,10 @@ interface XPortalHeroCardProps {
 export const XPortalHeroCard = ({ onLoginSuccess }: XPortalHeroCardProps) => {
   const { anchorRef, state, error, refresh } =
     useWalletConnectLogin(onLoginSuccess);
+  const {
+    network: { name: networkName }
+  } = useGetNetworkConfig();
+  const isUnconfigured = state === 'unconfigured';
 
   return (
     <div
@@ -34,8 +39,9 @@ export const XPortalHeroCard = ({ onLoginSuccess }: XPortalHeroCardProps) => {
             for useWalletConnectLogin's effect regardless of `state`. */}
         <div ref={anchorRef} className='h-full w-full' />
 
-        {state === 'unconfigured' && (
-          <div className='absolute inset-0 flex items-center justify-center px-1 text-center text-[9px] leading-tight text-canopy-offDim'>
+        {isUnconfigured && (
+          <div className='absolute inset-0 flex flex-col items-center justify-center gap-1 px-1 text-center text-[9px] leading-tight text-canopy-offDim'>
+            <FontAwesomeIcon icon={faQrcode} className='h-4 w-4' />
             Not configured
           </div>
         )}
@@ -73,20 +79,32 @@ export const XPortalHeroCard = ({ onLoginSuccess }: XPortalHeroCardProps) => {
           <strong className='text-[15.5px] font-medium text-canopy-off'>
             Scan with xPortal
           </strong>
-          <CanopyBadge>On-Chain 2FA</CanopyBadge>
+          {isUnconfigured ? (
+            <CanopyBadge variant='muted'>{`Not available on ${networkName}`}</CanopyBadge>
+          ) : (
+            <CanopyBadge>On-Chain 2FA</CanopyBadge>
+          )}
         </div>
-        <p className='mb-2 text-[13px] text-canopy-offDim'>
-          Fastest way in — open the app and point your camera here.
-        </p>
+        {isUnconfigured ? (
+          <p className='mb-2 text-[13px] text-canopy-offDim'>
+            xPortal is MultiversX&apos;s mobile wallet app. QR sign-in needs a
+            WalletConnect project configured for this network — it isn&apos;t
+            yet, so use a method below.
+          </p>
+        ) : (
+          <p className='mb-2 text-[13px] text-canopy-offDim'>
+            Fastest way in — open the app and point your camera here.
+          </p>
+        )}
         <div className='text-[12.5px] text-canopy-offDim'>
-          Don&apos;t have the app?{' '}
+          {isUnconfigured ? 'No app yet?' : 'Need the app?'}{' '}
           <a
             href='https://xportal.com/'
             target='_blank'
             rel='noreferrer'
             className='text-canopy-gold underline decoration-1 underline-offset-[3px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-canopy-forest'
           >
-            Get xPortal
+            Get xPortal {isUnconfigured && '↗'}
           </a>
         </div>
         {state === 'error' && error && (

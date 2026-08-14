@@ -39,15 +39,19 @@ export const Dropdown = ({
 
   return (
     <div className='relative inline-block text-left'>
+      {/* Styled as a live status pill (dot + name), not a grey dropdown
+          button -- the current network is status, not an action, even
+          though clicking it still opens the real switcher below. */}
       <Button
         aria-expanded='true'
         aria-haspopup='true'
-        className='flex flex-row flex-nowrap items-center justify-center w-full rounded-low bg-neutral-800 px-4 py-2 text-sm font-medium text-neutral-200 hover:bg-neutral-700 focus:outline-none'
+        className='flex flex-row flex-nowrap items-center gap-1.5 justify-center w-full rounded-full border border-canopy-forestDim bg-canopy-forest/[0.14] px-3 py-1 font-canopyMono text-[11px] uppercase tracking-[0.06em] text-brand-light hover:bg-canopy-forest/20 focus:outline-none'
         data-testid={DataTestIdsEnum.activeNetwork}
         onClick={toggleDropdown}
       >
+        <span className='h-1.5 w-1.5 shrink-0 rounded-full bg-brand' />
         {selectedOption}
-        <FontAwesomeIcon className='-mr-1 ml-2' icon={faChevronDown} />
+        <FontAwesomeIcon className='h-2.5 w-2.5' icon={faChevronDown} />
       </Button>
 
       {isOpen && (

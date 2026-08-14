@@ -16,7 +16,7 @@ export const ReDownloadButton = ({
 
   return (
     <Button
-      className='rounded-low bg-neutral-800 px-4 py-2.5 text-sm font-semibold text-neutral-200 hover:bg-neutral-700'
+      className='rounded-low border border-canopy-lineStrong px-4 py-2.5 text-sm font-semibold text-canopy-off hover:bg-canopy-bg3'
       onClick={download}
     >
       Download keystore file again

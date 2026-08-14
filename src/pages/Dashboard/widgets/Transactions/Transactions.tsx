@@ -44,7 +44,7 @@ export const Transactions = (props: TransactionsPropsType) => {
   }
 
   return (
-    <div className='flex flex-col p-[22px] font-canopySans'>
+    <div className='flex flex-col px-2 pb-2 font-canopySans'>
       <OutputContainer isLoading={isLoading} className='p-0'>
         <div className='w-full rounded-lg'>
           {transactions.map((transaction) => (

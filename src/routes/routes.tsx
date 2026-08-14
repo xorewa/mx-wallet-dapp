@@ -103,11 +103,12 @@ const routesObject: Partial<Record<RouteNamesEnum | HooksPageEnum, RouteType>> =
       authenticatedRoute: true,
       isToolModal: true,
       title: 'Send',
-      component: () => (
-        <FeaturePageLayout title='Send'>
-          <Send />
-        </FeaturePageLayout>
-      )
+      // SendForm wraps itself in FeaturePageLayout (not wrapped here like
+      // every other tool modal) -- it needs the header's stepLabel/progress
+      // props to reflect its own 2-step wizard state, which only exists
+      // inside useSendForm's hook instance, not reachable from this static
+      // route table.
+      component: Send
     },
     [RouteNamesEnum.receive]: {
       path: RouteNamesEnum.receive,
@@ -136,11 +137,7 @@ const routesObject: Partial<Record<RouteNamesEnum | HooksPageEnum, RouteType>> =
       authenticatedRoute: true,
       isToolModal: true,
       title: 'Buy',
-      component: () => (
-        <FeaturePageLayout title='Buy' className='max-w-2xl'>
-          <Buy />
-        </FeaturePageLayout>
-      )
+      component: Buy
     },
     [RouteNamesEnum.signMessage]: {
       path: RouteNamesEnum.signMessage,
@@ -165,11 +162,7 @@ const routesObject: Partial<Record<RouteNamesEnum | HooksPageEnum, RouteType>> =
       authenticatedRoute: true,
       isToolModal: true,
       title: 'Issue Token',
-      component: () => (
-        <FeaturePageLayout title='Issue Token'>
-          <IssueToken />
-        </FeaturePageLayout>
-      )
+      component: IssueToken
     },
     [RouteNamesEnum.createNft]: {
       path: RouteNamesEnum.createNft,
@@ -187,11 +180,7 @@ const routesObject: Partial<Record<RouteNamesEnum | HooksPageEnum, RouteType>> =
       authenticatedRoute: true,
       isToolModal: true,
       title: 'Register Token',
-      component: () => (
-        <FeaturePageLayout title='Register Sovereign Token'>
-          <RegisterToken />
-        </FeaturePageLayout>
-      )
+      component: RegisterToken
     },
     [RouteNamesEnum.faucet]: {
       path: RouteNamesEnum.faucet,
@@ -248,6 +237,7 @@ const routesObject: Partial<Record<RouteNamesEnum | HooksPageEnum, RouteType>> =
     [RouteNamesEnum.stakingProvider]: {
       path: RouteNamesEnum.stakingProvider,
       authenticatedRoute: true,
+      isToolModal: true,
       title: 'Staking Provider',
       component: StakingProvider
     },

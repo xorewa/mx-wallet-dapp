@@ -1,7 +1,6 @@
 export * from './AdvancedOptionsGrid';
 export * from './CanopyBadge';
 export * from './CanopyFooter';
-export * from './CanopyGroup';
 export * from './CanopyLeftPanel';
 export * from './CanopySectionLabel';
 export * from './DontHaveWalletPanel';

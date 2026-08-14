@@ -5,7 +5,6 @@ import {
   changeInputText,
   expectAndSignTransaction,
   expectInputToHaveValue,
-  expectToBeChecked,
   getByDataTestId
 } from 'utils/testUtils/puppeteer';
 import { navigateToRegisterTokenPage } from './helpers';
@@ -16,17 +15,6 @@ const contractAddress =
 describe('Register NFT Token test', () => {
   it('should register an NFT token from sovereign to testnet successfully', async () => {
     await navigateToRegisterTokenPage();
-
-    await expectToBeChecked({
-      dataTestId: DataTestIdsEnum.sendEsdtTypeInput,
-      isChecked: true
-    });
-
-    await page.click(getByDataTestId(DataTestIdsEnum.sendNFtTypeInput));
-    await expectToBeChecked({
-      dataTestId: DataTestIdsEnum.sendNFtTypeInput,
-      isChecked: true
-    });
 
     await changeInputText({
       dataTestId: DataTestIdsEnum.contractInput,
@@ -39,8 +27,13 @@ describe('Register NFT Token test', () => {
       value: contractAddress
     });
 
-    await page.type('#react-select-2-input', 'SFT');
-    await page.keyboard.press('Enter');
+    // The picker is now a single merged list of everything this account
+    // holds (no separate esdt/nft radio) -- open it and pick the SFT
+    // collection by its own ticker-keyed option testid (real mock data:
+    // ticker 'sov-SFT-384108', matching this test's own expected tx
+    // payload below).
+    await page.click(getByDataTestId(DataTestIdsEnum.registerTokenAssetPicker));
+    await page.click(getByDataTestId('sov-SFT-384108'));
     await page.click(getByDataTestId(DataTestIdsEnum.sendBtn));
 
     const mainTx = {

@@ -19,7 +19,7 @@ import { FaucetError } from '../FaucetError';
 import { FaucetScreen } from '../FaucetScreen';
 import { FaucetSuccess } from '../FaucetSuccess';
 
-export const FaucetContent = () => {
+export const FaucetContent = ({ onCancel }: { onCancel: () => void }) => {
   const ref = useRef(null);
   const [getFunds, { isLoading, isSuccess }] = useRequestFundsMutation();
   const [fundsReceived, setFundsReceived] = useState(false);
@@ -105,7 +105,12 @@ export const FaucetContent = () => {
   };
 
   if (settingsError) {
-    return <FaucetError message='Faucet not available. Try again later.' />;
+    return (
+      <FaucetError
+        message='Faucet not available. Try again later.'
+        onDismiss={onCancel}
+      />
+    );
   }
 
   if (!settings?.token) {
@@ -113,7 +118,7 @@ export const FaucetContent = () => {
   }
 
   if (requestFailed) {
-    return <FaucetError message={requestFailed} />;
+    return <FaucetError message={requestFailed} onDismiss={onCancel} />;
   }
 
   if (cooldownSeconds > 0) {
@@ -122,6 +127,7 @@ export const FaucetContent = () => {
         initialSeconds={cooldownSeconds}
         token={settings.token}
         onComplete={() => setCooldownSeconds(0)}
+        onDismiss={onCancel}
       />
     );
   }
@@ -135,9 +141,10 @@ export const FaucetContent = () => {
           settings={settings}
           onRequestClick={handleRequestClick}
           isLoading={isLoading}
+          onCancel={onCancel}
         />
       ) : (
-        <FaucetSuccess token={settings.token} />
+        <FaucetSuccess token={settings.token} onDismiss={onCancel} />
       )}
     </div>
   );

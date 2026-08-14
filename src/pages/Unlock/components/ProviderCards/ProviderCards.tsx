@@ -30,8 +30,17 @@ const EXTENSION_INSTALL_URL = 'https://multiversx.com/wallet';
 
 const rows = [
   {
-    label: 'Browser Extension',
-    description: 'Use the Dharitri Wallet extension in this browser',
+    label: 'Ledger',
+    description:
+      'Hardware wallet made by Ledger SAS — your keys never leave the device',
+    icon: faMicrochip,
+    type: ProviderTypeEnum.ledger,
+    checkInstalled: undefined,
+    installUrl: undefined
+  },
+  {
+    label: 'Dharitri Wallet extension',
+    description: 'Detected in this browser',
     notInstalledDescription:
       'Install the Dharitri Wallet extension for this browser',
     icon: faPuzzlePiece,
@@ -40,17 +49,10 @@ const rows = [
     installUrl: EXTENSION_INSTALL_URL
   },
   {
-    label: 'Ledger',
-    description: 'Use any of your Ledger hardware wallets',
-    icon: faMicrochip,
-    type: ProviderTypeEnum.ledger,
-    checkInstalled: undefined,
-    installUrl: undefined
-  },
-  {
     label: 'MetaMask',
-    description: 'Use the MetaMask wallet for your browser',
-    notInstalledDescription: 'Install MetaMask to bridge from EVM',
+    description: 'Bridge in from an EVM wallet',
+    notInstalledDescription:
+      'Bridge in from an EVM wallet · not installed — opens metamask.io',
     icon: faWallet,
     type: ProviderTypeEnum.metamask,
     checkInstalled: isMetaMaskAvailable,

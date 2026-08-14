@@ -1,8 +1,13 @@
-import { DragEvent, useState } from 'react';
-import { faUpload, faXmark } from '@fortawesome/free-solid-svg-icons';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { useState } from 'react';
 import BigNumber from 'bignumber.js';
 import classNames from 'classnames';
+import { FileDropzone } from 'components/FileDropzone';
+import {
+  FeaturePageLayout,
+  featurePageLayoutActionRowClassName,
+  featurePageLayoutCancelClassName,
+  featurePageLayoutCommitClassName
+} from 'components/Layout/FeaturePageLayout';
 import { TransactionProcessingScreen } from 'components/TransactionProcessingScreen';
 import { useSendTransactions } from 'hooks';
 import { Address, TransactionsFactoryConfig } from 'lib/sdkCore';
@@ -16,13 +21,15 @@ import { parseValidatorKeysFile } from '../helpers/parseValidatorKeysFile';
 // node, enforced by the staking system smart contract itself.
 const GENESIS_NODE_PRICE_EGLD = 2500;
 
-type Step = 'form' | 'summary' | 'confirm';
+// Section J / "was 33": collapsed from 3 steps to 2 -- the old third step
+// existed only to show a spinner while the transaction sent, spending a
+// third of the modal's step rail on a screen with no real content of its
+// own. That state now renders inside the summary step instead of being a
+// separately-numbered step.
+type Step = 'form' | 'summary';
 
-const STEPS: { key: Step; label: string }[] = [
-  { key: 'form', label: 'Add Nodes' },
-  { key: 'summary', label: 'Transaction Summary' },
-  { key: 'confirm', label: 'Confirm Transaction' }
-];
+const fieldLabelClassName =
+  'font-canopyMono text-[11px] uppercase tracking-[0.08em] text-canopy-offDim';
 
 interface AddNodesModalProps {
   onClose: () => void;
@@ -48,7 +55,9 @@ export const AddNodesModal = ({
   const [parsedNodeCount, setParsedNodeCount] = useState(0);
   const [amount, setAmount] = useState('');
   const [formError, setFormError] = useState('');
-  const [isDragActive, setIsDragActive] = useState(false);
+  // Section S: file-parse errors attach to the dropzone itself, not the
+  // form-level banner used for amount/balance problems.
+  const [fileError, setFileError] = useState('');
 
   const { sendTransactions, transactionStatus } = useSendTransactions();
 
@@ -67,7 +76,7 @@ export const AddNodesModal = ({
 
   const readKeysFile = async (file: File) => {
     setKeysFile(file);
-    setFormError('');
+    setFileError('');
     setParsedNodeCount(0);
     try {
       const signers = await parseValidatorKeysFile(file);
@@ -82,27 +91,19 @@ export const AddNodesModal = ({
           : current
       );
     } catch (error) {
-      setFormError(
+      setFileError(
         error instanceof Error ? error.message : 'Could not read this file.'
       );
     }
   };
 
-  const handleFileInputChange = (file: File | null) => {
+  const handleFileSelect = (file: File | null) => {
     if (file) {
       void readKeysFile(file);
     } else {
       setKeysFile(null);
       setParsedNodeCount(0);
-    }
-  };
-
-  const handleDrop = (event: DragEvent<HTMLLabelElement>) => {
-    event.preventDefault();
-    setIsDragActive(false);
-    const file = event.dataTransfer.files?.[0];
-    if (file) {
-      void readKeysFile(file);
+      setFileError('');
     }
   };
 
@@ -110,6 +111,10 @@ export const AddNodesModal = ({
     parsedNodeCount
   );
   const amountBN = new BigNumber(amount || '0');
+  const amountHasError =
+    Boolean(keysFile) &&
+    parsedNodeCount > 0 &&
+    amountBN.isLessThan(minRequired);
 
   const goToSummary = () => {
     setFormError('');
@@ -122,13 +127,17 @@ export const AddNodesModal = ({
       return;
     }
     if (amountBN.isLessThan(minRequired)) {
+      // Section S: the error explains the arithmetic (nodes needed x
+      // price vs. actual balance), not just "below the minimum".
       setFormError(
-        `Amount is below the minimum required (${minRequired.toFixed()} ${egldLabel}).`
+        `${parsedNodeCount} node(s) need ${minRequired.toFixed()} ${egldLabel} — and your balance is ${balance.toFixed()}.`
       );
       return;
     }
     if (amountBN.isGreaterThan(balance)) {
-      setFormError('Amount exceeds your current balance.');
+      setFormError(
+        `${parsedNodeCount} node(s) need ${minRequired.toFixed()} ${egldLabel} — and your balance is ${balance.toFixed()}.`
+      );
       return;
     }
     setStep('summary');
@@ -138,7 +147,6 @@ export const AddNodesModal = ({
     if (!keysFile) {
       return;
     }
-    setStep('confirm');
     try {
       const signers = await parseValidatorKeysFile(keysFile);
       const amountWei =
@@ -157,214 +165,158 @@ export const AddNodesModal = ({
           ? error.message
           : 'Could not build this transaction.'
       );
-      setStep('summary');
     }
   };
 
-  const currentStepIndex = STEPS.findIndex((entry) => entry.key === step);
+  if (transactionStatus !== 'idle') {
+    return (
+      <FeaturePageLayout title='Add nodes'>
+        <TransactionProcessingScreen
+          status={transactionStatus}
+          successMessage={`${parsedNodeCount} node(s) staked successfully.`}
+          onDone={onClose}
+          onTryAgain={() => setStep('summary')}
+        />
+      </FeaturePageLayout>
+    );
+  }
 
   return (
-    <div
-      role='dialog'
-      aria-modal='true'
-      className='fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4'
+    <FeaturePageLayout
+      title='Add nodes'
+      stepLabel={
+        step === 'form' ? 'Step 1 of 2 · Keys & stake' : 'Step 2 of 2 · Summary'
+      }
+      progress={step === 'form' ? 0.5 : 1}
     >
-      <div
-        className='relative mx-auto flex w-full max-w-[530px] flex-col gap-4 overflow-y-auto rounded-3xl bg-neutral-900 p-8'
-        style={{ maxHeight: '90vh' }}
-      >
-        <button
-          type='button'
-          aria-label='Close'
-          onClick={onClose}
-          className='absolute right-6 top-6 text-neutral-500 hover:text-neutral-300'
-        >
-          <FontAwesomeIcon icon={faXmark} className='h-4 w-4' />
-        </button>
+      {step === 'form' && (
+        <div className='flex flex-col gap-[18px]'>
+          <FileDropzone
+            accept='.pem'
+            inputId='add-nodes-keys-file'
+            dataTestId='addNodesKeysFile'
+            helperText='Drag & drop your validator keys file here'
+            fileName={keysFile?.name || ''}
+            fileMeta={
+              parsedNodeCount > 0
+                ? `${parsedNodeCount} node(s) found · minimum ${minRequired.toFixed()} ${egldLabel}`
+                : undefined
+            }
+            error={fileError}
+            onFileSelect={handleFileSelect}
+            onRemove={() => handleFileSelect(null)}
+          />
 
-        <div className='flex items-center justify-center gap-6'>
-          {STEPS.map((entry, index) => (
-            <div key={entry.key} className='flex items-center gap-2'>
-              {index > 0 && <span className='h-px w-8 bg-neutral-700' />}
-              <div className='flex flex-col items-center gap-1'>
-                <span
-                  className={classNames(
-                    'flex h-6 w-6 items-center justify-center rounded-full text-xs',
-                    index <= currentStepIndex
-                      ? 'bg-brand text-neutral-900'
-                      : 'bg-neutral-800 text-neutral-500'
-                  )}
-                >
-                  {index + 1}
-                </span>
-                <span
-                  className={classNames(
-                    'text-xs',
-                    index === currentStepIndex
-                      ? 'text-neutral-200'
-                      : 'text-neutral-500'
-                  )}
-                >
-                  {entry.label}
-                </span>
-              </div>
-            </div>
-          ))}
-        </div>
-
-        {step === 'form' && (
-          <>
-            <div className='text-center'>
-              <h2 className='text-lg font-semibold text-neutral-100'>
-                Add Nodes
-              </h2>
-              <p className='mt-1 text-sm text-neutral-500'>
-                Current stake:{' '}
-                <span className='text-brand'>{currentStakeFormatted}</span>
-              </p>
-            </div>
-
-            {formError && (
-              <div className='rounded-low bg-danger-950 px-4 py-3 text-sm text-danger-300'>
-                {formError}
-              </div>
-            )}
-
-            <div className='flex items-center justify-between text-sm'>
-              <label className='text-neutral-400'>Amount to stake</label>
-              <span className='text-xs text-neutral-500'>
-                Available: {balance.toFixed(4)} {egldLabel}
+          <div>
+            <div className='mb-[7px] flex items-baseline justify-between'>
+              <label className={fieldLabelClassName}>Stake</label>
+              <span className='text-[13px] text-canopy-offDim'>
+                Balance{' '}
+                <span className='text-canopy-off'>{balance.toFixed(4)}</span>
               </span>
             </div>
-            <div className='flex items-center gap-2 rounded-low border border-neutral-700 bg-neutral-950 px-3 py-2'>
+            <div className='relative'>
               <input
                 value={amount}
                 onChange={(event) => setAmount(event.target.value)}
                 placeholder='0'
-                className='w-full bg-transparent text-sm text-neutral-200 placeholder-neutral-600 focus:outline-none'
+                className={classNames(
+                  'w-full rounded-[8px] border bg-neutral-950 py-3 pl-3.5 pr-16 text-lg font-medium text-canopy-off',
+                  amountHasError ? 'border-danger-600' : 'border-neutral-700'
+                )}
               />
-              <span className='text-xs text-neutral-500'>{egldLabel}</span>
               <button
                 type='button'
                 onClick={() => setAmount(balance.toFixed())}
-                className='text-xs font-semibold text-brand'
+                className='absolute right-2.5 top-1/2 -translate-y-1/2 rounded-full border border-canopy-lineStrong px-2.5 py-[3px] font-canopyMono text-[11px] font-medium uppercase text-brand hover:bg-canopy-bg3'
               >
                 Max
               </button>
             </div>
+            {amountHasError && (
+              <div className='mt-1.5 flex items-center gap-[7px] text-[13px] text-danger-400'>
+                {parsedNodeCount} node(s) need {minRequired.toFixed()}{' '}
+                {egldLabel} — and your balance is {balance.toFixed(4)}.
+              </div>
+            )}
+          </div>
 
-            <label
-              onDragOver={(event) => {
-                event.preventDefault();
-                setIsDragActive(true);
-              }}
-              onDragLeave={() => setIsDragActive(false)}
-              onDrop={handleDrop}
-              className={classNames(
-                'flex cursor-pointer flex-col items-center justify-center gap-2 rounded-medium border-2 border-dashed px-6 py-10 text-center',
-                isDragActive
-                  ? 'border-brand bg-neutral-950'
-                  : 'border-neutral-700 bg-neutral-950'
-              )}
-            >
-              <FontAwesomeIcon
-                icon={faUpload}
-                className='h-6 w-6 text-neutral-500'
-              />
-              {keysFile ? (
-                <p className='text-sm text-neutral-300'>
-                  {keysFile.name} — {parsedNodeCount} node(s) found
-                </p>
-              ) : (
-                <p className='text-sm text-neutral-500'>
-                  Drag and drop here or{' '}
-                  <span className='text-brand'>Select a file</span>
-                </p>
-              )}
-              <input
-                type='file'
-                accept='.pem'
-                className='hidden'
-                onChange={(event) =>
-                  handleFileInputChange(event.target.files?.[0] ?? null)
-                }
-              />
-            </label>
+          {formError && !amountHasError && (
+            <div className='rounded-[8px] border border-danger-600 bg-danger-950 px-4 py-3 text-sm text-danger-300'>
+              {formError}
+            </div>
+          )}
 
-            <button
-              type='button'
-              onClick={goToSummary}
-              className='w-full rounded-low bg-brand px-4 py-2 text-sm font-semibold text-neutral-900'
-            >
-              Add Nodes
-            </button>
+          <div className={featurePageLayoutActionRowClassName}>
             <button
               type='button'
               onClick={onClose}
-              className='w-full py-1 text-center text-sm text-neutral-400'
+              className={featurePageLayoutCancelClassName}
             >
-              Close
+              Cancel
             </button>
-          </>
-        )}
+            <button
+              type='button'
+              onClick={goToSummary}
+              disabled={!keysFile || parsedNodeCount === 0 || amountHasError}
+              className={featurePageLayoutCommitClassName}
+            >
+              Review
+            </button>
+          </div>
+        </div>
+      )}
 
-        {step === 'summary' && (
-          <>
-            <h2 className='text-center text-lg font-semibold text-neutral-100'>
-              Transaction Summary
-            </h2>
+      {step === 'summary' && (
+        <div className='flex flex-col gap-[18px]'>
+          <div className='rounded-[8px] border border-canopy-line bg-canopy-bg3 p-3.5'>
+            <p className={fieldLabelClassName}>Current stake</p>
+            <p className='mt-1 text-sm text-canopy-off'>
+              {currentStakeFormatted}
+            </p>
+          </div>
 
-            {formError && (
-              <div className='rounded-low bg-danger-950 px-4 py-3 text-sm text-danger-300'>
-                {formError}
-              </div>
-            )}
-
-            <div className='flex flex-col gap-1 border-t border-neutral-800 pt-3'>
-              <p className='text-xs text-neutral-500'>Validator keys file</p>
-              <p className='text-sm text-neutral-100'>{keysFile?.name}</p>
+          {formError && (
+            <div className='rounded-[8px] border border-danger-600 bg-danger-950 px-4 py-3 text-sm text-danger-300'>
+              {formError}
             </div>
-            <div className='flex flex-col gap-1 border-t border-neutral-800 pt-3'>
-              <p className='text-xs text-neutral-500'>Number of nodes</p>
-              <p className='text-sm text-neutral-100'>{parsedNodeCount}</p>
+          )}
+
+          <div className='flex flex-col gap-3'>
+            <div>
+              <p className={fieldLabelClassName}>Validator keys file</p>
+              <p className='mt-1 text-sm text-canopy-off'>{keysFile?.name}</p>
             </div>
-            <div className='flex flex-col gap-1 border-t border-neutral-800 pt-3'>
-              <p className='text-xs text-neutral-500'>Amount to stake</p>
-              <p className='text-sm text-neutral-100'>
+            <div className='border-t border-canopy-line pt-3'>
+              <p className={fieldLabelClassName}>Number of nodes</p>
+              <p className='mt-1 text-sm text-canopy-off'>{parsedNodeCount}</p>
+            </div>
+            <div className='border-t border-canopy-line pt-3'>
+              <p className={fieldLabelClassName}>Amount to stake</p>
+              <p className='mt-1 text-sm text-canopy-off'>
                 {amountBN.toFixed()} {egldLabel}
               </p>
             </div>
-            <button
-              type='button'
-              onClick={handleConfirm}
-              className='w-full rounded-low bg-brand px-4 py-2 text-sm font-semibold text-neutral-900'
-            >
-              Confirm
-            </button>
+          </div>
+
+          <div className={featurePageLayoutActionRowClassName}>
             <button
               type='button'
               onClick={() => setStep('form')}
-              className='w-full py-1 text-center text-sm text-neutral-400'
+              className={featurePageLayoutCancelClassName}
             >
               Back
             </button>
-          </>
-        )}
-
-        {step === 'confirm' && (
-          <>
-            <h2 className='text-center text-lg font-semibold text-neutral-100'>
-              Confirm Transaction
-            </h2>
-            <TransactionProcessingScreen
-              status={transactionStatus}
-              successMessage={`${parsedNodeCount} node(s) staked successfully.`}
-              onDone={onClose}
-              onTryAgain={() => setStep('summary')}
-            />
-          </>
-        )}
-      </div>
-    </div>
+            <button
+              type='button'
+              onClick={handleConfirm}
+              className={featurePageLayoutCommitClassName}
+            >
+              Confirm
+            </button>
+          </div>
+        </div>
+      )}
+    </FeaturePageLayout>
   );
 };

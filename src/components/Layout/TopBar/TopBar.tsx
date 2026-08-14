@@ -10,7 +10,6 @@ import { useNavigate } from 'react-router-dom';
 import { CopyButton, getAccountProvider, useGetAccountInfo } from 'lib/sdkDapp';
 import { RouteNamesEnum } from 'localConstants/routes/routeNames.enums';
 import { networkSelector } from 'redux/selectors';
-import MultiversXLogo from '../../../assets/img/multiversx-logo.svg?react';
 import { Button } from '../../Button/Button';
 import { MxLink } from '../../MxLink/MxLink';
 import { NetworkSwitcher } from '../../NetworkSwitcher/NetworkSwitcher';
@@ -41,17 +40,22 @@ export const TopBar = () => {
   };
 
   return (
-    <header className='flex h-16 shrink-0 items-center justify-between border-b border-canopy-line bg-canopy-bg px-6 font-canopySans text-canopy-off'>
-      <MxLink className='flex items-center gap-2' to={RouteNamesEnum.dashboard}>
-        <MultiversXLogo className='h-6 w-full' />
-        <span className='hidden text-sm text-canopy-off sm:inline'>
-          Wallet ({network.name})
-        </span>
-      </MxLink>
+    <header className='flex h-[60px] shrink-0 items-center justify-between border-b border-canopy-line bg-canopy-bg px-6 font-canopySans text-canopy-off'>
+      <div className='flex items-center gap-5'>
+        {/* Text wordmark, not the MultiversX SVG -- that asset is a
+            #171717 wordmark, invisible on canopy-bg. The app already ships
+            a real "Dharitri·Wallet" text wordmark on Unlock and Home; this
+            reuses the exact same pattern instead of patching the asset. */}
+        <MxLink
+          className='flex items-center gap-1.5 text-[15px] font-semibold tracking-[0.01em]'
+          to={RouteNamesEnum.dashboard}
+        >
+          Dharitri<span className='text-canopy-gold'>·</span>Wallet
+        </MxLink>
+        <NetworkSwitcher />
+      </div>
 
       <div className='flex items-center gap-2.5'>
-        <NetworkSwitcher />
-
         {/* Help + Apps: new, honest placeholder icons per the spec's topbar
             layout (canopy-dashboard-dev-spec.md §4.1) -- no real destination
             exists yet, same pattern already used for the Unlock screen's own
@@ -66,7 +70,7 @@ export const TopBar = () => {
         <button
           type='button'
           aria-label='Help'
-          className='flex h-8 w-8 items-center justify-center rounded-full border border-canopy-lineStrong text-canopy-offDim transition-colors hover:bg-canopy-bg2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-canopy-forest focus-visible:ring-offset-2 focus-visible:ring-offset-canopy-bg'
+          className='flex h-[34px] w-[34px] items-center justify-center rounded-lg border border-canopy-lineStrong text-canopy-offDim transition-colors hover:bg-canopy-bg2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-canopy-forest focus-visible:ring-offset-2 focus-visible:ring-offset-canopy-bg'
         >
           <FontAwesomeIcon icon={faQuestion} className='h-3 w-3' />
         </button>
@@ -74,37 +78,38 @@ export const TopBar = () => {
         <button
           type='button'
           aria-label='Apps'
-          className='flex h-8 w-8 items-center justify-center rounded-[9px] border border-canopy-lineStrong text-canopy-offDim transition-colors hover:bg-canopy-bg2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-canopy-forest focus-visible:ring-offset-2 focus-visible:ring-offset-canopy-bg'
+          className='flex h-[34px] w-[34px] items-center justify-center rounded-lg border border-canopy-lineStrong text-canopy-offDim transition-colors hover:bg-canopy-bg2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-canopy-forest focus-visible:ring-offset-2 focus-visible:ring-offset-canopy-bg'
         >
           <FontAwesomeIcon icon={faBorderAll} className='h-3 w-3' />
         </button>
 
-        <div className='hidden items-center gap-2.5 rounded-full border border-canopy-line bg-canopy-bg2 px-3.5 py-2 font-canopyMono text-xs text-canopy-offDim md:flex'>
-          <span className='h-4 w-4 shrink-0 rounded-[4px] bg-canopy-forestDim' />
+        <div className='hidden items-center gap-2.5 rounded-full border border-canopy-line bg-canopy-bg2 py-1.5 pl-3.5 pr-2 font-canopyMono text-xs text-canopy-off md:flex'>
           <span title={address}>{truncateAddress(address)}</span>
-          <CopyButton
-            text={address}
-            className='text-canopy-offDim hover:text-canopy-off'
-          />
-          <a
-            href={`${network.explorerAddress}/accounts/${address}`}
-            target='_blank'
-            rel='noreferrer'
-            className='text-canopy-offDim hover:text-canopy-off'
-          >
-            <FontAwesomeIcon
-              icon={faArrowUpRightFromSquare}
-              className='h-3 w-3'
+          <span className='flex items-center gap-0.5'>
+            <CopyButton
+              text={address}
+              className='flex h-6 w-6 items-center justify-center rounded-full text-canopy-offDim hover:text-canopy-off'
             />
-          </a>
+            <a
+              href={`${network.explorerAddress}/accounts/${address}`}
+              target='_blank'
+              rel='noreferrer'
+              className='flex h-6 w-6 items-center justify-center rounded-full text-canopy-offDim hover:text-canopy-off'
+            >
+              <FontAwesomeIcon
+                icon={faArrowUpRightFromSquare}
+                className='h-[11px] w-[11px]'
+              />
+            </a>
+          </span>
         </div>
 
         <Button
           onClick={handleLogout}
           aria-label='Log out'
-          className='inline-flex h-8 w-8 items-center justify-center rounded-full border border-canopy-lineStrong text-center text-canopy-offDim hover:bg-canopy-bg2 hover:no-underline my-0 mx-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-canopy-forest focus-visible:ring-offset-2 focus-visible:ring-offset-canopy-bg'
+          className='inline-flex h-[34px] w-[34px] items-center justify-center rounded-lg border border-canopy-lineStrong text-center text-canopy-offDim hover:bg-canopy-bg2 hover:no-underline my-0 mx-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-canopy-forest focus-visible:ring-offset-2 focus-visible:ring-offset-canopy-bg'
         >
-          <FontAwesomeIcon icon={faPowerOff} className='h-3.5 w-3.5' />
+          <FontAwesomeIcon icon={faPowerOff} className='h-3 w-3' />
         </Button>
       </div>
     </header>

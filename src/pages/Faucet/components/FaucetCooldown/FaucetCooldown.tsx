@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
-import { FeaturePageLayout } from 'components/Layout';
+import { featurePageLayoutCommitClassName } from 'components/Layout/FeaturePageLayout';
 import { DataTestIdsEnum } from 'localConstants';
 
 export interface FaucetCooldownPropsType {
   initialSeconds: number;
   token: string;
   onComplete: () => void;
+  onDismiss: () => void;
 }
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -24,10 +25,14 @@ const formatRemaining = (totalSeconds: number): string => {
     : `${pad(minutes)}:${pad(seconds)}`;
 };
 
+// Bug #8: same nested-FeaturePageLayout issue as FaucetError -- Faucet.tsx
+// is already wrapped by one via routes.tsx. Renders as a state inside the
+// existing shell instead.
 export const FaucetCooldown = ({
   initialSeconds,
   token,
-  onComplete
+  onComplete,
+  onDismiss
 }: FaucetCooldownPropsType) => {
   // Coerce to a finite number so a numeric string ('593') or NaN can't break
   // the countdown.
@@ -50,18 +55,23 @@ export const FaucetCooldown = ({
   }, [remaining, onComplete]);
 
   return (
-    <FeaturePageLayout title='Faucet Cooldown'>
-      <div className='flex flex-col items-center pb-5'>
-        <p className='text-sm text-neutral-500 mb-2 text-center'>
-          Funds already received. You can request {token} again in:
-        </p>
-        <p
-          className='text-4xl font-bold text-neutral-100 mb-5 tabular-nums'
-          data-testid={DataTestIdsEnum.faucetErrorMessage}
-        >
-          {formatRemaining(remaining)}
-        </p>
-      </div>
-    </FeaturePageLayout>
+    <div className='flex flex-col items-center gap-3 py-4 text-center'>
+      <p className='text-sm text-canopy-offDim'>
+        Funds already received. You can request {token} again in:
+      </p>
+      <p
+        className='text-4xl font-semibold tabular-nums text-canopy-off'
+        data-testid={DataTestIdsEnum.faucetErrorMessage}
+      >
+        {formatRemaining(remaining)}
+      </p>
+      <button
+        type='button'
+        onClick={onDismiss}
+        className={`${featurePageLayoutCommitClassName} mt-2 w-full`}
+      >
+        Close
+      </button>
+    </div>
   );
 };
