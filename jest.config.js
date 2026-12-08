@@ -1,6 +1,24 @@
 module.exports = {
   roots: ['<rootDir>/src'],
-  collectCoverageFrom: ['src/**/tests/*.{test.ts,test.tsx,spec.tsx,spec.ts}'],
+  // Standard-token transfer, signing and validator compatibility logic.
+  // Production UI/browser flows are verified separately by CI's offline browser suites.
+  collectCoverageFrom: [
+    'src/hooks/useSendTransactions/**/*.{ts,tsx}',
+    'src/hooks/useSignWithRedirect/**/*.{ts,tsx}',
+    'src/pages/Send/hooks/useSendForm.ts',
+    'src/pages/Send/helpers/getDrwaSendState.ts',
+    'src/hooks/useDrwaTokenCheck/useDrwaTokenCheck.ts',
+    'src/utils/tokens/getSelectedTokenBalance.ts',
+    'src/pages/SignMessage/helpers/signaturePayload.ts',
+    'src/lib/sdkCoreValidators/index.ts',
+    '!**/tests/**',
+    '!**/*.test.ts',
+    '!**/*.spec.ts'
+  ],
+  coverageProvider: 'v8',
+  coverageThreshold: {
+    global: { statements: 91, branches: 91, functions: 91, lines: 91 }
+  },
   coveragePathIgnorePatterns: [],
   setupFilesAfterEnv: ['./src/setupTests.ts'],
   testEnvironment: 'jsdom',
