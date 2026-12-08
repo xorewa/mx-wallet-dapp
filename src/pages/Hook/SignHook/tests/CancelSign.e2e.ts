@@ -1,8 +1,7 @@
+import type { Page as PuppeteerPage } from 'puppeteer';
 import { keystoreAccount, WALLET_SOURCE_ORIGIN } from '__mocks__/data';
-import { DataTestIdsEnum } from 'localConstants/dataTestIds.enum';
 import {
   expectElementToContainTextDeep,
-  getByTestIdDeep,
   loginWithKeystore,
   waitForUrlToMatch
 } from 'utils/testUtils/puppeteer';
@@ -25,11 +24,37 @@ describe('Cancel sign transaction test', () => {
       dataTestId: 'signTransactionsOverviewAmountValue',
       text: '1DME-bde2b8-01'
     });
-    const signCancelBtn = await getByTestIdDeep(
-      page,
-      DataTestIdsEnum.signCancelBtn
-    );
-    await signCancelBtn.click();
+    // SDK UI renders a shadow-DOM button inside a custom-element host.
+    // Click the real button only once Puppeteer's locator sees stable bounds
+    // and an enabled control, not a coordinate on the animating host.
+    const browserPage = page as unknown as PuppeteerPage;
+    await browserPage
+      .locator(() => {
+        const findCancel = (
+          root: Document | ShadowRoot
+        ): HTMLButtonElement | null => {
+          const host = root.querySelector('[data-testid="signCancelBtn"]');
+          const button =
+            host instanceof HTMLButtonElement
+              ? host
+              : host?.shadowRoot?.querySelector('button');
+          if (button) {
+            return button;
+          }
+          for (const element of root.querySelectorAll('*')) {
+            if (element.shadowRoot) {
+              const nested = findCancel(element.shadowRoot);
+              if (nested) {
+                return nested;
+              }
+            }
+          }
+          return null;
+        };
+        // The locator polls until the function returns an element.
+        return findCancel(document) as HTMLButtonElement;
+      })
+      .click();
 
     const expectedUrl = `https://devnet.xexchange.com/?address=${keystoreAccount.address}&status=cancelled`;
     await waitForUrlToMatch({ expectedUrl });

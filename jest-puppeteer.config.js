@@ -37,7 +37,16 @@ const config = {
       : { executablePath: getChromeExecutablePath() }),
     devtools: false // Enable to see browser console
   },
-  server: { command: 'pnpm run preview', port: 3005, launchTimeout: 30000, usedPortAction: 'error' },
+  // Vite's localhost resolution can select IPv6 on hosted runners while
+  // jest-dev-server probes IPv4 by default. Bind and probe the same loopback.
+  server: {
+    command: 'pnpm run preview --host 127.0.0.1',
+    host: '127.0.0.1',
+    port: 3005,
+    launchTimeout: 60000,
+    usedPortAction: 'error',
+    debug: true
+  },
   exitOnPageError: false,
   browserContext: 'incognito',
   browserPerWorker: true
