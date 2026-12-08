@@ -31,15 +31,22 @@ jobs:
       - run: pnpm exec eslint --ext js,ts,tsx src
       - run: pnpm test --ci --bail=0
       - run: pnpm run build
-      - name: Install Chromium for local regression
-        run: pnpm exec playwright install --with-deps chromium
+      # Use the same current Chrome channel as the locally qualified suite.
+      # Playwright 1.49's bundled Chromium 131 closed during the validator
+      # WASM test on the hosted runner; no assertions or retries are changed.
+      - name: Install Chromium runtime dependencies
+        run: pnpm exec playwright install-deps chromium
+      - name: Set up stable Chrome for browser regression
+        uses: browser-actions/setup-chrome@v1
+        id: chrome
+        with:
+          chrome-version: stable
       - name: Offline browser regression (no public network)
+        env:
+          CHROME_PATH: ${{ steps.chrome.outputs.chrome-path }}
         run: pnpm exec playwright test --config playwright.local.config.ts
       - name: Build sovereign MSW regression
         run: pnpm run build-sovereign-msw
-      - name: Set up Chrome for legacy regression
-        uses: browser-actions/setup-chrome@v1
-        id: chrome
       - name: Offline legacy browser regression
         env:
           CHROME_PATH: ${{ steps.chrome.outputs.chrome-path }}
