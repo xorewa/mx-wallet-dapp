@@ -10,7 +10,6 @@ export const confirmPem = async ({
   page,
   file = LoginFilesEnum.pem
 }: ConfirmPemType) => {
-  await page.getByText('Select a file').click();
-  await page.setInputFiles(DataTestIdsEnum.inputFile, file);
+  await page.getByTestId(DataTestIdsEnum.walletFile).setInputFiles(file);
   await page.getByTestId(DataTestIdsEnum.submitButton).click();
 };

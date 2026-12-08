@@ -270,7 +270,10 @@ export const SignMessage = () => {
               </div>
               <div>
                 <label className={fieldLabelClassName}>Signature payload</label>
-                <div className='max-h-24 overflow-y-auto break-all rounded-[8px] border border-neutral-700 bg-neutral-950 px-3.5 py-[11px] font-canopyMono text-xs leading-[1.6] text-canopy-offDim'>
+                <div
+                  data-testid='signaturePayload'
+                  className='max-h-24 overflow-y-auto break-all rounded-[8px] border border-neutral-700 bg-neutral-950 px-3.5 py-[11px] font-canopyMono text-xs leading-[1.6] text-canopy-offDim'
+                >
                   {signaturePayload}
                 </div>
               </div>

@@ -24,7 +24,7 @@ describe('Send ESDT tests', () => {
 
     await loginWithPem();
     const sendBtn = await page.waitForSelector(
-      getByDataTestId(DataTestIdsEnum.sendBtn)
+      getByDataTestId('dashboard-send')
     );
     await sendBtn.click();
 
@@ -39,16 +39,14 @@ describe('Send ESDT tests', () => {
       text: '1'
     });
 
-    await page.keyboard.press('Tab');
-    await page.keyboard.type('ASH');
-    await page.keyboard.press('Enter');
-    await page.keyboard.press('Tab');
+    await page.click('button[aria-haspopup="listbox"]');
+    await page.click(getByDataTestId('ASH-e3d1b7'));
 
     await sleep(DEFAULT_DELAY_MS);
 
     await expectElementToContainText({
       dataTestId: DataTestIdsEnum.availableAmount,
-      text: 'Available: 431.835489492912187639 ASH'
+      text: 'Available 431.835489492912187639 ASH'
     });
 
     await page.click(getByDataTestId(DataTestIdsEnum.sendFeeToggle));
@@ -79,6 +77,7 @@ describe('Send ESDT tests', () => {
     await expectAndSignTransaction([
       {
         amount: '1',
+        amountIdentifier: 'ASH-e3d1b7',
         receiverAddress: keystoreAccount.address,
         signerAddress: pemAccount.address,
         gasPrice: '0.000000001',

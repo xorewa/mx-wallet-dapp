@@ -21,14 +21,27 @@ describe('Send NFT tests', () => {
     });
 
     const tokenId = 'CHRISTMAS-27d3e2-01';
-    const testId = `send-${tokenId}`;
     await loginWithKeystore();
-    const sendBtn = await page.waitForSelector(getByDataTestId(testId));
+    // The approved current dashboard presents NFT cards without a per-card
+    // Send action. Verify the specific owned asset before selecting it
+    // through the standard Send flow.
+    await page.waitForFunction(
+      (id) =>
+        document.body.innerText.includes(id) &&
+        document.body.innerText.includes('Day One'),
+      {},
+      tokenId
+    );
+    const sendBtn = await page.waitForSelector(
+      getByDataTestId('dashboard-send')
+    );
     await sendBtn.click();
+    await page.click('button[aria-haspopup="listbox"]');
+    await page.click(getByDataTestId(tokenId));
 
     await expectElementToContainText({
       dataTestId: DataTestIdsEnum.availableAmount,
-      text: 'Available: 92 Day One'
+      text: 'Available 92 Day One'
     });
 
     await expectInputToHaveValue({
@@ -80,7 +93,8 @@ describe('Send NFT tests', () => {
 
     await expectAndSignTransaction([
       {
-        amount: '0',
+        amount: '1',
+        amountIdentifier: 'CHRISTMAS-27d3e2-01',
         receiverAddress: keystoreAccount.address,
         signerAddress: '@webteam',
         gasPrice: '0.000000001',

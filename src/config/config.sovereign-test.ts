@@ -22,6 +22,8 @@ export const networks: NetworkType[] = [
     id: 'sovereign',
     name: 'Sovereign',
     apiAddress: 'https://api-sovereign-test.elrond.ro',
+    // MSW supplies API-shaped fixtures, not a separate gateway.
+    gatewayUrl: '',
     extrasApi: 'https://extras-api-sovereign-test.elrond.ro',
     hrp: 'erd',
     faucet: true,

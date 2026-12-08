@@ -10,7 +10,7 @@ export const navigateToIssueTokenPage = async () => {
   await loginWithKeystore();
 
   const issueTokenBtn = await page.waitForSelector(
-    getByDataTestId(DataTestIdsEnum.issueTokenBtn)
+    getByDataTestId('sidebar-new-token')
   );
 
   expect(issueTokenBtn).toBeDefined();

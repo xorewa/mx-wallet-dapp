@@ -1,7 +1,6 @@
 import { DEFAULT_PAGE_LOAD_DELAY_MS, pemAccount } from '__mocks__/data';
 import { DataTestIdsEnum } from 'localConstants/dataTestIds.enum';
-import { expectElementToContainText } from './expectElementToContainText';
-import { getByDataTestId } from './getByDataTestId';
+import { expectLoggedInAddress } from './expectElementToContainText';
 import { getByTestIdDeep } from './getByDataTestIdDeep';
 import { sleep } from './sleep';
 import { uploadFile } from './uploadFile';
@@ -22,7 +21,7 @@ export const loginWithPem = async (props?: {
     DataTestIdsEnum.pemProvider
   );
 
-  expect(pemProviderBtn).toBeDefined();
+  expect(pemProviderBtn).not.toBeNull();
   await pemProviderBtn.click();
 
   // Wait for the PEM login panel to appear
@@ -31,7 +30,7 @@ export const loginWithPem = async (props?: {
     DataTestIdsEnum.pemLoginPanel
   );
 
-  expect(pemLoginPanel).toBeDefined();
+  expect(pemLoginPanel).not.toBeNull();
 
   // Upload the PEM file
   await uploadFile({
@@ -41,15 +40,9 @@ export const loginWithPem = async (props?: {
   });
 
   const submitBtn = await getByTestIdDeep(parent, DataTestIdsEnum.submitButton);
-  expect(submitBtn).toBeDefined();
+  expect(submitBtn).not.toBeNull();
   await submitBtn.click();
   await sleep(DEFAULT_PAGE_LOAD_DELAY_MS * 2);
 
-  await expectElementToContainText({
-    dataTestId: DataTestIdsEnum.userAddress,
-    parent,
-    text: address
-  });
-
-  await page.click(getByDataTestId(DataTestIdsEnum.userAddress));
+  await expectLoggedInAddress({ parent, address });
 };

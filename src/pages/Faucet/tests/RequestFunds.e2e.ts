@@ -16,14 +16,20 @@ describe('Request funds tests', () => {
 
     await loginWithPem();
     const requestFundsButton = await page.waitForSelector(
-      getByDataTestId(DataTestIdsEnum.faucetBtn)
+      getByDataTestId('sidebar-faucet')
     );
+    expect(requestFundsButton).not.toBeNull();
 
     await requestFundsButton.click();
     await expectElementToContainText({
       dataTestId: DataTestIdsEnum.modalSubtitle,
-      text: 'You can request 40 SOV every 24 hours'
+      text: '40 SOV'
     });
+
+    const cooldown = await page.waitForFunction(() =>
+      document.body.innerText.includes('in 24 hours')
+    );
+    expect(cooldown).not.toBeNull();
 
     // Request funds
     await page.click(getByDataTestId(DataTestIdsEnum.requestFundsButton));

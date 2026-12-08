@@ -18,17 +18,13 @@ const args = [
   '--ignore-certificate-errors', // Required for HTTPS to work
 ];
 
+if (process.env.JEST_PPTR_OFFLINE === '1') {
+  args.push('--proxy-server=http://127.0.0.1:1', '--proxy-bypass-list=localhost;127.0.0.1');
+}
+
 const shouldRemoveExecutablePath = !isHeadless && !isLinux && !chromePath;
 
 const config = {
-  preset: 'jest-puppeteer',
-  testMatch: ['**/src/**/*.e2e.ts'],
-  setupFilesAfterEnv: ['./src/setupPuppeteerTests.ts'],
-  roots: ['<rootDir>/src'],
-  modulePaths: ['<rootDir>/src'],
-  bail: 1,
-  workerIdleMemoryLimit: '512MB',
-  maxWorkers: isHeadless ? '50%' : 1,
   launch: {
     slowMo: 0,
     headless: isHeadless,
@@ -41,7 +37,7 @@ const config = {
       : { executablePath: getChromeExecutablePath() }),
     devtools: false // Enable to see browser console
   },
-  server: { command: 'vite preview' },
+  server: { command: 'pnpm run preview', port: 3005, launchTimeout: 30000, usedPortAction: 'error' },
   exitOnPageError: false,
   browserContext: 'incognito',
   browserPerWorker: true

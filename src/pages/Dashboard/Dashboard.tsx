@@ -55,6 +55,7 @@ export const Dashboard = () => {
                 {activeNetwork.hasRegisterToken && (
                   <MxLink
                     to={RouteNamesEnum.registerToken}
+                    data-testid='registerTokenBtn'
                     className={canopyPanelSecondaryLinkClassName}
                   >
                     Register

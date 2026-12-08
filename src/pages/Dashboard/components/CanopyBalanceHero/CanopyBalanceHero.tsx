@@ -48,6 +48,7 @@ const ActionPill = ({
 }: ActionPillProps) => (
   <button
     type='button'
+    data-testid={`dashboard-${label.toLowerCase()}`}
     onClick={onClick}
     disabled={disabled}
     title={title}

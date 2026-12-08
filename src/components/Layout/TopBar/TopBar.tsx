@@ -8,6 +8,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import { CopyButton, getAccountProvider, useGetAccountInfo } from 'lib/sdkDapp';
+import { DataTestIdsEnum } from 'localConstants/dataTestIds.enum';
 import { RouteNamesEnum } from 'localConstants/routes/routeNames.enums';
 import { networkSelector } from 'redux/selectors';
 import { Button } from '../../Button/Button';
@@ -84,7 +85,9 @@ export const TopBar = () => {
         </button>
 
         <div className='hidden items-center gap-2.5 rounded-full border border-canopy-line bg-canopy-bg2 py-1.5 pl-3.5 pr-2 font-canopyMono text-xs text-canopy-off md:flex'>
-          <span title={address}>{truncateAddress(address)}</span>
+          <span data-testid={DataTestIdsEnum.userAddress} title={address}>
+            {truncateAddress(address)}
+          </span>
           <span className='flex items-center gap-0.5'>
             <CopyButton
               text={address}

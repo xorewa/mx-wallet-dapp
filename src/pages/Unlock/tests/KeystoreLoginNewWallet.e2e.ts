@@ -5,7 +5,7 @@ import {
 } from '__mocks__/data/emptyWallet';
 import { DataTestIdsEnum } from 'localConstants/dataTestIds.enum';
 import {
-  expectElementToContainText,
+  expectLoggedInAddress,
   getByTestIdDeep,
   uploadFile
 } from 'utils/testUtils/puppeteer';
@@ -21,7 +21,7 @@ describe('New wallet login with keystore test', () => {
       DataTestIdsEnum.keystoreProvider
     );
 
-    expect(keystoreProviderBtn).toBeDefined();
+    expect(keystoreProviderBtn).not.toBeNull();
     await keystoreProviderBtn.click();
 
     const keystoreLoginPanel = await getByTestIdDeep(
@@ -29,7 +29,7 @@ describe('New wallet login with keystore test', () => {
       DataTestIdsEnum.keystoreLoginPanel
     );
 
-    expect(keystoreLoginPanel).toBeDefined();
+    expect(keystoreLoginPanel).not.toBeNull();
 
     await uploadFile({
       dataTestId: DataTestIdsEnum.walletFile,
@@ -43,24 +43,20 @@ describe('New wallet login with keystore test', () => {
 
     await passwordInput.type(emptyWalletPassword);
     const submitBtn = await getByTestIdDeep(page, DataTestIdsEnum.submitButton);
-    expect(submitBtn).toBeDefined();
+    expect(submitBtn).not.toBeNull();
     await submitBtn.click();
 
     const addressTableItem = await getByTestIdDeep(
       page,
-      `addressTableItem-${emptyWalletAccount.address}`
+      `check_${emptyWalletAccount.address}`
     );
-    expect(addressTableItem).toBeDefined();
+    expect(addressTableItem).not.toBeNull();
     await addressTableItem.click();
 
     const confirmBtn = await getByTestIdDeep(page, DataTestIdsEnum.confirmBtn);
     await confirmBtn.click();
 
-    await expectElementToContainText({
-      dataTestId: DataTestIdsEnum.userAddress,
-      parent: page,
-      text: emptyWalletAccount.address
-    });
+    await expectLoggedInAddress({ address: emptyWalletAccount.address });
 
     expect(page.url()).toMatch(`${WALLET_SOURCE_ORIGIN}/dashboard`);
   });

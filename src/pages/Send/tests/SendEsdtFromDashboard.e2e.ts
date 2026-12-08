@@ -28,7 +28,7 @@ describe('Send ESDT from dashboard tests', () => {
 
     await expectElementToContainText({
       dataTestId: DataTestIdsEnum.availableAmount,
-      text: 'Available: 431.835489492912187639 ASH'
+      text: 'Available 431.835489492912187639 ASH'
     });
 
     await page.click(getByDataTestId(DataTestIdsEnum.sendFeeToggle));
@@ -75,6 +75,7 @@ describe('Send ESDT from dashboard tests', () => {
     await expectAndSignTransaction([
       {
         amount: '1',
+        amountIdentifier: 'ASH-e3d1b7',
         receiverAddress: keystoreAccount.address,
         signerAddress: pemAccount.address,
         gasPrice: '0.000000001',

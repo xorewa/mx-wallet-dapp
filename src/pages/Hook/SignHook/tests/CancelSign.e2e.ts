@@ -1,6 +1,7 @@
 import { keystoreAccount, WALLET_SOURCE_ORIGIN } from '__mocks__/data';
 import { DataTestIdsEnum } from 'localConstants/dataTestIds.enum';
 import {
+  expectElementToContainTextDeep,
   getByTestIdDeep,
   loginWithKeystore,
   waitForUrlToMatch
@@ -19,11 +20,15 @@ describe('Cancel sign transaction test', () => {
       skipLoginCheck: true
     });
 
+    // Wait for the requested NFT transfer to be rendered before cancelling.
+    await expectElementToContainTextDeep({
+      dataTestId: 'signTransactionsOverviewAmountValue',
+      text: '1DME-bde2b8-01'
+    });
     const signCancelBtn = await getByTestIdDeep(
       page,
       DataTestIdsEnum.signCancelBtn
     );
-
     await signCancelBtn.click();
 
     const expectedUrl = `https://devnet.xexchange.com/?address=${keystoreAccount.address}&status=cancelled`;

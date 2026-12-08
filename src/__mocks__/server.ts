@@ -1,4 +1,4 @@
-import { http } from 'msw';
+import { delay, http } from 'msw';
 import { setupWorker } from 'msw/browser';
 
 import { GAS_LIMIT } from 'lib/sdkDapp';
@@ -22,8 +22,20 @@ import {
 import { issueContract } from './data/issueContract';
 import { mockResponse } from './serverUtils';
 
+let submittedTransaction: Record<string, unknown> | undefined;
+
 export const handlers = [
   http.get(`${testNetwork.apiAddress}/dapp/config`, mockResponse(dappConfig)),
+  // Model an asynchronous economics response so browser tests wait for
+  // real signing-panel data before interacting.
+  http.get(`${testNetwork.apiAddress}/economics`, async () => {
+    await delay(1000);
+    return mockResponse({ price: 1 })();
+  }),
+  http.get(
+    `${testNetwork.apiAddress}/websocket/config`,
+    mockResponse({ url: 'websocket.invalid' })
+  ),
   http.get(
     `${testNetwork.apiAddress}/network/config`,
     mockResponse(networkConfig)
@@ -42,10 +54,37 @@ export const handlers = [
   ),
   http.get(
     `${testNetwork.apiAddress}/blocks/latest`,
-    mockResponse({
-      hash: 'cb94247aa2bf73f8879e1934892ba756eaa35192d275c035b71cf23de97df4ff'
-    })
+    mockResponse([
+      {
+        hash: 'cb94247aa2bf73f8879e1934892ba756eaa35192d275c035b71cf23de97df4ff'
+      }
+    ])
   ),
+  // The signing panel now fetches independent token metadata before
+  // rendering its amount and asset label. Use the same account fixtures.
+  http.get(`${testNetwork.apiAddress}/tokens/:identifier`, ({ params }) => {
+    const token = [...keystoreWalletTokens, ...pemWalletTokens].find(
+      (item) => item.identifier === params.identifier
+    );
+    return token ? mockResponse(token)() : new Response(null, { status: 404 });
+  }),
+  http.get(`${testNetwork.apiAddress}/nfts/:identifier`, ({ params }) => {
+    // Synthetic metadata for the sign-hook fixture's nonzero-nonce asset.
+    const signHookNft = {
+      identifier: 'DME-bde2b8-01',
+      collection: 'DME-bde2b8',
+      type: 'NonFungibleESDT',
+      nonce: 1,
+      name: 'Sign hook test NFT',
+      ticker: 'DME-bde2b8',
+      balance: '1',
+      media: []
+    };
+    const nft = [...keystoreWalletNfts, ...pemWalletNfts, signHookNft].find(
+      (item) => item.identifier === params.identifier
+    );
+    return nft ? mockResponse(nft)() : new Response(null, { status: 404 });
+  }),
   http.get(
     `${testNetwork.apiAddress}/accounts/${emptyWalletAccount.address}`,
     mockResponse(emptyWalletAccount)
@@ -66,14 +105,26 @@ export const handlers = [
     `${testNetwork.apiAddress}/accounts/${keystoreAccount.address}/transactions`,
     mockResponse(pendingTransactionKeystoreWallet)
   ),
-  http.post(
-    `${testNetwork.apiAddress}/transactions`,
-    mockResponse(pendingTransactionKeystoreWallet)
-  ),
-  http.get(
-    `${testNetwork.apiAddress}/transactions`,
-    mockResponse(transactions)
-  ),
+  http.post(`${testNetwork.apiAddress}/transactions`, async ({ request }) => {
+    const body = (await request.json()) as Record<string, unknown>;
+    submittedTransaction = {
+      ...body,
+      txHash: pendingTransactionKeystoreWallet.txHash,
+      status: 'success',
+      results: []
+    };
+    return mockResponse({ txHash: pendingTransactionKeystoreWallet.txHash })();
+  }),
+  http.get(`${testNetwork.apiAddress}/transactions`, ({ request }) => {
+    const hashes = new URL(request.url).searchParams.get('hashes');
+    const data = hashes
+      ? submittedTransaction &&
+        hashes.split(',').includes(pendingTransactionKeystoreWallet.txHash)
+        ? [submittedTransaction]
+        : []
+      : transactions;
+    return mockResponse(data)();
+  }),
   http.get(
     `${testNetwork.apiAddress}/accounts/${pemAccount.address}`,
     mockResponse(pemAccount)

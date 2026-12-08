@@ -21,7 +21,7 @@ describe('Validate and send EGLD tests', () => {
 
     await loginWithPem();
     const sendBtn = await page.waitForSelector(
-      getByDataTestId(DataTestIdsEnum.sendBtn)
+      getByDataTestId('dashboard-send')
     );
 
     expect(sendBtn).toBeDefined();
@@ -29,7 +29,7 @@ describe('Validate and send EGLD tests', () => {
 
     await expectElementToContainText({
       dataTestId: DataTestIdsEnum.availableAmount,
-      text: 'Available: 4.559443050404540691 SOV'
+      text: 'Available 4.559443050404540691 SOV'
     });
 
     await page.click(getByDataTestId(DataTestIdsEnum.sendBtn));

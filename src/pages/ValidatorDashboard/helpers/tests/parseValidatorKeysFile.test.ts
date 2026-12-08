@@ -11,7 +11,6 @@
  * just reached via Node's fs instead of a network fetch.
  */
 import { File as NodeFile } from 'buffer';
-import { randomBytes } from 'crypto';
 import { BLS, ValidatorPEM, ValidatorSecretKey } from 'lib/sdkCore';
 import { parseValidatorKeysFile } from '../parseValidatorKeysFile';
 
@@ -29,12 +28,18 @@ if (typeof File === 'undefined') {
 // freshly-generated random key material -- structurally identical to a real
 // validatorKey.pem file, but never a real devnet/mainnet key, so nothing
 // resembling live key material ends up committed to the repo.
+const createValidatorSecretKey = () => {
+  const key = new BLS.bls.SecretKey();
+  key.setByCSPRNG();
+  return new ValidatorSecretKey(key.serialize());
+};
+
 const buildRealPemText = async (keyCount: number): Promise<string> => {
   await BLS.initIfNecessary();
 
   const entries: string[] = [];
   for (let i = 0; i < keyCount; i++) {
-    const secretKey = new ValidatorSecretKey(randomBytes(32));
+    const secretKey = createValidatorSecretKey();
     const label = secretKey.generatePublicKey().hex();
     entries.push(new ValidatorPEM(label, secretKey).toText());
   }
@@ -61,8 +66,8 @@ describe('parseValidatorKeysFile (real BLS crypto, real PEM format)', () => {
   });
 
   it('recovers the exact same key material that was put in (real round trip via public-key derivation, not just a count check)', async () => {
-    const secretKey = new ValidatorSecretKey(randomBytes(32));
     await BLS.initIfNecessary();
+    const secretKey = createValidatorSecretKey();
     const expectedPubkeyHex = secretKey.generatePublicKey().hex();
     const pemText = new ValidatorPEM(expectedPubkeyHex, secretKey).toText();
     const file = new File([pemText], 'validatorKey.pem');

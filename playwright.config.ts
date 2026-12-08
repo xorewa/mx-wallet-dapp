@@ -11,11 +11,13 @@ export default defineConfig({
   timeout: 75000,
 
   webServer: {
-    command: 'npm run preview',
+    command: 'pnpm run preview',
+    url: 'https://localhost:3005',
+    ignoreHTTPSErrors: true,
     reuseExistingServer: !process.env.CI
   },
   use: {
-    baseURL: 'https://localhost:3002',
+    baseURL: 'https://localhost:3005',
     ignoreHTTPSErrors: true,
     trace: 'on-first-retry'
   },

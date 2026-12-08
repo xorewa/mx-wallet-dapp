@@ -7,13 +7,14 @@ import {
   checkIsValidSender,
   getAccountFromApi
 } from 'lib/sdkDapp';
+import { HooksEnum } from 'localConstants';
 import { hookSelector } from 'redux/selectors/hook';
 import { resetHook } from 'redux/slices/hook';
 import { useValidateAndSignTxs } from './hooks/useValidateAndSignTxs';
 import { useReplyWithCancelled } from '../useReplyWithCancelled/useReplyWithCancelled';
 
 export const useSignWithRedirect = () => {
-  const { hookUrl } = useSelector(hookSelector);
+  const { hookUrl, type } = useSelector(hookSelector);
   const replyWithCancelled = useReplyWithCancelled({
     caller: 'useSignWithRedirect'
   });
@@ -32,7 +33,7 @@ export const useSignWithRedirect = () => {
   const sender = senderAddresses?.[0];
 
   const validateHook = async () => {
-    const hasNoTransactions = signedTransactions?.length === 0;
+    const hasNoTransactions = !signedTransactions?.length;
     const senderAddress =
       !sender || sender.toBech32() === address ? undefined : sender.toBech32();
 
@@ -68,16 +69,16 @@ export const useSignWithRedirect = () => {
   };
 
   useEffect(() => {
-    if (!hookUrl) {
+    if (!hookUrl || type !== HooksEnum.sign) {
       return;
     }
 
     validateHook();
-  }, [signedTransactions, sender, address, network.apiAddress]);
+  }, [signedTransactions, sender, address, network.apiAddress, hookUrl, type]);
 
   useEffect(() => {
-    if (hasErrors) {
+    if (hasErrors && type === HooksEnum.sign) {
       replyWithCancelled();
     }
-  }, [hasErrors]);
+  }, [hasErrors, type]);
 };

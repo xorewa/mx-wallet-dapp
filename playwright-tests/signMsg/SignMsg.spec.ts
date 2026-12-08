@@ -6,15 +6,22 @@ import { login } from '../utils/login.ts';
 test('Sign msg test', async ({ page }) => {
   await page.goto('/unlock');
   await login({ page, file: LoginFilesEnum.keystorePath });
-  await page.getByTestId(DataTestIdsEnum.signMessageBtn).click();
+  await page.getByText('Sign Message', { exact: true }).click();
   await page
-    .getByRole('textbox', { name: 'Write message here' })
+    .getByPlaceholder('Type the message you want to sign')
     .fill('Test msg');
   await page.getByTestId(DataTestIdsEnum.signMessageBtn).click();
-  await expect(page.getByText(GlobalDataEnum.decodedMsg)).toBeVisible();
-  await expect(page.getByText(GlobalDataEnum.encodedMsg)).toBeVisible();
-  await expect(page.getByText(GlobalDataEnum.signature)).toBeVisible();
-  await page.getByRole('button', { name: 'Clear' }).click();
+  await expect(
+    page.getByText(GlobalDataEnum.decodedMsg.trim(), { exact: true })
+  ).toBeVisible();
+  const payload = page.getByTestId('signaturePayload');
+  await expect(payload).toContainText(GlobalDataEnum.encodedMsg);
+  await expect(payload).toContainText(GlobalDataEnum.signature);
+  await page.getByRole('button', { name: 'Sign another' }).click();
+  await expect(
+    page.getByPlaceholder('Type the message you want to sign')
+  ).toBeEmpty();
+  await page.getByRole('button', { name: 'Close', exact: true }).click();
   await expect(page).toHaveURL(RoutesEnum.dashboard);
   await page.close();
 });

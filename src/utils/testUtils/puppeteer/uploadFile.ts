@@ -12,8 +12,8 @@ export const uploadFile = async ({
   parent?: typeof page;
 }) => {
   const uploadKeystoreElement = await getByTestIdDeep(parent, dataTestId);
-  await uploadKeystoreElement?.uploadFile(filePath);
-  await uploadKeystoreElement?.evaluate((upload: any) =>
+  await uploadKeystoreElement.uploadFile(filePath);
+  await uploadKeystoreElement.evaluate((upload: any) =>
     upload.dispatchEvent(new Event('change', { bubbles: true }))
   );
 

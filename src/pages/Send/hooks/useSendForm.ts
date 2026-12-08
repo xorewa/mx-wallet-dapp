@@ -233,6 +233,26 @@ export const useSendForm = () => {
     return balance;
   };
 
+  const handleTokenChange = (option: TokenOptionType) => {
+    // Non-fungible assets have a disabled quantity field when only one is
+    // owned. Initialize it on selection as well as on direct URL entry.
+    // Preserve the existing quantity for ordinary fungible selections.
+    const amount = option.isNFT
+      ? getSelectedTokenBalance({
+          isNFT: true,
+          selectedToken: option.value,
+          tokens: allTokens,
+          addCommas: false
+        })
+      : formik.values[FormFieldsEnum.amount];
+
+    return formik.setValues({
+      ...formik.values,
+      [FormFieldsEnum.token]: option,
+      [FormFieldsEnum.amount]: amount
+    });
+  };
+
   const handleOnDataChange: ChangeEventHandler<HTMLTextAreaElement> = (
     event
   ) => {
@@ -329,6 +349,7 @@ export const useSendForm = () => {
     goToDetails,
     goToSummary,
     handleOnDataChange,
+    handleTokenChange,
     drwaSendNotice,
     isDrwaSendBlocked,
     isEgldToken,

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import { useGetAccountInfo } from 'lib/sdkDapp/sdkDapp.hooks';
-import { RouteNamesEnum } from 'localConstants/routes/routeNames.enums';
+import { HooksEnum, RouteNamesEnum } from 'localConstants';
 import { hookSelector } from 'redux/selectors/hook';
 import { resetHook } from 'redux/slices/hook';
 import { useReplyWithSignedTransactions } from './useReplyWithSignedTransactions';
@@ -17,7 +17,7 @@ import { mapSignedTransactions } from '../helpers/mapSignedTransactions';
   This is a hook that validates and signs transactions as a two-step process
 */
 export const useValidateAndSignTxs = (): ValidateAndSignTxsReturnType => {
-  const { hookUrl, callbackUrl } = useSelector(hookSelector);
+  const { hookUrl, callbackUrl, type } = useSelector(hookSelector);
   const replyWithSignedTransactions = useReplyWithSignedTransactions();
   const navigate = useNavigate();
 
@@ -79,10 +79,10 @@ export const useValidateAndSignTxs = (): ValidateAndSignTxsReturnType => {
   };
 
   useEffect(() => {
-    if (hookUrl) {
+    if (hookUrl && type === HooksEnum.sign) {
       validateAndSign();
     }
-  }, [hookUrl]);
+  }, [hookUrl, type]);
 
   return state;
 };

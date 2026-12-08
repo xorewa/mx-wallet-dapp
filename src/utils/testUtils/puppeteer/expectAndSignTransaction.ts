@@ -1,3 +1,4 @@
+import BigNumber from 'bignumber.js';
 import { WALLET_SOURCE_ORIGIN } from '__mocks__/data';
 import { DataTestIdsEnum } from 'localConstants/dataTestIds.enum';
 import { expectElementToContainTextDeep } from './expectElementToContainText';
@@ -6,6 +7,7 @@ import { getByTestIdDeep } from './getByDataTestIdDeep';
 interface ISignTransactionInfo {
   amount: string;
   amountLabel?: string;
+  amountIdentifier?: string;
   receiverLabel?: string;
   requestOrigin?: string;
   receiverAddress: string;
@@ -16,6 +18,29 @@ interface ISignTransactionInfo {
   dataHighlight?: string;
   action?: string;
 }
+// Pager and tab transitions are asynchronous in the SDK web component.
+// Retry only the non-mutating tab selection, never a signing action.
+const selectSigningTab = async (
+  tab: 'overview' | 'advanced',
+  expectedContentId: string
+) => {
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const element = await getByTestIdDeep(
+      page,
+      `${DataTestIdsEnum.signTransactionsTab}-${tab}`
+    );
+    await element.click();
+    try {
+      await getByTestIdDeep(page, expectedContentId, 1500);
+      return;
+    } catch (error) {
+      if (attempt === 2) {
+        throw error;
+      }
+    }
+  }
+};
+
 export const expectAndSignTransaction = async (
   transactionsInfo: ISignTransactionInfo[],
   isHook?: boolean
@@ -31,6 +56,7 @@ export const expectAndSignTransaction = async (
     const {
       amount,
       amountLabel = 'Send',
+      amountIdentifier = 'SOV',
       receiverLabel = 'To',
       requestOrigin = WALLET_SOURCE_ORIGIN,
       receiverAddress,
@@ -42,12 +68,10 @@ export const expectAndSignTransaction = async (
       action
     } = info;
 
-    const signTransactionsOverviewTab = await getByTestIdDeep(
-      page,
-      `${DataTestIdsEnum.signTransactionsTab}-overview`
+    await selectSigningTab(
+      'overview',
+      DataTestIdsEnum.signTransactionsOverviewAmountRow
     );
-
-    await signTransactionsOverviewTab.click();
 
     await expectElementToContainTextDeep({
       dataTestId: DataTestIdsEnum.signTransactionsHeaderOrigin,
@@ -56,8 +80,20 @@ export const expectAndSignTransaction = async (
 
     await expectElementToContainTextDeep({
       dataTestId: DataTestIdsEnum.signTransactionsOverviewAmountRow,
-      text: `${amountLabel}${amount} SOV`
+      text: amountLabel
     });
+    const amountValue = await getByTestIdDeep(
+      page,
+      'signTransactionsOverviewAmountValue'
+    );
+    const [displayedAmount, displayedIdentifier] = await amountValue.evaluate(
+      (element: HTMLElement) =>
+        Array.from(element.querySelectorAll('span'), (span) => span.textContent)
+    );
+    expect(
+      new BigNumber(String(displayedAmount).replace(/,/g, '')).toFixed()
+    ).toBe(new BigNumber(amount).toFixed());
+    expect(displayedIdentifier).toBe(amountIdentifier);
 
     await expectElementToContainTextDeep({
       dataTestId: DataTestIdsEnum.signTransactionsOverviewInteractorRow,
@@ -76,22 +112,26 @@ export const expectAndSignTransaction = async (
       text: `Sign with${signerAddress}`
     });
 
-    const signTransactionsAdvancedTab = await getByTestIdDeep(
-      page,
-      `${DataTestIdsEnum.signTransactionsTab}-advanced`
+    await selectSigningTab(
+      'advanced',
+      DataTestIdsEnum.signTransactionsAdvancedGasPrice
     );
-
-    await signTransactionsAdvancedTab.click();
 
     await expectElementToContainTextDeep({
       dataTestId: DataTestIdsEnum.signTransactionsAdvancedGasPrice,
       text: `Gas Price${gasPrice} SOV`
     });
 
-    await expectElementToContainTextDeep({
-      dataTestId: DataTestIdsEnum.signTransactionsAdvancedGasLimit,
-      text: `Gas Limit${gasLimit}`
-    });
+    const gasLimitElement = await getByTestIdDeep(
+      page,
+      DataTestIdsEnum.signTransactionsAdvancedGasLimit
+    );
+    const displayedGasLimit = await gasLimitElement.evaluate(
+      (el: HTMLElement) => el.textContent
+    );
+    expect(String(displayedGasLimit).replace(/[.,\s]/g, '')).toBe(
+      `GasLimit${gasLimit.replace(/[.,\s]/g, '')}`
+    );
 
     await expectElementToContainTextDeep({
       dataTestId: DataTestIdsEnum.signTransactionsAdvancedData,
@@ -117,8 +157,16 @@ export const expectAndSignTransaction = async (
     return;
   }
 
-  await expectElementToContainTextDeep({
-    dataTestId: DataTestIdsEnum.transactionToastContent,
-    text: 'Sent SOV'
-  });
+  // The current UI reports the actual tracker result in the tool modal.
+  // A pending toast is not evidence of a successful transaction.
+  const successMessage = new URL(page.url()).pathname.includes('issue-token')
+    ? 'Token created! It will show up in Tokens once confirmed on-chain.'
+    : new URL(page.url()).pathname.includes('register-token')
+    ? 'Token registered! It will show up once confirmed on-chain.'
+    : 'Sent! Your transaction is now processing on-chain.';
+  await page.waitForFunction(
+    (message) => document.body.innerText.includes(message),
+    { timeout: 30000 },
+    successMessage
+  );
 };

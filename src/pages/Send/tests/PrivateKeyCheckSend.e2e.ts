@@ -1,6 +1,5 @@
 import {
   DEFAULT_PAGE_LOAD_DELAY_MS,
-  DEFAULT_PASSWORD,
   keystoreAccount,
   WALLET_SOURCE_ORIGIN
 } from '__mocks__/data';
@@ -10,14 +9,13 @@ import {
   expectAndSignTransaction,
   expectInputToHaveValue,
   getByDataTestId,
-  getByTestIdDeep,
   loginWithKeystore,
   sleep,
   waitForUrlToMatch
 } from 'utils/testUtils/puppeteer';
 
-describe('Send NFT tests', () => {
-  it('should send NFT successfully', async () => {
+describe('Secure refresh and send tests', () => {
+  it('requires a fresh keystore unlock after refresh before signing', async () => {
     await page.goto(`${WALLET_SOURCE_ORIGIN}/logout`, {
       waitUntil: 'domcontentloaded'
     });
@@ -25,7 +23,7 @@ describe('Send NFT tests', () => {
     await loginWithKeystore();
 
     const sendBtn = await page.waitForSelector(
-      getByDataTestId(DataTestIdsEnum.sendBtn)
+      getByDataTestId('dashboard-send')
     );
 
     await sendBtn.click();
@@ -34,7 +32,16 @@ describe('Send NFT tests', () => {
       waitUntil: 'domcontentloaded'
     });
 
-    await sleep(DEFAULT_PAGE_LOAD_DELAY_MS);
+    // A refresh deliberately discards the in-memory signing key. A fresh
+    // file unlock is required rather than password-only recovery.
+    await waitForUrlToMatch({
+      expectedUrl: `${WALLET_SOURCE_ORIGIN}/unlock`
+    });
+    expect(
+      await page.$(getByDataTestId(DataTestIdsEnum.signNextTransactionBtn))
+    ).toBeNull();
+    await loginWithKeystore();
+    await page.click(getByDataTestId('dashboard-send'));
 
     await changeInputText({
       dataTestId: DataTestIdsEnum.amountInput,
@@ -42,6 +49,7 @@ describe('Send NFT tests', () => {
       text: '0'
     });
 
+    await page.click(getByDataTestId(DataTestIdsEnum.sendFeeToggle));
     await changeInputText({
       dataTestId: DataTestIdsEnum.dataInput,
       text: 'Sending empty transaction'
@@ -54,34 +62,11 @@ describe('Send NFT tests', () => {
 
     await expectInputToHaveValue({
       dataTestId: DataTestIdsEnum.gasLimitInput,
-      value: '87500'
+      value: '87,500'
     });
 
     await page.click(getByDataTestId(DataTestIdsEnum.sendBtn));
-    await sleep(DEFAULT_PAGE_LOAD_DELAY_MS);
-    // Wait for the keystore login panel to appear
-    const keystoreLoginPanel = await getByTestIdDeep(
-      page,
-      DataTestIdsEnum.keystoreLoginPanel
-    );
-
-    expect(keystoreLoginPanel).toBeDefined();
-
-    const passwordInput = await getByTestIdDeep(
-      page,
-      DataTestIdsEnum.accessPass
-    );
-
-    await passwordInput.type(DEFAULT_PASSWORD);
-    const submitBtn = await getByTestIdDeep(page, DataTestIdsEnum.submitButton);
-    expect(submitBtn).toBeDefined();
-    await submitBtn.click();
-
-    await sleep(DEFAULT_PAGE_LOAD_DELAY_MS);
-
-    await waitForUrlToMatch({
-      expectedUrl: `${WALLET_SOURCE_ORIGIN}/send`
-    });
+    await page.click(getByDataTestId(DataTestIdsEnum.confirmBtn));
 
     await expectAndSignTransaction([
       {

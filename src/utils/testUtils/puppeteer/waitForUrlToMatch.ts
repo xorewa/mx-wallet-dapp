@@ -30,6 +30,8 @@ export async function waitForUrlToMatch({
   }
 
   throw new Error(
-    `Timeout: URL did not match any of the expected URLs within ${timeout}ms. Last URL: ${page.url()}`
+    `Timeout: URL did not match any of the expected URLs within ${timeout}ms. Last URL: ${
+      page.url().split('?')[0]
+    }`
   );
 }

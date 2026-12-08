@@ -1,5 +1,5 @@
 # Use the official Node.js image
-FROM node:18 AS build
+FROM node:24 AS build
 
 # Set the working directory
 WORKDIR /app
@@ -7,8 +7,9 @@ WORKDIR /app
 COPY . .
 
 # Install dependencies
-RUN yarn install
-RUN yarn build-placeholder
+RUN npm install -g pnpm@11.5.0
+RUN pnpm install --frozen-lockfile
+RUN pnpm run build-placeholder
 
 # Production image
 FROM nginx:alpine

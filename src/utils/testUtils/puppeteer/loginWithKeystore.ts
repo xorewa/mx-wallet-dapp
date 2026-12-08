@@ -4,8 +4,7 @@ import {
   keystoreAccount
 } from '__mocks__/data';
 import { DataTestIdsEnum } from 'localConstants/dataTestIds.enum';
-import { expectElementToContainText } from './expectElementToContainText';
-import { getByDataTestId } from './getByDataTestId';
+import { expectLoggedInAddress } from './expectElementToContainText';
 import { getByTestIdDeep } from './getByDataTestIdDeep';
 import { sleep } from './sleep';
 import { uploadFile } from './uploadFile';
@@ -29,7 +28,7 @@ export const loginWithKeystore = async (props?: {
     DataTestIdsEnum.keystoreProvider
   );
 
-  expect(keystoreProviderBtn).toBeDefined();
+  expect(keystoreProviderBtn).not.toBeNull();
   await keystoreProviderBtn.click();
 
   // Wait for the keystore login panel to appear
@@ -38,7 +37,7 @@ export const loginWithKeystore = async (props?: {
     DataTestIdsEnum.keystoreLoginPanel
   );
 
-  expect(keystoreLoginPanel).toBeDefined();
+  expect(keystoreLoginPanel).not.toBeNull();
 
   // Upload the keystore file
   await uploadFile({
@@ -54,15 +53,12 @@ export const loginWithKeystore = async (props?: {
 
   await passwordInput.type(password);
   const submitBtn = await getByTestIdDeep(parent, DataTestIdsEnum.submitButton);
-  expect(submitBtn).toBeDefined();
+  expect(submitBtn).not.toBeNull();
 
   await submitBtn.click();
-  const addressTableItem = await getByTestIdDeep(
-    parent,
-    `addressTableItem-${address}`
-  );
+  const addressTableItem = await getByTestIdDeep(parent, `check_${address}`);
 
-  expect(addressTableItem).toBeDefined();
+  expect(addressTableItem).not.toBeNull();
   await addressTableItem.click();
 
   const confirmBtn = await getByTestIdDeep(parent, DataTestIdsEnum.confirmBtn);
@@ -74,11 +70,5 @@ export const loginWithKeystore = async (props?: {
 
   await sleep(DEFAULT_PAGE_LOAD_DELAY_MS * 2);
 
-  await expectElementToContainText({
-    dataTestId: DataTestIdsEnum.userAddress,
-    parent,
-    text: address
-  });
-
-  await page.click(getByDataTestId(DataTestIdsEnum.userAddress));
+  await expectLoggedInAddress({ parent, address });
 };

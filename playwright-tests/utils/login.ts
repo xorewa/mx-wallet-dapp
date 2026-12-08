@@ -17,8 +17,8 @@ export const login = async ({
   // Wait for and click the access wallet button
 
   if (file !== LoginFilesEnum.pem) {
-    await page.getByTestId(DataTestIdsEnum.keystoreBtn).click();
-    await page.setInputFiles(DataTestIdsEnum.inputFile, file);
+    await page.getByTestId(DataTestIdsEnum.keystoreProvider).click();
+    await page.getByTestId(DataTestIdsEnum.walletFile).setInputFiles(file);
     await page.getByTestId(DataTestIdsEnum.accessPass).fill('Develop13#');
     await page.getByTestId(DataTestIdsEnum.submitButton).click();
 
@@ -30,7 +30,7 @@ export const login = async ({
     await page.getByTestId(DataTestIdsEnum.confirmBtn).click();
     await page.waitForTimeout(2000);
   } else {
-    await page.getByTestId(DataTestIdsEnum.pemBtn).click();
+    await page.getByTestId(DataTestIdsEnum.pemProvider).click();
     await confirmPem({ page, file });
   }
 };

@@ -63,6 +63,7 @@ export const SendForm = () => {
     goToDetails,
     goToSummary,
     handleOnDataChange,
+    handleTokenChange,
     isDrwaSendBlocked,
     isEgldToken,
     isLoading,
@@ -271,9 +272,7 @@ export const SendForm = () => {
                   options={tokenOptions}
                   value={formik.values[FormFieldsEnum.token]}
                   isLoading={isLoading}
-                  onChange={(option) =>
-                    formik.setFieldValue(FormFieldsEnum.token, option)
-                  }
+                  onChange={handleTokenChange}
                   onBlur={() =>
                     formik.setFieldTouched(FormFieldsEnum.token, true)
                   }

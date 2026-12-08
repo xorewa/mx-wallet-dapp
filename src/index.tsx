@@ -8,12 +8,17 @@ import {
 import {
   checkTransactionStatus,
   getState,
+  getAccountProvider,
   initApp,
+  loginInfoSelector,
+  ProviderTypeEnum,
   pendingTransactionsSessionsSelector,
   setWebsocketEvent
 } from 'lib/sdkDapp';
 import { GuardianProvidersResolver } from 'lib/sdkGuardiansProvider';
-import { persistor } from 'redux/store';
+import { FileProvider } from 'providers/FileProvider';
+import { logoutAction } from 'redux/commonActions';
+import { persistor, store } from 'redux/store';
 import { FileProviderEnum, IFileProvider, IFileProviderOptions } from 'types';
 import { getCurrentNetwork } from 'utils/api/getCurrentNetwork';
 import { App } from './App';
@@ -135,7 +140,31 @@ async function start() {
     customProviders: providers
   };
 
-  initApp(config).then(() => {
+  initApp(config).then(async () => {
+    // File-provider signing keys are intentionally memory-only. A persisted
+    // SDK address is not a fresh unlock after loading a new document. Clear
+    // only this tab's stale file session before rendering protected routes;
+    // do not interfere with external/hardware provider reconnection.
+    const accountProvider = getAccountProvider();
+    const fileProvider = accountProvider.getProvider();
+    const storedProviderType = loginInfoSelector(getState()).providerType;
+    const isFileSession =
+      storedProviderType === FileProviderEnum.PEM ||
+      storedProviderType === FileProviderEnum.KEYSTORE ||
+      (accountProvider.getType() === ProviderTypeEnum.none &&
+        Boolean(store.getState().account.fileLogin));
+    if (
+      (fileProvider instanceof FileProvider && !fileProvider.isConnected()) ||
+      isFileSession
+    ) {
+      await accountProvider.logout({ shouldBroadcastLogoutAcrossTabs: false });
+      store.dispatch(logoutAction());
+      await persistor.flush();
+      // A tool modal's backgroundLocation is stored in history. Clear it
+      // so the normal authenticated-route guard can route to Unlock.
+      window.history.replaceState(null, '', window.location.href);
+    }
+
     const container = document.getElementById('root');
     const root = createRoot(container as HTMLElement);
     root.render(<App />);

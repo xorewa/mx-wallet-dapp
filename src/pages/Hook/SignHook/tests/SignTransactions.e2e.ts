@@ -19,7 +19,8 @@ describe('Sign hook test', () => {
     });
 
     const mainTx = {
-      amount: '0',
+      amount: '1',
+      amountIdentifier: 'DME-bde2b8-01',
       receiverAddress: keystoreAccount.address,
       signerAddress: '@webteam',
       gasPrice: '0.000000001',
@@ -42,6 +43,7 @@ describe('Sign hook test', () => {
           ...mainTx,
           action: 'ActionnftDistribution',
           amount: '0',
+          amountIdentifier: 'SOV',
           amountLabel: 'Amount',
           receiverLabel: 'App',
           dataHighlight:

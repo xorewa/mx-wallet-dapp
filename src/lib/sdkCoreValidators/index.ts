@@ -13,5 +13,5 @@ export type {
   UnstakingInput,
   UnbondingInput,
   ChangingRewardsAddressInput,
-  NewDelegationContractInput
+  NewDelegationContractFromValidatorDataInput
 } from '@multiversx/sdk-core/out/validators/resources';

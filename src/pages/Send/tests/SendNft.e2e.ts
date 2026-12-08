@@ -22,16 +22,15 @@ describe('Send NFT tests', () => {
 
     await loginWithKeystore();
     const sendBtn = await page.waitForSelector(
-      getByDataTestId(DataTestIdsEnum.sendBtn)
+      getByDataTestId('dashboard-send')
     );
     await sendBtn.click();
 
     // Real MultiversX wallets have no separate ESDT/NFT type toggle -- a
     // single dropdown lists everything owned, ESDT and NFT together. Select
     // the NFT directly from it instead of a now-removed radio button.
-    await page.click('#send-token-select');
-    await page.keyboard.type('Day One');
-    await page.keyboard.press('Enter');
+    await page.click('button[aria-haspopup="listbox"]');
+    await page.click(getByDataTestId('CHRISTMAS-27d3e2-01'));
 
     await changeInputText({
       dataTestId: DataTestIdsEnum.receiverInput,
@@ -40,7 +39,7 @@ describe('Send NFT tests', () => {
 
     await expectElementToContainText({
       dataTestId: DataTestIdsEnum.availableAmount,
-      text: 'Available: 92 Day One'
+      text: 'Available 92 Day One'
     });
 
     await expectInputToHaveValue({
@@ -100,7 +99,8 @@ describe('Send NFT tests', () => {
 
     await expectAndSignTransaction([
       {
-        amount: '0',
+        amount: '1',
+        amountIdentifier: 'CHRISTMAS-27d3e2-01',
         receiverAddress: keystoreAccount.address,
         signerAddress: '@webteam',
         gasPrice: '0.000000001',
