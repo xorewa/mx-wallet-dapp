@@ -52,4 +52,4 @@ jobs:
           CHROME_PATH: ${{ steps.chrome.outputs.chrome-path }}
           JEST_PPTR_OFFLINE: '1'
           JEST_PPTR_RETRY_TIMES: '0'
-        run: pnpm test-pptr-headless --maxWorkers=3
+        run: pnpm test-pptr-headless --runInBand

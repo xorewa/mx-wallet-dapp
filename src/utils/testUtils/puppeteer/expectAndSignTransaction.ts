@@ -1,4 +1,5 @@
 import BigNumber from 'bignumber.js';
+import type { Page as PuppeteerPage } from 'puppeteer';
 import { WALLET_SOURCE_ORIGIN } from '__mocks__/data';
 import { DataTestIdsEnum } from 'localConstants/dataTestIds.enum';
 import { expectElementToContainTextDeep } from './expectElementToContainText';
@@ -19,26 +20,39 @@ interface ISignTransactionInfo {
   action?: string;
 }
 // Pager and tab transitions are asynchronous in the SDK web component.
-// Retry only the non-mutating tab selection, never a signing action.
+// Never click an already-active tab; use the locator's stable bounds for
+// tab changes and verify the selected tab as well as its rendered content.
+// Only non-mutating tab selection can be retried, never a signing action.
 const selectSigningTab = async (
   tab: 'overview' | 'advanced',
   expectedContentId: string
 ) => {
+  const browserPage = page as unknown as PuppeteerPage;
+  const tabId = `${DataTestIdsEnum.signTransactionsTab}-${tab}`;
   for (let attempt = 0; attempt < 3; attempt++) {
-    const element = await getByTestIdDeep(
-      page,
-      `${DataTestIdsEnum.signTransactionsTab}-${tab}`
+    const element = await getByTestIdDeep(page, tabId);
+    const selected = await element.evaluate((el: HTMLElement) =>
+      el.classList.contains('sign-transactions-tab-active')
     );
-    await element.click();
+    if (!selected) {
+      await browserPage.locator(`pierce/[data-testid="${tabId}"]`).click();
+    }
     try {
-      await getByTestIdDeep(page, expectedContentId, 1500);
-      return;
+      await getByTestIdDeep(page, expectedContentId, 5000);
+      const active = await getByTestIdDeep(page, tabId);
+      const isActive = await active.evaluate((el: HTMLElement) =>
+        el.classList.contains('sign-transactions-tab-active')
+      );
+      if (isActive) {
+        return;
+      }
     } catch (error) {
       if (attempt === 2) {
         throw error;
       }
     }
   }
+  throw new Error(`Signing panel did not select the ${tab} tab`);
 };
 
 export const expectAndSignTransaction = async (
