@@ -44,6 +44,7 @@
     "not op_mini all"
   ],
   "dependencies": {
+    "@apollo/client": "3.14.1",
     "@fortawesome/fontawesome-svg-core": "6.5.1",
     "@fortawesome/free-solid-svg-icons": "6.5.1",
     "@fortawesome/react-fontawesome": "0.2.0",
@@ -51,6 +52,7 @@
     "@multiversx/sdk-core": "16.1.0",
     "@multiversx/sdk-dapp": "5.7.3",
     "@multiversx/sdk-dapp-form": "5.0.3",
+    "@multiversx/sdk-dapp-swap": "4.4.3",
     "@multiversx/sdk-dapp-ui": "0.1.26",
     "@multiversx/sdk-dapp-utils": "3.1.0",
     "@multiversx/sdk-guardians-provider": "3.2.0",
@@ -62,7 +64,10 @@
     "classnames": "2.3.2",
     "file-saver": "2.0.5",
     "formik": "2.4.6",
+    "graphql": "16.14.2",
+    "graphql-ws": "6.2.1",
     "lodash": "^4.17.21",
+    "protobufjs": "^7.6.5",
     "qs": "^6.14.0",
     "react": "18.2.0",
     "react-dom": "18.2.0",
@@ -74,8 +79,7 @@
     "react-select": "5.8.0",
     "redux-persist": "6.0.0",
     "reselect": "^5.1.1",
-    "yup": "1.4.0",
-    "protobufjs": "^7.6.5"
+    "yup": "1.4.0"
   },
   "devDependencies": {
     "@babel/core": "^7.28.0",

@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import QRCode from 'react-qr-code';
 import { useSelector } from 'react-redux';
+import { useLocation } from 'react-router-dom';
 import { useSetNativeAuthInterceptors } from 'components/AxiosInterceptor/helpers';
 import { useSignMessage } from 'components/NetworkSwitcher/hooks/useSignMessage';
 import { useSendTransactions } from 'hooks';
@@ -44,13 +45,17 @@ const buildOtpUri = (otp: {
     otp.algorithm
   }&digits=${otp.digits}&period=${otp.period}`;
 
-export const SetGuardian = () => {
+const GuardianRegistration = () => {
   const { address } = useGetAccount();
   const { account } = useGetAccountInfo();
   const {
     network: { chainId }
   } = useGetNetworkConfig();
   const { activeNetwork } = useSelector(networkSelector);
+  const location = useLocation();
+  const delayed =
+    !account.isGuarded ||
+    (location.state as { delayed?: boolean } | null)?.delayed !== false;
   const { sendTransactions, transactionStatus } = useSendTransactions({
     redirectRoute: RouteNamesEnum.guardian
   });
@@ -82,6 +87,8 @@ export const SetGuardian = () => {
         origin: window.location.origin
       }
     });
+    if (!freshNativeAuthToken || !active.current)
+      throw new Error('Guardian authentication required.');
     setNativeAuthTokenInterceptors(freshNativeAuthToken);
     GuardianProviderFactory.setRequestTransformer((config) => ({
       ...config,
@@ -98,6 +105,16 @@ export const SetGuardian = () => {
   const [otpUri, setOtpUri] = useState('');
   const [code, setCode] = useState('');
   const [error, setError] = useState('');
+  const [digits, setDigits] = useState(6);
+  const [busy, setBusy] = useState(false);
+  const active = useRef(true);
+  const lock = useRef(false);
+  useEffect(() => {
+    active.current = true;
+    return () => {
+      active.current = false;
+    };
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -160,12 +177,14 @@ export const SetGuardian = () => {
     (async () => {
       try {
         await refreshGuardianAuth();
+        if (cancelled) return;
 
         const nextProvider = await GuardianProviderFactory.createProvider({
           address,
           apiAddress: activeNetwork.apiAddress,
           networkId: activeNetwork.id
         });
+        if (cancelled) return;
         const { guardianAddress: newGuardianAddress, otp } =
           await nextProvider.registerGuardian({ tag: 'wallet' });
 
@@ -173,13 +192,19 @@ export const SetGuardian = () => {
           return;
         }
 
+        if (
+          !Number.isSafeInteger(otp.digits) ||
+          otp.digits < 6 ||
+          otp.digits > 8
+        )
+          throw new Error('Invalid authenticator configuration.');
+        setDigits(otp.digits);
         setProvider(nextProvider);
         setGuardianAddress(newGuardianAddress);
         setOtpUri(buildOtpUri(otp));
         setStep('scan');
-      } catch (err) {
+      } catch {
         if (!cancelled) {
-          console.error('Set Guardian failed', err);
           setError(
             'Could not reach the guardian service on this network. Try again later.'
           );
@@ -195,34 +220,68 @@ export const SetGuardian = () => {
   }, []);
 
   const handleVerify = async () => {
-    if (!provider) {
+    if (
+      !provider ||
+      lock.current ||
+      !new RegExp('^\\d{' + digits + '}$').test(code)
+    )
       return;
-    }
-
+    lock.current = true;
+    setBusy(true);
     try {
       await refreshGuardianAuth();
+      if (!active.current) return;
       await provider.verifyCode({ code, guardian: guardianAddress });
+      if (!active.current) return;
+      setCode('');
+      setOtpUri('');
       setError('');
       setStep('confirm');
-    } catch (err) {
-      console.error('Guardian verify-code failed', err);
-      setError('Incorrect code. Check your authenticator app and try again.');
+    } catch {
+      if (active.current)
+        setError('Incorrect code. Check your authenticator app and try again.');
+    } finally {
+      lock.current = false;
+      if (active.current) setBusy(false);
     }
   };
 
   const handleConfirmOnChain = async () => {
-    const factory = new AccountTransactionsFactory({
-      config: new TransactionsFactoryConfig({ chainID: chainId })
-    });
-    const transaction = await factory.createTransactionForSettingGuardian(
-      new Address(address),
-      {
-        guardianAddress: new Address(guardianAddress),
-        serviceID: activeNetwork.guardianServiceId ?? ''
-      }
-    );
+    if (
+      step !== 'confirm' ||
+      lock.current ||
+      account.pendingGuardianAddress ||
+      !activeNetwork.guardianServiceId
+    )
+      return;
+    lock.current = true;
+    setBusy(true);
+    try {
+      const factory = new AccountTransactionsFactory({
+        config: new TransactionsFactoryConfig({ chainID: chainId })
+      });
+      const transaction = await factory.createTransactionForSettingGuardian(
+        new Address(address),
+        {
+          guardianAddress: new Address(guardianAddress),
+          serviceID: activeNetwork.guardianServiceId ?? ''
+        }
+      );
 
-    await sendTransactions([transaction]);
+      if (!active.current) return;
+      const session = await sendTransactions(
+        [transaction],
+        delayed ? { delayedGuardianRegistration: true } : undefined
+      );
+      if (active.current && !session)
+        setError('Guardian transaction was not submitted.');
+    } catch {
+      if (active.current)
+        setError('Could not prepare the guardian transaction.');
+    } finally {
+      lock.current = false;
+      if (active.current) setBusy(false);
+    }
   };
 
   if (step === 'loading') {
@@ -257,7 +316,9 @@ export const SetGuardian = () => {
         <input
           autoFocus
           inputMode='numeric'
-          placeholder='6-digit code'
+          placeholder={digits + '-digit code'}
+          autoComplete='one-time-code'
+          maxLength={digits}
           value={code}
           onChange={(event) => setCode(event.target.value)}
           className='w-full rounded-low border border-neutral-700 bg-neutral-900 px-4 py-3 text-center text-lg tracking-[0.3em] text-neutral-100 outline-none focus:border-brand'
@@ -266,7 +327,7 @@ export const SetGuardian = () => {
         <button
           type='button'
           onClick={handleVerify}
-          disabled={code.trim().length === 0}
+          disabled={busy || !new RegExp('^\\d{' + digits + '}$').test(code)}
           className='w-full rounded-low bg-brand px-5 py-3 text-sm font-semibold text-neutral-900 disabled:cursor-not-allowed disabled:opacity-60'
         >
           Verify code
@@ -279,17 +340,39 @@ export const SetGuardian = () => {
     <div className='flex flex-col items-center gap-5 p-8 text-center'>
       <p className='text-sm text-neutral-400'>
         Your authenticator app is confirmed. Finish by sending the on-chain
-        transaction that assigns this guardian to your account. It won&apos;t
-        become active until after a mandatory cooldown period.
+        transaction that assigns this guardian to your account.{' '}
+        {delayed
+          ? 'It becomes active after the mandatory cooldown.'
+          : 'Your current guardian must co-sign this immediate change.'}
       </p>
+      {error && (
+        <p role='alert' className='text-danger-400'>
+          {error}
+        </p>
+      )}
       <button
         type='button'
         onClick={handleConfirmOnChain}
-        disabled={transactionStatus === 'pending'}
+        disabled={busy || transactionStatus === 'pending'}
         className='w-full rounded-low bg-brand px-5 py-3 text-sm font-semibold text-neutral-900 disabled:cursor-not-allowed disabled:opacity-60'
       >
         {transactionStatus === 'pending' ? 'Confirming...' : 'Set guardian'}
       </button>
     </div>
+  );
+};
+
+export const SetGuardian = () => {
+  const { address } = useGetAccount();
+  const { activeNetwork } = useSelector(networkSelector);
+  return (
+    <GuardianRegistration
+      key={JSON.stringify([
+        address,
+        activeNetwork.apiAddress,
+        activeNetwork.guardianServiceUrl,
+        activeNetwork.guardianServiceId
+      ])}
+    />
   );
 };

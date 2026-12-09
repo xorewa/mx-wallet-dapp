@@ -7,6 +7,12 @@ export const sharedNetworks: NetworkType[] = [
     default: false,
     id: EnvironmentsEnum.devnet,
     toolsApi: import.meta.env.VITE_APP_DEVNET_TOOLS_API_URL,
+    swapGraphQlAddress:
+      import.meta.env.VITE_APP_DEVNET_SWAP_GRAPHQL_URL ??
+      'https://devnet-graph.xexchange.com/graphql',
+    guardianServiceUrl: import.meta.env.VITE_APP_DEVNET_GUARDIAN_SERVICE_URL,
+    guardianServiceId:
+      import.meta.env.VITE_APP_DEVNET_GUARDIAN_SERVICE_ID ?? DEFAULT_SERVICE_ID,
     name: 'Devnet',
     apiAddress: 'https://devnet-api.multiversx.com',
     gatewayUrl: '',
@@ -34,6 +40,13 @@ export const sharedNetworks: NetworkType[] = [
     default: false,
     id: EnvironmentsEnum.mainnet,
     toolsApi: import.meta.env.VITE_APP_MAINNET_TOOLS_API_URL,
+    swapGraphQlAddress:
+      import.meta.env.VITE_APP_MAINNET_SWAP_GRAPHQL_URL ??
+      'https://graph.xexchange.com/graphql',
+    guardianServiceUrl: import.meta.env.VITE_APP_MAINNET_GUARDIAN_SERVICE_URL,
+    guardianServiceId:
+      import.meta.env.VITE_APP_MAINNET_GUARDIAN_SERVICE_ID ??
+      DEFAULT_SERVICE_ID,
     name: 'Mainnet',
     apiAddress: 'https://api.multiversx.com',
     gatewayUrl: '',
@@ -48,6 +61,13 @@ export const sharedNetworks: NetworkType[] = [
     default: false,
     id: EnvironmentsEnum.testnet,
     toolsApi: import.meta.env.VITE_APP_TESTNET_TOOLS_API_URL,
+    swapGraphQlAddress:
+      import.meta.env.VITE_APP_TESTNET_SWAP_GRAPHQL_URL ??
+      'https://testnet-graph.xexchange.com/graphql',
+    guardianServiceUrl: import.meta.env.VITE_APP_TESTNET_GUARDIAN_SERVICE_URL,
+    guardianServiceId:
+      import.meta.env.VITE_APP_TESTNET_GUARDIAN_SERVICE_ID ??
+      DEFAULT_SERVICE_ID,
     name: 'Testnet',
     apiAddress: 'https://testnet-api.multiversx.com',
     gatewayUrl: '',

@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import {
   faCircleXmark,
   faHourglassHalf,
@@ -48,6 +49,12 @@ export const Guardian = () => {
   const location = useLocation();
   const { sendTransactions, transactionStatus } = useSendTransactions();
 
+  const [changeReview, setChangeReview] = useState<{
+    address: string;
+    serviceId: string;
+    action: 'confirm' | 'cancel';
+  }>();
+  const [changeError, setChangeError] = useState('');
   const guardianAvailable = Boolean(activeNetwork.guardianServiceUrl);
   const hasPendingGuardian = Boolean(account.pendingGuardianAddress);
   const pendingActivationEpoch = account.pendingGuardianActivationEpoch ?? 0;
@@ -67,9 +74,9 @@ export const Guardian = () => {
       (networkStats !== undefined &&
         networkStats.epoch >= pendingActivationEpoch));
 
-  const openSetGuardian = () =>
+  const openSetGuardian = (delayed = true) =>
     navigate(RouteNamesEnum.setGuardian, {
-      state: { backgroundLocation: location }
+      state: { backgroundLocation: location, delayed }
     });
 
   const handleActivate = async () => {
@@ -117,6 +124,65 @@ export const Guardian = () => {
   // WITH a replacement already pending (isGuarded && hasPendingGuardian).
   // Not a fabricated state -- SetGuardian.tsx's replace-while-guarded flow
   // produces exactly this combination.
+  const reviewPendingChange = (action: 'confirm' | 'cancel') => {
+    const guardian =
+      action === 'confirm'
+        ? account.pendingGuardianAddress
+        : account.activeGuardianAddress;
+    const serviceId =
+      action === 'confirm'
+        ? account.pendingGuardianServiceUid
+        : account.activeGuardianServiceUid;
+    if (
+      !guardian ||
+      !serviceId ||
+      !account.isGuarded ||
+      !account.pendingGuardianAddress
+    ) {
+      setChangeError(
+        'Current guardian details are unavailable. Refresh your account before continuing.'
+      );
+      return;
+    }
+    setChangeError('');
+    setChangeReview({ address: guardian, serviceId, action });
+  };
+  const confirmPendingChange = async () => {
+    if (!changeReview || transactionStatus === 'pending') return;
+    const guardian =
+      changeReview.action === 'confirm'
+        ? account.pendingGuardianAddress
+        : account.activeGuardianAddress;
+    const serviceId =
+      changeReview.action === 'confirm'
+        ? account.pendingGuardianServiceUid
+        : account.activeGuardianServiceUid;
+    if (
+      !account.isGuarded ||
+      !account.pendingGuardianAddress ||
+      guardian !== changeReview.address ||
+      serviceId !== changeReview.serviceId
+    ) {
+      setChangeReview(undefined);
+      setChangeError('Guardian details have changed. Review again.');
+      return;
+    }
+    try {
+      const factory = new AccountTransactionsFactory({
+        config: new TransactionsFactoryConfig({ chainID: chainId })
+      });
+      const transaction = await factory.createTransactionForSettingGuardian(
+        new Address(address),
+        { guardianAddress: new Address(guardian), serviceID: serviceId }
+      );
+      // Normal SDK signing always requests the currently active guardian.
+      const session = await sendTransactions([transaction]);
+      if (session) setChangeReview(undefined);
+      else setChangeError('Guardian change was not submitted.');
+    } catch {
+      setChangeError('Could not prepare the guardian change.');
+    }
+  };
   const isProtectedWithPendingReplacement =
     account.isGuarded && hasPendingGuardian;
 
@@ -222,7 +288,7 @@ export const Guardian = () => {
                   </div>
                   <button
                     className={`${primaryButtonClassName} mt-1`}
-                    onClick={openSetGuardian}
+                    onClick={() => openSetGuardian()}
                     type='button'
                   >
                     Add a guardian
@@ -260,15 +326,71 @@ export const Guardian = () => {
                     very device that may be lost. */}
                 <div className={`mt-4 ${cardClassName}`}>
                   {isProtectedWithPendingReplacement ? (
-                    <p className='text-[13.5px] leading-[1.6] text-canopy-offDim'>
-                      A replacement guardian is pending activation at epoch{' '}
-                      {pendingActivationEpoch}
-                      {networkStats
-                        ? ` (currently epoch ${networkStats.epoch})`
-                        : ''}
-                      . It will automatically become your active guardian once
-                      that epoch passes — no further action needed.
-                    </p>
+                    <div className='space-y-3'>
+                      <p className='text-[13.5px] leading-[1.6] text-canopy-offDim'>
+                        A replacement guardian is pending activation at epoch{' '}
+                        {pendingActivationEpoch}
+                        {networkStats
+                          ? ` (currently epoch ${networkStats.epoch})`
+                          : ''}
+                        . It will automatically become your active guardian once
+                        that epoch passes — no further action needed.
+                      </p>
+                      <p className='break-all text-xs text-canopy-offDim'>
+                        Pending guardian: {account.pendingGuardianAddress}
+                      </p>
+                      <p>
+                        If you recognize this request and have your current
+                        authenticator, you can approve it immediately.
+                        Otherwise, cancel it with your current guardian.
+                      </p>
+                      <button
+                        type='button'
+                        className={outlinedButtonClassName}
+                        disabled={transactionStatus === 'pending'}
+                        onClick={() => reviewPendingChange('confirm')}
+                      >
+                        Confirm Change
+                      </button>
+                      <button
+                        type='button'
+                        className={outlinedButtonClassName}
+                        disabled={transactionStatus === 'pending'}
+                        onClick={() => reviewPendingChange('cancel')}
+                      >
+                        Cancel Change
+                      </button>
+                      {changeReview && (
+                        <div className='rounded-lg border border-canopy-line p-3 space-y-2'>
+                          <h3>
+                            {changeReview.action === 'confirm'
+                              ? 'Confirm replacement guardian'
+                              : 'Keep current guardian'}
+                          </h3>
+                          <p className='break-all'>{changeReview.address}</p>
+                          <p>
+                            Current authenticator approval is required; this
+                            change is immediate.
+                          </p>
+                          <button
+                            type='button'
+                            className={primaryButtonClassName}
+                            disabled={transactionStatus === 'pending'}
+                            onClick={() => void confirmPendingChange()}
+                          >
+                            Review and sign guardian change
+                          </button>
+                          <button
+                            type='button'
+                            className={outlinedButtonClassName}
+                            onClick={() => setChangeReview(undefined)}
+                          >
+                            Back
+                          </button>
+                        </div>
+                      )}
+                      {changeError && <p role='alert'>{changeError}</p>}
+                    </div>
                   ) : (
                     <>
                       <p className='mb-1.5 text-sm font-medium text-canopy-off'>
@@ -280,13 +402,23 @@ export const Guardian = () => {
                         after the same cooldown.
                       </p>
                       <button
-                        onClick={openSetGuardian}
+                        onClick={() => openSetGuardian()}
                         disabled={transactionStatus === 'pending'}
                         className={outlinedButtonClassName}
                         type='button'
                       >
                         Replace guardian
                       </button>
+                      {guardianAvailable && (
+                        <button
+                          type='button'
+                          className={outlinedButtonClassName + ' mt-2'}
+                          disabled={transactionStatus === 'pending'}
+                          onClick={() => openSetGuardian(false)}
+                        >
+                          Change guardian immediately
+                        </button>
+                      )}
                     </>
                   )}
                 </div>
@@ -311,8 +443,9 @@ export const Guardian = () => {
                     Remove protection
                   </p>
                   <p className='mb-3.5 text-[13px] leading-[1.6] text-canopy-offDim'>
-                    Needs a code from your current authenticator, then a
-                    cooldown. If the device is gone, replace it above instead.
+                    Needs a code from your current authenticator. Protection is
+                    removed when the guarded transaction succeeds; no cooldown.
+                    If the device is gone, replace it above instead.
                     {!guardianAvailable &&
                       ' Guardian setup is not available on this network, but removal still is -- it uses your existing guardian, not our service.'}
                   </p>

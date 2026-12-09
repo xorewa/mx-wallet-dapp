@@ -316,9 +316,9 @@ export const CanopyBalanceHero = () => {
         <ActionPill
           label='Swap'
           icon={faRotate}
-          disabled={!activeNetwork.swapUrl}
+          disabled={!activeNetwork.swapGraphQlAddress}
           title={
-            activeNetwork.swapUrl
+            activeNetwork.swapGraphQlAddress
               ? undefined
               : `Swap isn't available on ${network.name} yet`
           }

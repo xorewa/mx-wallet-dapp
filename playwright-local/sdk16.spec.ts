@@ -603,3 +603,137 @@ test('MultiSig connects to a local fixture board and reviews a proposal before w
     )
   ).toBe(true);
 });
+
+test('native swap SDK retrieves a local wrap quote and signs only after explicit review', async ({
+  page,
+  context
+}) => {
+  const contract = Address.newFromHex(
+    '00000000000000000500' + '09'.repeat(22)
+  ).toBech32();
+  const wrapped = {
+    __typename: 'EsdtToken',
+    identifier: 'WEGLD-abcdef',
+    ticker: 'WEGLD',
+    name: 'Wrapped native',
+    decimals: 18,
+    balance: '0',
+    owner: contract,
+    assets: null,
+    price: '1',
+    type: 'FungibleESDT',
+    previous24hPrice: '1',
+    previous7dPrice: '1',
+    valueUSD: '0'
+  };
+  const cors = {
+    'access-control-allow-origin': '*',
+    'access-control-allow-headers': 'authorization, content-type',
+    'access-control-allow-methods': 'GET,POST,OPTIONS'
+  };
+  let quoteRequests = 0;
+  await page.route(
+    'https://devnet-graph.xexchange.com/graphql',
+    async (route) => {
+      if (route.request().method() === 'OPTIONS')
+        return route.fulfill({ status: 204, headers: cors });
+      const authorization = (await route.request().allHeaders()).authorization;
+      if (!authorization?.startsWith('Bearer '))
+        return route.fulfill({
+          status: 401,
+          json: { errors: [{ message: 'Not authenticated' }] },
+          headers: cors
+        });
+      const { operationName, variables } = route.request().postDataJSON();
+      const factory = {
+        __typename: 'Factory',
+        defaultSlippage: 1,
+        slippageValues: [0.5, 1, 2],
+        minSlippage: 0.1,
+        maxSlippage: 10,
+        minSwapAmount: 0.001,
+        maintenance: false
+      };
+      let data: unknown;
+      if (operationName === 'swapPackageFilteredTokensWithBalance')
+        data = {
+          filteredTokens: {
+            __typename: 'EsdtConnection',
+            edges: [
+              { __typename: 'EsdtEdge', node: wrapped, cursor: 'wrapped' }
+            ],
+            pageInfo: { __typename: 'PageInfo', hasNextPage: false },
+            pageData: { __typename: 'PageData', count: 1 }
+          },
+          userTokens: [],
+          wrappingInfo: [{ __typename: 'WrappingInfo', wrappedToken: wrapped }],
+          factory
+        };
+      else if (operationName === 'swapPackageMaintenance') data = { factory };
+      else if (operationName === 'swapPackageWrapEgld') {
+        quoteRequests++;
+        expect(variables.wrappingAmount).toBe('1000000000000000000');
+        data = {
+          wrapEgld: {
+            __typename: 'Transaction',
+            value: variables.wrappingAmount,
+            receiver: contract,
+            gasPrice: 1000000000,
+            gasLimit: 5000000,
+            data: Buffer.from('wrapEgld').toString('base64'),
+            chainID: 'D',
+            version: 1
+          }
+        };
+      } else
+        return route.fulfill({
+          status: 400,
+          json: { errors: [{ message: 'Unexpected fixture operation' }] },
+          headers: cors
+        });
+      return route.fulfill({ json: { data }, headers: cors });
+    }
+  );
+  await page.route('**/tokens/WEGLD-abcdef', (route) =>
+    route.fulfill({ json: wrapped, headers: cors })
+  );
+  await page.route('**/network/config', (route) =>
+    route.fulfill({
+      json: {
+        ...networkConfig,
+        data: {
+          config: {
+            ...networkConfig.data.config,
+            erd_chain_id: 'D',
+            erd_extra_gas_limit_guarded_tx: 50000
+          }
+        }
+      },
+      headers: cors
+    })
+  );
+  const address = await loginPem(page);
+  await page.getByRole('button', { name: 'Swap', exact: true }).click();
+  await page.getByRole('button', { name: 'Connect to swap service' }).click();
+  await expect(page.getByLabel('To token')).toContainText('WEGLD');
+  await page.getByLabel('To token').selectOption('WEGLD-abcdef');
+  await page.getByLabel('Amount', { exact: true }).fill('1');
+  await page.getByRole('button', { name: 'Get swap quote' }).click();
+  await expect(page.getByText('Minimum received')).toBeVisible();
+  expect(quoteRequests).toBe(1);
+  expect(submitted.get(context)).toHaveLength(0);
+  await page.getByRole('button', { name: 'Review swap transactions' }).click();
+  await expect(page.getByText('Transaction 1', { exact: true })).toBeVisible();
+  expect(submitted.get(context)).toHaveLength(0);
+  await page.getByRole('button', { name: 'Confirm and sign swap' }).click();
+  await page.getByRole('button', { name: 'Sign', exact: true }).click();
+  await expect
+    .poll(() => submitted.get(context)?.length, { timeout: 10000 })
+    .toBe(1);
+  const transaction = submitted.get(context)![0];
+  expect(transaction.sender.toBech32()).toBe(address);
+  expect(transaction.receiver.toBech32()).toBe(contract);
+  expect(transaction.value).toBe(1000000000000000000n);
+  expect(Buffer.from(transaction.data).toString()).toBe('wrapEgld');
+  expect(transaction.signature.length).toBe(64);
+});

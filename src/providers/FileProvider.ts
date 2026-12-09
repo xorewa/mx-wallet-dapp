@@ -10,30 +10,15 @@ import {
 } from 'lib/sdkCore';
 import { IProvider, ProviderType, signTransactions } from 'lib/sdkDapp';
 import { IDAppProviderAccount } from 'lib/sdkDappUtils';
-import {
-  GenericGuardianProvider,
-  GuardianProviderFactory
-} from 'lib/sdkGuardiansProvider';
-import { GuardianOtpPanel } from 'providers/GuardianOtp';
-import { networkSelector } from 'redux/selectors';
-import { store } from 'redux/store';
 import { IFileProviderOptions } from 'types/providers';
+import { applyGuardianCoSignatures } from './guardianSigning';
+export { applyGuardianCoSignatures } from './guardianSigning';
 
 const notInitializedError = (caller: string) => () => {
   throw new Error(`Unable to perform ${caller}, Provider not initialized`);
 };
 
 let privateKey = '';
-
-// Keyed by `${networkId}:${address}` -- creating a guardian provider costs two
-// HTTP round trips (account guardian info + the service's /guardian/config),
-// so it's cached for the lifetime of the page rather than redone on every
-// single transaction send. Only the guardian service's URL is read from it
-// here (never its cached isGuarded/guardianAddress fields, which could go
-// stale across guardian-state-changing transactions) -- FileProvider decides
-// whether co-signing is needed from each transaction's own `.guardian` field,
-// which sdk-dapp always (re)populates from fresh account state before signing.
-const guardianProviderCache = new Map<string, GenericGuardianProvider>();
 
 export const setProviderPrivateKey = (key: string | null) => {
   privateKey = key || '';
@@ -149,51 +134,13 @@ export abstract class FileProvider implements IProvider {
     );
 
     if (guardedTransactions.length > 0) {
-      await this._applyGuardianCoSignatures(guardedTransactions);
-    }
-
-    return signedTransactions;
-  }
-
-  private async _applyGuardianCoSignatures(
-    transactions: Transaction[]
-  ): Promise<void> {
-    const provider = await this._getGuardianProvider();
-    if (!provider) {
-      throw new Error(
-        'This account is guarded, but the guardian co-signing service is unavailable on this network.'
+      await applyGuardianCoSignatures(
+        guardedTransactions,
+        this._account.address
       );
     }
 
-    const code = await GuardianOtpPanel.getInstance().showPanel();
-    if (!code) {
-      throw new Error('Guardian confirmation cancelled.');
-    }
-
-    await provider.applyGuardianSignature({ transactions, code });
-  }
-
-  private async _getGuardianProvider(): Promise<GenericGuardianProvider | null> {
-    const { activeNetwork } = networkSelector(store.getState());
-    const cacheKey = `${activeNetwork.id}:${this._account.address}`;
-
-    const cached = guardianProviderCache.get(cacheKey);
-    if (cached) {
-      return cached;
-    }
-
-    try {
-      const provider = await GuardianProviderFactory.createProvider({
-        address: this._account.address,
-        apiAddress: activeNetwork.apiAddress,
-        networkId: activeNetwork.id
-      });
-      guardianProviderCache.set(cacheKey, provider);
-      return provider;
-    } catch (error) {
-      console.error('Failed to create guardian provider', error);
-      return null;
-    }
+    return signedTransactions;
   }
 
   async login(options?: { token?: string }): Promise<{

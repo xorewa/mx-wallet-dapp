@@ -38,7 +38,10 @@ export function useSendTransactions(params?: SendTransactionsParamsType) {
 
   const shouldRemoveUsernames = providerType === ProviderTypeEnum.walletConnect;
 
-  const sendTransactions = async (transactions: Transaction[]) => {
+  const sendTransactions = async (
+    transactions: Transaction[],
+    signing?: { delayedGuardianRegistration?: boolean }
+  ) => {
     setTransactionStatus('pending');
 
     // See nonceSequencer's own comment for why this can't be
@@ -88,6 +91,9 @@ export function useSendTransactions(params?: SendTransactionsParamsType) {
     const sessionId = await sendAndTrackTransactions({
       transactions: mappedTransactions,
       options: {
+        ...(signing?.delayedGuardianRegistration
+          ? { delayedGuardianRegistration: true }
+          : {}),
         transactionsDisplayInfo,
         onSuccess: async () => {
           setTransactionStatus('success');

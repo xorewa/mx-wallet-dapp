@@ -19,6 +19,7 @@ export interface NetworkType {
   // testnet) -- absent on sovereign/ldevnet, which keeps Swap honestly
   // hidden there instead of embedding a broken iframe.
   swapUrl?: string;
+  swapGraphQlAddress?: string;
   // Real sdk-dapp field (out/types/network.types.d.ts) consumed internally by
   // its MetaMask provider (an @multiversx/sdk-web-wallet-iframe-provider
   // iframe pointed at this URL) -- only set for devnet/mainnet/testnet, which

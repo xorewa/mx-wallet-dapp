@@ -170,3 +170,20 @@ One can contribute by creating _pull requests_, or by opening _issues_ for disco
 3. Commit your Changes (`git commit -m 'Add some AmazingFeature'`)
 4. Push to the Branch (`git push origin feature/AmazingFeature`)
 5. Open a Pull Request
+
+### Native swap and Guardian service configuration
+
+Wallet uses the released MultiversX swap SDK for native xExchange quotes. The
+network-specific GraphQL endpoint can be overridden with
+`VITE_APP_DEVNET_SWAP_GRAPHQL_URL`, `VITE_APP_MAINNET_SWAP_GRAPHQL_URL` or
+`VITE_APP_TESTNET_SWAP_GRAPHQL_URL`. The selected service must accept the
+wallet deployment's NativeAuth origin. A quote is not a transaction submission;
+the wallet requires review and explicit signing.
+
+For Guardian registration, configure the matching trusted service's URL and
+service identifier using `VITE_APP_{DEVNET,MAINNET,TESTNET}_GUARDIAN_SERVICE_URL`
+and `VITE_APP_{DEVNET,MAINNET,TESTNET}_GUARDIAN_SERVICE_ID` for each supported
+network. Registration remains unavailable if a service URL is not configured.
+For persisted MultiSig boards and passkey records, configure the corresponding
+network's `VITE_APP_{DEVNET,MAINNET,TESTNET}_TOOLS_API_URL` to the deployed
+Extras Tools API. These settings are deployment inputs, not secrets.

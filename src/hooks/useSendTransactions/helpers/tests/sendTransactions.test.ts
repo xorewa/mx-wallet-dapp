@@ -1,5 +1,12 @@
 import { act, renderHook } from '@testing-library/react';
-import { Address, Mnemonic, Transaction, UserSigner } from 'lib/sdkCore';
+import {
+  AccountTransactionsFactory,
+  Address,
+  Mnemonic,
+  Transaction,
+  TransactionsFactoryConfig,
+  UserSigner
+} from 'lib/sdkCore';
 import { useSendTransactions } from '../..';
 import { reserveNonce, releaseNonce } from '../nonceSequencer';
 import { sendAndTrackTransactions } from '../sendAndTrackTransactions';
@@ -77,6 +84,72 @@ describe('wallet transaction sending', () => {
     expect(mockNavigate).toHaveBeenCalledWith('/dashboard');
     act(() => result.current.resetTransactionStatus());
     expect(result.current.transactionStatus).toBe('idle');
+  });
+
+  it('uses the documented delayed guardian registration only for the exact SetGuardian self-transaction', async () => {
+    const sender = Address.newFromBech32(mockAddress);
+    const factory = new AccountTransactionsFactory({
+      config: new TransactionsFactoryConfig({ chainID: 'T' })
+    });
+    const registration = await factory.createTransactionForSettingGuardian(
+      sender,
+      {
+        guardianAddress: Address.newFromHex('11'.repeat(32)),
+        serviceID: 'localGuardian'
+      }
+    );
+    const { result } = renderHook(() => useSendTransactions());
+    await act(async () => {
+      expect(
+        await result.current.sendTransactions([registration], {
+          delayedGuardianRegistration: true
+        })
+      ).toBe('session');
+    });
+    expect(mockProvider.signTransactions).toHaveBeenCalledWith(
+      [expect.any(Transaction)],
+      { skipGuardian: true }
+    );
+    mockProvider.signTransactions.mockClear();
+    await act(async () => {
+      expect(await result.current.sendTransactions([registration])).toBe(
+        'session'
+      );
+    });
+    expect(mockProvider.signTransactions.mock.calls[0]).toHaveLength(1);
+    mockProvider.signTransactions.mockClear();
+    for (const invalid of [
+      [tx()],
+      [registration, registration],
+      [[registration]],
+      []
+    ] as Array<Transaction[] | Transaction[][]>) {
+      await expect(
+        sendAndTrackTransactions({
+          transactions: invalid,
+          options: { delayedGuardianRegistration: true }
+        })
+      ).resolves.toBeNull();
+    }
+    for (const changed of [
+      { receiver: Address.newFromHex('33'.repeat(32)) },
+      { value: 1n },
+      { guarded: true },
+      { data: Buffer.from('UnGuardAccount') },
+      { data: Buffer.from('SetGuardian@' + '11'.repeat(32) + '@a') }
+    ]) {
+      const test = Transaction.newFromPlainObject(registration.toPlainObject());
+      Object.assign(test, changed);
+      if ('guarded' in changed)
+        test.guardian = Address.newFromHex('33'.repeat(32));
+      await expect(
+        sendAndTrackTransactions({
+          transactions: [test],
+          options: { delayedGuardianRegistration: true }
+        })
+      ).resolves.toBeNull();
+    }
+    expect(mockProvider.signTransactions).not.toHaveBeenCalled();
   });
 
   it('fails closed when nonce reservation fails', async () => {
