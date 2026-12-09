@@ -1,5 +1,6 @@
 import './board.cases';
 import './operations.cases';
+import './assets.cases';
 import { webcrypto } from 'crypto';
 import { readFileSync } from 'fs';
 import { resolve as resolvePath } from 'path';
@@ -19,6 +20,7 @@ import {
 } from 'lib/sdkCore';
 import { refreshNativeAuthTokenLogin } from 'lib/sdkDapp';
 import { mockBoard } from './mockBoard';
+import { registryGet } from './mockHttp';
 import type { Board } from '../board';
 import { createDeploymentTransaction, loadBytecode } from '../deployment';
 import { BoardSession, MultiSig } from '../MultiSig';
@@ -28,7 +30,6 @@ const sendTransactions = jest.fn();
 const resetTransactionStatus = jest.fn();
 let transactionStatus = 'idle';
 let transactionSessions: Record<string, unknown> = {};
-const registryGet = jest.fn();
 const registryPost = jest.fn();
 const registryDelete = jest.fn();
 jest.mock('axios', () => ({

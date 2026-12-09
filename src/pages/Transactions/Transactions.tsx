@@ -57,9 +57,10 @@ const dayKeyFor = (timestamp: number) => {
 };
 
 export const Transactions = () => {
-  const { isLoading, getTransactions, transactions } = useGetTransactions({
-    transactionSize: FULL_PAGE_TRANSACTION_SIZE
-  });
+  const { isLoading, getTransactions, transactions, hasMore, loadMore, error } =
+    useGetTransactions({
+      transactionSize: FULL_PAGE_TRANSACTION_SIZE
+    });
   const { activeNetwork } = useSelector(networkSelector);
   const { address } = useGetAccount();
   const { success } = getActiveTransactionsStatus();
@@ -76,7 +77,8 @@ export const Transactions = () => {
 
   useEffect(() => {
     getTransactions();
-  }, [activeNetwork]);
+    setSelectedTransaction(null);
+  }, [activeNetwork, address]);
 
   const failedCount = useMemo(
     () =>
@@ -162,7 +164,8 @@ export const Transactions = () => {
               Transactions
             </h1>
             <p className='mt-1.5 text-sm text-canopy-offDim'>
-              Last {FULL_PAGE_TRANSACTION_SIZE} · newest first
+              {transactions.length} loaded · newest first
+              {hasMore ? ' · more available' : ''}
             </p>
           </div>
         </div>
@@ -222,7 +225,11 @@ export const Transactions = () => {
         {!isLoading && filteredTransactions.length === 0 ? (
           <CanopyEmptyState
             headline='No transactions available.'
-            description='You have not made any transactions as of yet.'
+            description={
+              hasMore
+                ? 'No matching transactions in the loaded history. Load more to continue searching.'
+                : 'No matching transactions in your loaded history.'
+            }
           />
         ) : (
           <OutputContainer isLoading={isLoading} className='p-0'>
@@ -250,6 +257,27 @@ export const Transactions = () => {
           </OutputContainer>
         )}
 
+        {error && (
+          <div role='alert' className='mt-3 text-danger-400'>
+            {error}{' '}
+            <button
+              type='button'
+              onClick={hasMore ? loadMore : getTransactions}
+            >
+              Retry
+            </button>
+          </div>
+        )}
+        {hasMore && (
+          <button
+            type='button'
+            disabled={isLoading}
+            onClick={loadMore}
+            className='mt-4 self-center rounded-lg border border-canopy-line px-4 py-2 disabled:opacity-50'
+          >
+            Load older transactions
+          </button>
+        )}
         {selectedTransaction && (
           <TransactionDetailsModal
             transaction={selectedTransaction}

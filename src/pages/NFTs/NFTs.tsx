@@ -3,36 +3,47 @@ import { faImage } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import classNames from 'classnames';
 import { MxLink } from 'components/MxLink';
-import { NftEnumType, useGetAccountInfo } from 'lib/sdkDapp';
-import { PartialNftType } from 'lib/sdkDappForm';
+import { useAccountAssetPages } from 'hooks/useAccountAssetPages/useAccountAssetPages';
+import {
+  NftEnumType,
+  useGetAccountInfo,
+  useGetNetworkConfig
+} from 'lib/sdkDapp';
 import { CollectionTypeByNftEnum, DataTestIdsEnum } from 'localConstants';
 import { RouteNamesEnum } from 'localConstants/routes';
 import { CanopyEmptyState } from 'pages/Dashboard/components';
-import { useLazyGetNftsQuery } from 'redux/endpoints';
-import { DrwaTokenPolicyType } from 'types';
 import { AuthRedirectWrapper } from 'wrappers';
+import { NftApiRow, NftDetails, safeAssetUrl } from './NftDetails';
 
 type TypeFilter = 'all' | 'nft' | 'sft';
 
-// Same gap as Tokens.tsx/NFTRow.tsx -- the real /nfts response includes
-// `drwa`, sdk-dapp-form's PartialNftType doesn't declare it.
-type NftApiRow = PartialNftType & { drwa?: DrwaTokenPolicyType };
-
-const Card = ({ nft }: { nft: NftApiRow }) => {
+const Card = ({
+  nft,
+  onSelect
+}: {
+  nft: NftApiRow;
+  onSelect: (nft: NftApiRow) => void;
+}) => {
   const [imageFailed, setImageFailed] = useState(false);
   const nftType = CollectionTypeByNftEnum[nft.type as NftEnumType];
-  const thumbnailUrl = nft.media?.[0]?.thumbnailUrl;
+  const thumbnailUrl = safeAssetUrl(nft.media?.[0]?.thumbnailUrl);
   const showImage = Boolean(thumbnailUrl) && !imageFailed;
-  const balance = nft.balance ? Number(nft.balance) : 1;
+  const balance = nft.balance ?? (nftType === 'nft' ? '1' : 'Unavailable');
   const isDrwa = Boolean(nft.drwa?.regulated);
 
   return (
-    <div className='overflow-hidden rounded-[10px] border border-canopy-line bg-canopy-bg2'>
+    <button
+      type='button'
+      onClick={() => onSelect(nft)}
+      aria-label={'View details for ' + nft.identifier}
+      className='overflow-hidden rounded-[10px] border border-canopy-line bg-canopy-bg2 text-left hover:border-brand'
+    >
       {showImage ? (
         <img
           src={thumbnailUrl}
           alt={`${nft.identifier} ${nftType} Image`}
           onError={() => setImageFailed(true)}
+          referrerPolicy='no-referrer'
           className='h-[120px] w-full object-cover'
         />
       ) : (
@@ -65,24 +76,30 @@ const Card = ({ nft }: { nft: NftApiRow }) => {
           )}
         </div>
         <div className='mt-0.5 truncate font-canopyMono text-[11px] text-canopy-offDim'>
-          {nft.ticker ?? nft.identifier} ·{' '}
-          {balance > 1 ? `${balance} held` : '1 of 1'}
+          {nft.ticker ?? nft.identifier} · {balance} held
         </div>
       </div>
-    </div>
+    </button>
   );
 };
 
 export const NFTs = () => {
+  const {
+    network: { apiAddress, explorerAddress }
+  } = useGetNetworkConfig();
+  const [selected, setSelected] = useState<NftApiRow | null>(null);
   const { websocketEvent, address } = useGetAccountInfo();
-  const [fetchNFTs, { data: nfts, isLoading }] = useLazyGetNftsQuery();
+  const { rows, isLoading, hasMore, error, loadMore, refresh } =
+    useAccountAssetPages<NftApiRow>({
+      apiAddress,
+      address,
+      kind: 'nfts',
+      refreshKey: websocketEvent
+    });
   const [typeFilter, setTypeFilter] = useState<TypeFilter>('all');
 
-  useEffect(() => {
-    fetchNFTs({ address });
-  }, [address, websocketEvent]);
+  useEffect(() => setSelected(null), [address, apiAddress]);
 
-  const rows = (nfts ?? []) as NftApiRow[];
   const collectionCount = useMemo(
     () => new Set(rows.map((nft) => nft.collection)).size,
     [rows]
@@ -113,6 +130,7 @@ export const NFTs = () => {
             <p className='mt-1.5 text-[13.5px] text-canopy-offDim'>
               {rows.length} item{rows.length === 1 ? '' : 's'} across{' '}
               {collectionCount} collection{collectionCount === 1 ? '' : 's'}
+              {hasMore ? ' · more available' : ''}
             </p>
           </div>
           <div className='flex flex-wrap items-center gap-2'>
@@ -155,9 +173,34 @@ export const NFTs = () => {
         ) : (
           <div className='grid grid-cols-2 gap-3 sm:grid-cols-3'>
             {filteredRows.map((nft) => (
-              <Card key={nft.identifier} nft={nft} />
+              <Card key={nft.identifier} nft={nft} onSelect={setSelected} />
             ))}
           </div>
+        )}
+        {error && (
+          <div role='alert' className='mt-3 text-danger-400'>
+            {error}{' '}
+            <button type='button' onClick={hasMore ? loadMore : refresh}>
+              Retry
+            </button>
+          </div>
+        )}
+        {hasMore && (
+          <button
+            type='button'
+            disabled={isLoading}
+            onClick={loadMore}
+            className='mt-4 self-center rounded-lg border border-canopy-line px-4 py-2 disabled:opacity-50'
+          >
+            Load more NFTs
+          </button>
+        )}
+        {selected && (
+          <NftDetails
+            nft={selected}
+            explorerAddress={explorerAddress}
+            onClose={() => setSelected(null)}
+          />
         )}
       </div>
     </AuthRedirectWrapper>

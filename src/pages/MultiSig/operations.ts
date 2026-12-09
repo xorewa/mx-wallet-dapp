@@ -1,3 +1,4 @@
+import { SendTransferExecuteEsdt, TokenTransfer } from '@multiversx/sdk-core';
 import {
   Address,
   ApiNetworkProvider,
@@ -6,9 +7,18 @@ import {
   MultisigActionEnum,
   MultisigTransactionsFactory,
   SendTransferExecuteEgld,
+  SmartContractTransactionsFactory,
   TransactionsFactoryConfig,
   UserRoleEnum
 } from 'lib/sdkCore';
+import {
+  AssetOperation,
+  aggregateTokenPayments,
+  checkTokenPayments,
+  isAssetOperation,
+  prepareAssetOperation,
+  validateAssetOperation
+} from './assetOperations';
 import { Board, multisigAbi, readBoard } from './board';
 
 export type ProposalKind =
@@ -37,6 +47,7 @@ export type Proposal = {
 };
 export type Operation =
   | Proposal
+  | AssetOperation
   | {
       kind: ActionKind;
       actionId: number;
@@ -84,6 +95,11 @@ const supportedAction = (action: FullMultisigAction) => {
       return (
         data.receiver instanceof Address &&
         Array.isArray(data.tokens) &&
+        data.tokens.length > 0 &&
+        data.tokens.every(
+          (transfer: unknown) =>
+            transfer instanceof TokenTransfer && transfer.amount > 0n
+        ) &&
         typeof data.functionName === 'string' &&
         Array.isArray(data.arguments)
       );
@@ -250,6 +266,12 @@ export const validateOperation = (
     }
     return;
   }
+  if (isAssetOperation(operation)) {
+    if (operation.kind !== 'tokenDeposit' && !canPropose(board, userAddress))
+      throw new Error('Only board members and proposers can create proposals.');
+    validateAssetOperation(operation, hrp);
+    return;
+  }
   if (operation.kind === 'deposit') {
     parsePositive(operation.value);
     return;
@@ -330,19 +352,60 @@ export const prepareOperation = async ({
   const estimator = new GasLimitEstimator({
     networkProvider: new ApiNetworkProvider(apiAddress)
   });
-  const factory = new MultisigTransactionsFactory({
-    config: new TransactionsFactoryConfig({ chainID: chainId }),
-    abi: multisigAbi,
-    gasLimitEstimator: {
-      estimateGasLimit: async (options) => {
-        const limit = await estimator.estimateGasLimit(options);
-        if (limit <= 0n) {
-          throw new Error('The network did not return a valid gas estimate.');
-        }
-        return limit;
-      }
+  const config = new TransactionsFactoryConfig({ chainID: chainId });
+  const gasLimitEstimator = {
+    estimateGasLimit: async (
+      options: Parameters<GasLimitEstimator['estimateGasLimit']>[0]
+    ) => {
+      const limit = await estimator.estimateGasLimit(options);
+      if (limit <= 0n)
+        throw new Error('The network did not return a valid gas estimate.');
+      return limit;
     }
+  };
+  const factory = new MultisigTransactionsFactory({
+    config,
+    abi: multisigAbi,
+    gasLimitEstimator
   });
+  if (isAssetOperation(operation)) {
+    return prepareAssetOperation({
+      operation,
+      sender,
+      contract: multisigContract,
+      apiAddress,
+      factory: new SmartContractTransactionsFactory({
+        config,
+        abi: multisigAbi,
+        gasLimitEstimator
+      })
+    });
+  }
+  if (
+    [
+      'perform',
+      'signAndPerform',
+      'performBatch',
+      'signBatchAndPerform'
+    ].includes(operation.kind)
+  ) {
+    const actions =
+      'groupId' in operation
+        ? readGroup(latest, operation.groupId)
+        : 'actionId' in operation
+        ? latest.actions.filter(
+            (action) => action.actionId === operation.actionId
+          )
+        : [];
+    const payments = aggregateTokenPayments(
+      actions.flatMap((action) =>
+        action.actionData.type === MultisigActionEnum.SendTransferExecuteEsdt
+          ? (action.actionData as SendTransferExecuteEsdt).tokens
+          : []
+      )
+    );
+    await checkTokenPayments(apiAddress, multisigContract.toBech32(), payments);
+  }
   if ('groupId' in operation) {
     const options = { multisigContract, groupId: operation.groupId };
     switch (operation.kind) {

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   faSort,
   faSortDown,
@@ -8,11 +8,12 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import classNames from 'classnames';
 import { useNavigate } from 'react-router-dom';
 import { MxLink } from 'components/MxLink';
+import { useAccountAssetPages } from 'hooks/useAccountAssetPages/useAccountAssetPages';
 import { TokenType, useGetAccountInfo, useGetNetworkConfig } from 'lib/sdkDapp';
 import { formatAmount } from 'lib/sdkDappUtils';
 import { DataTestIdsEnum, SearchParamsEnum } from 'localConstants';
 import { RouteNamesEnum } from 'localConstants/routes';
-import { useGetEconomicsQuery, useLazyGetTokensQuery } from 'redux/endpoints';
+import { useGetEconomicsQuery } from 'redux/endpoints';
 import { DrwaTokenPolicyType } from 'types';
 import { sendRouteBuilder } from 'utils/routes';
 import { AuthRedirectWrapper } from 'wrappers';
@@ -42,17 +43,25 @@ export const Tokens = () => {
   const navigate = useNavigate();
   const { websocketEvent, address, account } = useGetAccountInfo();
   const {
-    network: { egldLabel, decimals }
+    network: { egldLabel, decimals, apiAddress }
   } = useGetNetworkConfig();
-  const [fetchTokens, { data: tokens, isLoading }] = useLazyGetTokensQuery();
+  const {
+    rows: tokens,
+    isLoading,
+    hasMore,
+    error,
+    loadMore,
+    refresh
+  } = useAccountAssetPages<TokenApiRow>({
+    apiAddress,
+    address,
+    kind: 'tokens',
+    refreshKey: websocketEvent
+  });
   const { data: economics } = useGetEconomicsQuery();
   const [sortKey, setSortKey] = useState<SortKey>('holdings');
   const [sortDirection, setSortDirection] = useState<SortDirection>('desc');
   const [typeFilter, setTypeFilter] = useState<TypeFilter>('all');
-
-  useEffect(() => {
-    fetchTokens(address);
-  }, [address, websocketEvent]);
 
   const numDecimals = decimals ? Number(decimals) : 18;
   const egldPrice = economics?.price ?? 0;
@@ -87,7 +96,7 @@ export const Tokens = () => {
     // Bug #14e, corrected: only the native token has a real price source
     // (economics.price). Every ESDT row honestly says so instead of
     // carrying a fabricated usdValue: 0 that read as "worthless."
-    const esdtRows = ((tokens ?? []) as TokenApiRow[]).map((token) => {
+    const esdtRows = tokens.map((token) => {
       const tokenDecimals = token.decimals ?? numDecimals;
       const balanceNumber = parseFloat(
         formatAmount({
@@ -228,6 +237,7 @@ export const Tokens = () => {
             <p className='mt-1.5 text-sm text-canopy-offDim'>
               {rows.length} holdings · {typeCount} type
               {typeCount === 1 ? '' : 's'} · {pricedCount} with a live price
+              {hasMore ? ' · more available' : ''}
             </p>
           </div>
           <div className='flex flex-wrap items-center gap-2'>
@@ -389,6 +399,24 @@ export const Tokens = () => {
             )}
           </div>
         </div>
+        {error && (
+          <div role='alert' className='mt-3 text-danger-400'>
+            {error}{' '}
+            <button type='button' onClick={hasMore ? loadMore : refresh}>
+              Retry
+            </button>
+          </div>
+        )}
+        {hasMore && (
+          <button
+            type='button'
+            disabled={isLoading}
+            onClick={loadMore}
+            className='mt-4 self-center rounded-lg border border-canopy-line px-4 py-2 disabled:opacity-50'
+          >
+            Load more tokens
+          </button>
+        )}
       </div>
     </AuthRedirectWrapper>
   );

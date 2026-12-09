@@ -16,6 +16,7 @@ import {
   createDeploymentTransaction,
   DEPLOYMENT_GAS_LIMIT
 } from './deployment';
+import { MultiSigAssetForm } from './MultiSigAssetForm';
 import {
   availableActions,
   availableBatchActions,
@@ -472,6 +473,16 @@ export const BoardSession = ({
               </button>
             </form>
           )}
+          <MultiSigAssetForm
+            key={board.multisigAddress}
+            apiAddress={apiAddress}
+            boardAddress={board.multisigAddress}
+            userAddress={userAddress}
+            currency={currency}
+            canPropose={canPropose(board, userAddress)}
+            disabled={busy || Boolean(review)}
+            onReview={startReview}
+          />
           <section className={cardClass}>
             <h2 className='text-lg font-semibold'>Pending proposals</h2>
             {board.actions.length === 0 ? (

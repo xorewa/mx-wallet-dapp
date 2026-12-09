@@ -3,7 +3,8 @@ import { useSelector } from 'react-redux';
 import { OutputContainer } from 'components/OutputContainer';
 import {
   getActiveTransactionsStatus,
-  InterpretedTransactionType
+  InterpretedTransactionType,
+  useGetAccount
 } from 'lib/sdkDapp';
 import { networkSelector } from 'redux/selectors';
 import { TransactionDetailsModal, TransactionRow } from './components';
@@ -21,6 +22,7 @@ export const Transactions = (props: TransactionsPropsType) => {
     useGetTransactions(props);
   const [selectedTransaction, setSelectedTransaction] =
     useState<InterpretedTransactionType | null>(null);
+  const { address } = useGetAccount();
   const { activeNetwork } = useSelector(networkSelector);
   const { success } = getActiveTransactionsStatus();
 
@@ -32,7 +34,8 @@ export const Transactions = (props: TransactionsPropsType) => {
 
   useEffect(() => {
     getTransactions();
-  }, [activeNetwork]);
+    setSelectedTransaction(null);
+  }, [activeNetwork, address]);
 
   if (!isLoading && transactions.length === 0) {
     return (

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import axios from 'axios';
 import { apiTimeout, transactionSize } from 'config';
 import {
@@ -21,7 +21,33 @@ export const useGetTransactions = (payload?: TransactionsPropsType) => {
     InterpretedTransactionType[]
   >([]);
 
-  const fetchTransactions = async () => {
+  const [error, setError] = useState('');
+  const [hasMore, setHasMore] = useState(false);
+  const [loadedIdentity, setLoadedIdentity] = useState('');
+  const identity = JSON.stringify([
+    apiAddress,
+    explorerAddress,
+    address,
+    payload
+  ]);
+  const currentIdentity = useRef(identity);
+  currentIdentity.current = identity;
+  const request = useRef(0);
+  const offset = useRef(0);
+  const busy = useRef(false);
+  const fetchTransactions = async (append = false) => {
+    if (append && (busy.current || !hasMore || loadedIdentity !== identity))
+      return;
+    const requestId = ++request.current;
+    const isCurrent = () =>
+      request.current === requestId && currentIdentity.current === identity;
+    const from = append ? offset.current : 0;
+    busy.current = true;
+    if (!append) {
+      offset.current = 0;
+      setHasMore(false);
+    }
+    setError('');
     try {
       setIsLoading(true);
 
@@ -58,7 +84,8 @@ export const useGetTransactions = (payload?: TransactionsPropsType) => {
             size: requestedSize ?? transactionSize,
             withScResults: true,
             withLogs: true,
-            ...restPayload
+            ...restPayload,
+            ...(from ? { from } : {})
           },
           ...(apiTimeout ? { timeout: parseInt(String(apiTimeout)) } : {})
         }
@@ -69,13 +96,41 @@ export const useGetTransactions = (payload?: TransactionsPropsType) => {
           getInterpretedTransaction({ transaction, address, explorerAddress })
       );
 
-      setTransactions(interpretedTransactions);
-    } catch (error) {
-      console.error('Failed to fetch transactions', error);
+      if (!isCurrent()) return;
+      offset.current = from + data.length;
+      setHasMore(data.length === (requestedSize ?? transactionSize));
+      setLoadedIdentity(identity);
+      setTransactions((previous) => {
+        if (!append) return interpretedTransactions;
+        const known = new Set(previous.map((tx) => tx.txHash));
+        return [
+          ...previous,
+          ...interpretedTransactions.filter((tx) => {
+            if (known.has(tx.txHash)) return false;
+            known.add(tx.txHash);
+            return true;
+          })
+        ];
+      });
+    } catch (caught) {
+      if (isCurrent()) {
+        setError('Could not load transactions. Please retry.');
+        console.error('Failed to fetch transactions', caught);
+      }
     } finally {
-      setIsLoading(false);
+      if (isCurrent()) {
+        busy.current = false;
+        setIsLoading(false);
+      }
     }
   };
 
-  return { isLoading, transactions, getTransactions: fetchTransactions };
+  return {
+    isLoading,
+    transactions: loadedIdentity === identity ? transactions : [],
+    hasMore: loadedIdentity === identity && hasMore,
+    error,
+    getTransactions: () => fetchTransactions(),
+    loadMore: () => fetchTransactions(true)
+  };
 };
