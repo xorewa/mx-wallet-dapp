@@ -15,6 +15,8 @@ module.exports = {
     'src/hooks/useAccountAssetPages/useAccountAssetPages.ts',
     'src/pages/Dashboard/widgets/Transactions/hooks/useGetTransactions.ts',
     'src/pages/NFTs/NftDetails.tsx',
+    'src/providers/Passkey/PasskeyWalletProvider.ts',
+    'src/pages/Unlock/components/AdvancedOptionsGrid/AdvancedOptionsGrid.tsx',
     'src/pages/Swap/swapQuote.ts',
     'src/pages/Swap/NativeSwapForm.tsx',
     'src/pages/Swap/Swap.tsx',

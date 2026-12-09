@@ -1,6 +1,7 @@
 name: CI
 
-# Verification only -- no deploy, no secrets, no publish steps. Scoped to
+# Verification only -- no deploy or publish steps. The read-only dependency
+# credential is scoped to the private xorewa Passkey SDK repository. Scoped to
 # NewArc and the dedicated development branches; never main.
 on:
   push:
@@ -10,18 +11,44 @@ on:
 
 jobs:
   verify:
-    if: github.repository_owner == 'xorewa'
+    if: github.repository_owner == 'xorewa' && (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
 
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: pnpm/action-setup@v4
       - name: Use Node.js
         uses: actions/setup-node@v4
         with:
           node-version: '24.x'
           cache: 'pnpm'
-      - run: pnpm install --frozen-lockfile
+      - name: Install locked dependencies
+        env:
+          PASSKEY_SDK_SSH_KEY: ${{ secrets.PASSKEY_SDK_SSH_KEY }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "${PASSKEY_SDK_SSH_KEY}" ]]; then
+            echo "::error::The read-only Passkey SDK deploy key is not configured."
+            exit 1
+          fi
+          umask 077
+          key=$(mktemp "$RUNNER_TEMP/passkey-sdk-ssh.XXXXXX")
+          trap 'rm -f "$key"' EXIT
+          printf '%s\n' "$PASSKEY_SDK_SSH_KEY" > "$key"
+          unset PASSKEY_SDK_SSH_KEY
+          # Pin GitHub's public host key, and use only the read-only
+          # deployment identity. pnpm's locked Git repo uses the SSH URL.
+          export GIT_SSH_COMMAND="ssh -i '$key' -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o HostKeyAlgorithms=ssh-ed25519 -o UserKnownHostsFile='$GITHUB_WORKSPACE/scripts/github-known-hosts'"
+          export GIT_TERMINAL_PROMPT=0 GIT_CONFIG_COUNT=1
+          export GIT_CONFIG_KEY_0="url.ssh://git@github.com/xorewa/mx-sdk-js-passkey-provider.git.insteadOf"
+          export GIT_CONFIG_VALUE_0="https://github.com/xorewa/mx-sdk-js-passkey-provider.git"
+          git ls-remote git@github.com:xorewa/mx-sdk-js-passkey-provider.git refs/heads/drwa/sp2/sdk16-passkey-upgrade >/dev/null
+          pnpm install --frozen-lockfile
       - run: pnpm peers check
       # src/config/index.ts is gitignored (network-specific, copied in
       # locally by the copy-*-config scripts) -- tsc/build need it present.
@@ -31,7 +58,11 @@ jobs:
       # which rewrites files in place in CI instead of failing cleanly.
       - run: pnpm exec eslint --ext js,ts,tsx src
       - run: pnpm test --ci --bail=0 --runInBand --coverage
+      - name: Measure standard-token regression scope
+        run: node scripts/standard-token-coverage.cjs
       - run: pnpm run build
+        env:
+          VITE_APP_DEVNET_TOOLS_API_URL: https://tools.example.test
       # Use the same current Chrome channel as the locally qualified suite.
       # Playwright 1.49's bundled Chromium 131 closed during the validator
       # WASM test on the hosted runner; no assertions or retries are changed.

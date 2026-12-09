@@ -1,4 +1,4 @@
-import { Address, Transaction } from 'lib/sdkCore';
+import { Address, Message, Transaction } from 'lib/sdkCore';
 import { getAccountProvider, refreshNativeAuthTokenLogin } from 'lib/sdkDapp';
 import {
   GenericGuardianProvider,
@@ -10,7 +10,8 @@ import { store } from 'redux/store';
 
 export async function applyGuardianCoSignatures(
   transactions: Transaction[],
-  address: string
+  address: string,
+  signAuthMessage?: (message: Message) => Promise<Message>
 ): Promise<void> {
   const { activeNetwork } = networkSelector(store.getState());
   if (
@@ -25,7 +26,9 @@ export async function applyGuardianCoSignatures(
     throw new Error('Invalid transactions for guardian co-signing.');
   const token = await refreshNativeAuthTokenLogin({
     signMessageCallback: async (message) => {
-      const signed = await getAccountProvider().signMessage(message);
+      const signed = await (signAuthMessage
+        ? signAuthMessage(message)
+        : getAccountProvider().signMessage(message));
       if (!signed) throw new Error('Guardian authentication cancelled.');
       return signed;
     },

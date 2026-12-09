@@ -15,5 +15,6 @@ export interface IFileProviderOptions {
 
 export enum FileProviderEnum {
   PEM = 'pemProvider',
-  KEYSTORE = 'keystoreProvider'
+  KEYSTORE = 'keystoreProvider',
+  PASSKEY = 'localPasskey'
 }

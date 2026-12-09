@@ -187,3 +187,16 @@ network. Registration remains unavailable if a service URL is not configured.
 For persisted MultiSig boards and passkey records, configure the corresponding
 network's `VITE_APP_{DEVNET,MAINNET,TESTNET}_TOOLS_API_URL` to the deployed
 Extras Tools API. These settings are deployment inputs, not secrets.
+
+### Passkey SDK for Wallet development
+
+The Passkey provider is pinned to a signed commit of the private xorewa
+SDK fork. Local developers need read access to that repository. Wallet CI
+uses an owner-authorized Actions secret, `PASSKEY_SDK_SSH_KEY`, whose
+matching deploy key has read-only access to that repository only. No credential belongs
+in the package manifest, lockfile, or repository source.
+
+Passkey registration and authentication use the selected network's
+configured Tools API. Mainnet keeps the upstream availability gate.
+The CI browser regression uses a virtual WebAuthn PRF authenticator and
+an intercepted verification fixture; it never contacts public networks.

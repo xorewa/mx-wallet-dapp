@@ -17,6 +17,7 @@ import {
 } from 'lib/sdkDapp';
 import { GuardianProvidersResolver } from 'lib/sdkGuardiansProvider';
 import { FileProvider } from 'providers/FileProvider';
+import { PasskeyWalletProvider } from 'providers/Passkey/PasskeyWalletProvider';
 import { logoutAction } from 'redux/commonActions';
 import { persistor, store } from 'redux/store';
 import { FileProviderEnum, IFileProvider, IFileProviderOptions } from 'types';
@@ -72,6 +73,12 @@ const providers: IFileProvider[] = [
     iconUrl: `${window.location.origin}/favicon-32x32.png`,
     constructor: async (options?: IFileProviderOptions) =>
       new KeystoreProvider(options)
+  },
+  {
+    name: 'Passkey',
+    type: FileProviderEnum.PASSKEY,
+    iconUrl: `${window.location.origin}/favicon-32x32.png`,
+    constructor: async () => new PasskeyWalletProvider()
   }
 ];
 
@@ -151,6 +158,7 @@ async function start() {
     const isFileSession =
       storedProviderType === FileProviderEnum.PEM ||
       storedProviderType === FileProviderEnum.KEYSTORE ||
+      storedProviderType === FileProviderEnum.PASSKEY ||
       (accountProvider.getType() === ProviderTypeEnum.none &&
         Boolean(store.getState().account.fileLogin));
     if (

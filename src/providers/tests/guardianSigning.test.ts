@@ -100,3 +100,15 @@ it('rejects missing authentication, cancellation, missing signatures and unexpec
     applyGuardianCoSignatures([tx()], address.toBech32())
   ).rejects.toThrow('unexpected');
 });
+
+it('uses a signer scoped to the existing guarded transaction session when supplied', async () => {
+  const dedicatedSigner = jest.fn().mockResolvedValue({ signed: true });
+  await applyGuardianCoSignatures([tx()], address.toBech32(), dedicatedSigner);
+  const callback = authenticate.mock.calls[0][0].signMessageCallback;
+  const challenge = { data: new Uint8Array([1, 2]) };
+  await expect(callback(challenge)).resolves.toEqual({ signed: true });
+  expect(dedicatedSigner).toHaveBeenCalledWith(challenge);
+  expect(signMessage).not.toHaveBeenCalled();
+  dedicatedSigner.mockResolvedValueOnce(null);
+  await expect(callback(challenge)).rejects.toThrow('cancelled');
+});

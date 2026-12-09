@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import {
   Address,
@@ -14,6 +15,11 @@ import {
   ValidatorPEM,
   ValidatorSecretKey
 } from '@multiversx/sdk-core';
+import {
+  verifyRegistrationResponse,
+  verifyAuthenticationResponse,
+  type WebAuthnCredential
+} from '@simplewebauthn/server';
 import { dappConfig } from '../src/__mocks__/data/dappConfig';
 import { networkConfig } from '../src/__mocks__/data/networkConfig';
 
@@ -736,4 +742,170 @@ test('native swap SDK retrieves a local wrap quote and signs only after explicit
   expect(transaction.value).toBe(1000000000000000000n);
   expect(Buffer.from(transaction.data).toString()).toBe('wrapEgld');
   expect(transaction.signature.length).toBe(64);
+});
+
+test('real PRF passkey registers, signs and authenticates again using the pinned SDK', async ({
+  page,
+  context
+}) => {
+  // Same WebAuthn verification primitives and settings as Extras; the real
+  // PostgreSQL-backed Extras HTTP suite qualifies persistence separately.
+  const origin = 'https://localhost:3005';
+  const toolsOrigin = 'https://tools.example.test';
+  const challenges = new Set<string>();
+  const credentials = new Map<
+    string,
+    { credential: WebAuthnCredential; address: string }
+  >();
+  let registrations = 0;
+  let authentications = 0;
+  await context.route(toolsOrigin + '/**', async (route) => {
+    const path = new URL(route.request().url()).pathname;
+    const method = route.request().method();
+    const headers = {
+      'access-control-allow-origin': origin,
+      'access-control-allow-headers': 'content-type',
+      'access-control-allow-methods': 'GET,POST,OPTIONS'
+    };
+    if (method === 'OPTIONS') return route.fulfill({ status: 204, headers });
+    if (method === 'GET' && path === '/passkeys/challenge') {
+      const challenge = randomBytes(32).toString('base64url');
+      challenges.add(challenge);
+      return route.fulfill({ json: { challenge }, headers });
+    }
+    if (
+      method !== 'POST' ||
+      ![
+        '/passkeys/register/verify',
+        '/passkeys/authentication/verify'
+      ].includes(path)
+    )
+      return route.abort();
+
+    const body = route.request().postDataJSON();
+    let isVerified = false;
+    if (challenges.delete(body.challenge)) {
+      const response = body.registrationResponse ?? body.authenticationResponse;
+      expect(response.clientExtensionResults).toEqual({});
+      if (path === '/passkeys/register/verify') {
+        const result = await verifyRegistrationResponse({
+          response,
+          expectedChallenge: body.challenge,
+          expectedOrigin: origin,
+          expectedRPID: 'localhost',
+          requireUserVerification: true,
+          requireUserPresence: true,
+          supportedAlgorithmIDs: [-7, -257]
+        });
+        const credential = result.registrationInfo?.credential;
+        isVerified = Boolean(
+          result.verified && credential && !credentials.has(credential.id)
+        );
+        if (isVerified && credential) {
+          credentials.set(credential.id, {
+            credential,
+            address: body.passKeyId
+          });
+          registrations++;
+        }
+      } else {
+        const record = credentials.get(response.id);
+        if (record && record.address === body.passKeyId) {
+          const result = await verifyAuthenticationResponse({
+            response,
+            expectedChallenge: body.challenge,
+            expectedOrigin: origin,
+            expectedRPID: 'localhost',
+            requireUserVerification: true,
+            credential: record.credential
+          });
+          isVerified = result.verified;
+          if (isVerified) {
+            record.credential.counter = result.authenticationInfo.newCounter;
+            authentications++;
+          }
+        }
+      }
+    }
+    return route.fulfill({ json: { isVerified }, headers });
+  });
+  const cdp = await context.newCDPSession(page);
+  await cdp.send('WebAuthn.enable');
+  await cdp.send('WebAuthn.addVirtualAuthenticator', {
+    options: {
+      protocol: 'ctap2',
+      ctap2Version: 'ctap2_1',
+      transport: 'internal',
+      hasResidentKey: true,
+      hasUserVerification: true,
+      hasPrf: true,
+      automaticPresenceSimulation: true,
+      isUserVerified: true
+    }
+  } as any);
+  await page.goto('/unlock');
+  await page.getByText('Create a passkey wallet', { exact: true }).click();
+  await page.getByLabel('Wallet name').fill('Local fixture');
+  await page
+    .getByRole('button', { name: 'Create passkey', exact: true })
+    .click();
+  await expect(page).toHaveURL(/\/dashboard$/, { timeout: 20000 });
+  const address = await page.getByTestId('userAddress').getAttribute('title');
+  expect(address).toBeTruthy();
+  expect(registrations).toBe(1);
+
+  await page.getByText('Sign Message', { exact: true }).click();
+  await page
+    .getByPlaceholder('Type the message you want to sign')
+    .fill('Local passkey proof');
+  await page.getByTestId('signMessageBtn').click();
+  await expect(page.getByText('Signed', { exact: true })).toBeVisible();
+  const payload = await page.getByTestId('signaturePayload').textContent();
+  await page.getByRole('button', { name: 'Verify', exact: true }).click();
+  await page
+    .getByPlaceholder('Paste the signature payload here')
+    .fill(payload!);
+  await page
+    .getByRole('button', { name: 'Verify', exact: true })
+    .last()
+    .click();
+  await expect(page.getByText('Signature is valid')).toBeVisible();
+  await expect(page.getByText(address!, { exact: true })).toBeVisible();
+
+  const authBeforeReload = authentications;
+  await page.goto('/unlock');
+  await page.reload();
+  await page.getByText('Passkey', { exact: true }).click();
+  await expect(page).toHaveURL(/\/dashboard$/, { timeout: 20000 });
+  expect(authentications).toBeGreaterThan(authBeforeReload);
+  await expect(page.getByTestId('userAddress')).toHaveAttribute(
+    'title',
+    address!
+  );
+
+  const receiver = UserSecretKey.generate()
+    .generatePublicKey()
+    .toAddress()
+    .toBech32();
+  await page.getByRole('button', { name: 'Send', exact: true }).click();
+  await page.getByTestId('receiverInput').fill(receiver);
+  await page.getByTestId('amountInput').fill('1.25');
+  await page.getByTestId('sendBtn').click();
+  await expect(page.getByTestId('confirmReceiver')).toHaveText(receiver);
+  await expect(page.getByTestId('confirmAmount')).toContainText('1.25');
+  await page.getByTestId('confirmBtn').click();
+  await page.getByRole('button', { name: 'Sign', exact: true }).click();
+  await expect
+    .poll(() => submitted.get(context)?.length, { timeout: 10000 })
+    .toBe(1);
+  const tx = submitted.get(context)![0];
+  expect(tx.sender.toBech32()).toBe(address);
+  expect(tx.receiver.toBech32()).toBe(receiver);
+  expect(tx.value).toBe(1250000000000000000n);
+  expect(
+    await UserVerifier.fromAddress(tx.sender).verify(
+      new TransactionComputer().computeBytesForVerifying(tx),
+      tx.signature
+    )
+  ).toBe(true);
 });
