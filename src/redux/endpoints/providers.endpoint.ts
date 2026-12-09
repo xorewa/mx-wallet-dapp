@@ -16,6 +16,9 @@ export interface StakingProviderType {
   apr: number;
   serviceFee: number;
   delegationCap: string;
+  maxDelegationCap?: string;
+  maxRedelegateAmountAllowed?: string;
+  checkCapOnRedelegate?: boolean;
 }
 
 export interface IdentityType {

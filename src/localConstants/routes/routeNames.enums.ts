@@ -20,6 +20,7 @@ export enum RouteNamesEnum {
   logout = '/logout',
   sign = '/sign',
   signMessage = '/sign-message',
+  multisig = '/multisig',
   sovereignTransfer = '/sovereign-transfer',
   issueToken = '/issue-token',
   createNft = '/issue-nft',

@@ -18,7 +18,7 @@ import {
   TransactionsFactoryConfig
 } from 'lib/sdkCore';
 import { GAS_PRICE, useGetAccountInfo, useGetNetworkConfig } from 'lib/sdkDapp';
-import { formatAmount, parseAmount } from 'lib/sdkDappUtils';
+import { formatAmount } from 'lib/sdkDappUtils';
 import { RouteNamesEnum } from 'localConstants/routes';
 import {
   IdentityType,
@@ -28,6 +28,8 @@ import {
 } from 'redux/endpoints';
 import { isExtremeApr } from 'utils';
 import { AuthRedirectWrapper } from 'wrappers';
+import { STAKE_ACTION_GAS, readStakeAmount } from './stakePosition';
+import { StakePositions } from './StakePositions';
 
 type SortKey = 'name' | 'percent' | 'stake' | 'apr' | 'fee';
 type SortDirection = 'asc' | 'desc';
@@ -46,7 +48,7 @@ const fieldLabelClassName =
 export const Stake = () => {
   const navigate = useNavigate();
   const {
-    network: { chainId, egldLabel, decimals }
+    network: { chainId, egldLabel, decimals, apiAddress }
   } = useGetNetworkConfig();
   const { address, account } = useGetAccountInfo();
   const numDecimals = decimals ? Number(decimals) : 18;
@@ -76,17 +78,7 @@ export const Stake = () => {
     })
   );
 
-  // Real gas cost of the exact call handleDelegate() below builds
-  // (delegate()'s own gasLimitDelegationOperations +
-  // additionalGasLimitForDelegationOperations, read from the SDK's own
-  // config rather than copied as a literal -- stays correct if those
-  // defaults ever change instead of silently drifting from them).
-  const delegationFactoryConfig = new TransactionsFactoryConfig({
-    chainID: chainId
-  });
-  const delegateGasLimit =
-    delegationFactoryConfig.gasLimitDelegationOperations +
-    delegationFactoryConfig.additionalGasLimitForDelegationOperations;
+  const delegateGasLimit = STAKE_ACTION_GAS;
   const delegateFee = formatAmount({
     input: new BigNumber(delegateGasLimit.toString())
       .multipliedBy(GAS_PRICE)
@@ -115,6 +107,17 @@ export const Stake = () => {
     }
 
     try {
+      const amountRaw = readStakeAmount(amount, numDecimals);
+      if (
+        networkDelegation?.minDelegation &&
+        amountRaw < BigInt(networkDelegation.minDelegation)
+      ) {
+        throw new Error('Amount is below the minimum delegation.');
+      }
+      const requiredBalance = amountRaw + delegateGasLimit * BigInt(GAS_PRICE);
+      if (requiredBalance > BigInt(account.balance)) {
+        throw new Error('Insufficient balance for stake and transaction fee.');
+      }
       const factory = new DelegationTransactionsFactory({
         config: new TransactionsFactoryConfig({ chainID: chainId })
       });
@@ -122,9 +125,10 @@ export const Stake = () => {
         new Address(address),
         {
           delegationContract: new Address(selectedProvider),
-          amount: BigInt(parseAmount(amount, numDecimals))
+          amount: amountRaw
         }
       );
+      transaction.gasLimit = delegateGasLimit;
       await sendTransactions([transaction]);
     } catch (error) {
       setFormError(
@@ -320,6 +324,13 @@ export const Stake = () => {
 
         {step === 'select' && (
           <>
+            <StakePositions
+              key={JSON.stringify([apiAddress, chainId, address])}
+              address={address}
+              chainId={chainId}
+              decimals={numDecimals}
+              currency={egldLabel}
+            />
             <div className='mb-3 flex items-center gap-3'>
               <div className='relative flex-1'>
                 <FontAwesomeIcon

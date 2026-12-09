@@ -9,6 +9,7 @@ export interface AccountDelegationType {
   userUnBondable: string;
   userActiveStake: string;
   claimableRewards: string;
+  userUndelegatedList?: Array<{ amount: string; seconds: number }>;
 }
 
 const accountDelegationEndpoints = RootApi.injectEndpoints({

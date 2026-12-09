@@ -1,4 +1,16 @@
 export {
+  Abi,
+  ApiNetworkProvider,
+  MultisigController,
+  MultisigTransactionsFactory,
+  MultisigActionEnum,
+  ChangeQuorum,
+  AddBoardMember,
+  AddProposer,
+  RemoveUser,
+  UserRoleEnum,
+  GasLimitEstimator,
+  SendTransferExecuteEgld,
   Mnemonic,
   UserSecretKey,
   UserWallet,
@@ -7,6 +19,7 @@ export {
   TokenTransfer,
   Message,
   Address,
+  AddressComputer,
   Transaction,
   MessageComputer,
   TransactionOptions,
@@ -34,5 +47,7 @@ export {
   // package root the same way as the validator classes above.
   UserVerifier
 } from '@multiversx/sdk-core';
+
+export type { FullMultisigAction } from '@multiversx/sdk-core';
 
 export type { IPlainTransactionObject } from '@multiversx/sdk-core/out';

@@ -32,6 +32,7 @@ import {
 } from 'pages';
 import { CreateRecoverRoutes } from '../pages/CreateRecover/routes';
 import { IssueToken } from '../pages/IssueToken/IssueToken';
+import { MultiSig } from '../pages/MultiSig/MultiSig';
 
 export interface RouteType {
   authenticatedRoute?: boolean;
@@ -145,6 +146,12 @@ const routesObject: Partial<Record<RouteNamesEnum | HooksPageEnum, RouteType>> =
       isToolModal: true,
       title: 'Sign Message',
       component: SignMessage
+    },
+    [RouteNamesEnum.multisig]: {
+      path: RouteNamesEnum.multisig,
+      authenticatedRoute: true,
+      title: 'MultiSig',
+      component: MultiSig
     },
     [RouteNamesEnum.sovereignTransfer]: {
       path: RouteNamesEnum.sovereignTransfer,

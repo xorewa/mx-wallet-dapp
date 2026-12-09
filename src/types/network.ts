@@ -4,6 +4,8 @@ export interface NetworkType {
   default: boolean;
   explorerAddress?: string;
   extrasApi: string;
+  // Our upstream-compatible, independently hosted Tools API.
+  toolsApi?: string;
   faucet?: boolean;
   // Only set for networks backed by our own self-hosted guardian co-signer
   // (mx-multi-factor-auth-go-service) -- absent everywhere else, which keeps

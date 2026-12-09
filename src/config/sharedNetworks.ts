@@ -6,6 +6,7 @@ export const sharedNetworks: NetworkType[] = [
   {
     default: false,
     id: EnvironmentsEnum.devnet,
+    toolsApi: import.meta.env.VITE_APP_DEVNET_TOOLS_API_URL,
     name: 'Devnet',
     apiAddress: 'https://devnet-api.multiversx.com',
     gatewayUrl: '',
@@ -32,6 +33,7 @@ export const sharedNetworks: NetworkType[] = [
   {
     default: false,
     id: EnvironmentsEnum.mainnet,
+    toolsApi: import.meta.env.VITE_APP_MAINNET_TOOLS_API_URL,
     name: 'Mainnet',
     apiAddress: 'https://api.multiversx.com',
     gatewayUrl: '',
@@ -45,6 +47,7 @@ export const sharedNetworks: NetworkType[] = [
   {
     default: false,
     id: EnvironmentsEnum.testnet,
+    toolsApi: import.meta.env.VITE_APP_TESTNET_TOOLS_API_URL,
     name: 'Testnet',
     apiAddress: 'https://testnet-api.multiversx.com',
     gatewayUrl: '',
@@ -59,6 +62,7 @@ export const sharedNetworks: NetworkType[] = [
   {
     default: false,
     id: 'sovereign',
+    toolsApi: import.meta.env.VITE_APP_SOVEREIGN_TOOLS_API_URL,
     name: 'Sovereign',
     apiAddress: 'http://localhost:3002',
     gatewayUrl: 'http://localhost:3002',
@@ -75,6 +79,7 @@ export const sharedNetworks: NetworkType[] = [
   {
     default: false,
     id: 'ldevnet',
+    toolsApi: import.meta.env.VITE_APP_LDEVNET_TOOLS_API_URL,
     name: 'LDevnet',
     apiAddress: 'https://192.168.1.147:3001',
     // No gatewayUrl: the ldevnet gateway (chain-simulator, now a plain http://

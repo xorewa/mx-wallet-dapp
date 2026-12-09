@@ -11,6 +11,9 @@ module.exports = {
     'src/utils/tokens/getSelectedTokenBalance.ts',
     'src/pages/SignMessage/helpers/signaturePayload.ts',
     'src/lib/sdkCoreValidators/index.ts',
+    'src/pages/MultiSig/**/*.{ts,tsx}',
+    'src/pages/Stake/stakePosition.ts',
+    'src/pages/Stake/StakePositions.tsx',
     '!**/tests/**',
     '!**/*.test.ts',
     '!**/*.spec.ts'

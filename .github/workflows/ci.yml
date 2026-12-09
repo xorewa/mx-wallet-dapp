@@ -1,15 +1,16 @@
 name: CI
 
 # Verification only -- no deploy, no secrets, no publish steps. Scoped to
-# NewArc and the dedicated dependency-upgrade branch; never main.
+# NewArc and the dedicated development branches; never main.
 on:
   push:
-    branches: [NewArc, drwa/sp2/multiversx-latest-upgrade]
+    branches: [NewArc, drwa/sp2/multiversx-latest-upgrade, drwa/sp2/wallet-feature-parity]
   pull_request:
-    branches: [NewArc, drwa/sp2/multiversx-latest-upgrade]
+    branches: [NewArc, drwa/sp2/multiversx-latest-upgrade, drwa/sp2/wallet-feature-parity]
 
 jobs:
   verify:
+    if: github.repository_owner == 'xorewa'
     runs-on: ubuntu-latest
 
     steps:

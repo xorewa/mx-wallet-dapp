@@ -514,3 +514,88 @@ test('refresh expires a file-provider session and requires a fresh unlock', asyn
   expect(submitted.get(context)).toHaveLength(0);
   await upload();
 });
+
+test('MultiSig connects to a local fixture board and reviews a proposal before wallet signing', async ({
+  page,
+  context
+}) => {
+  const sender = await loginPem(page);
+  const contract = Address.newFromHex(
+    '00000000000000000500' + '01'.repeat(22)
+  ).toBech32();
+  const proposed = Address.newFromHex('03'.repeat(32)).toBech32();
+  const queryNames = new Set<string>();
+  await context.route('**/query', async (route) => {
+    const request = route.request().postDataJSON();
+    if (route.request().method() !== 'POST' || request.scAddress !== contract)
+      return route.abort();
+    const answers: Record<string, string[]> = {
+      getQuorum: ['AQ=='],
+      getAllBoardMembers: [
+        Address.newFromBech32(sender).getPublicKey().toString('base64')
+      ],
+      getAllProposers: [],
+      userRole: ['Ag=='],
+      getPendingActionFullInfo: []
+    };
+    const returnData = answers[request.funcName];
+    if (!returnData) return route.abort();
+    queryNames.add(request.funcName);
+    return route.fulfill({
+      json: { returnCode: 'ok', returnMessage: '', returnData },
+      headers: { 'access-control-allow-origin': '*' }
+    });
+  });
+  await context.route(`**/address/${sender}`, (route) =>
+    route.fulfill({
+      json: {
+        data: {
+          account: {
+            address: sender,
+            nonce: 0,
+            balance: '5000000000000000000000'
+          }
+        }
+      },
+      headers: { 'access-control-allow-origin': '*' }
+    })
+  );
+  await context.route('**/transaction/cost', (route) =>
+    route.fulfill({
+      json: { data: { txGasUnits: 6000000 } },
+      headers: { 'access-control-allow-origin': '*' }
+    })
+  );
+  await page.getByText('MultiSig', { exact: true }).click();
+  await expect(page).toHaveURL(/\/multisig$/);
+  await page.getByLabel('MultiSig contract address').fill(contract);
+  await page.getByRole('button', { name: 'Load board' }).click();
+  await expect(page.getByText('Quorum: 1')).toBeVisible();
+  await expect(page.getByText('Your role: BoardMember')).toBeVisible();
+  expect(queryNames.size).toBe(5);
+  await page.getByLabel('Target address').fill(proposed);
+  await page.getByRole('button', { name: 'Review proposal' }).click();
+  await expect(
+    page.getByRole('heading', { name: 'Review MultiSig operation' })
+  ).toBeVisible();
+  expect(submitted.get(context)).toHaveLength(0);
+  await page.getByRole('button', { name: 'Confirm and sign' }).click();
+  await page.getByRole('button', { name: 'Sign', exact: true }).click();
+  await expect
+    .poll(() => submitted.get(context)?.length, { timeout: 10000 })
+    .toBe(1);
+  const tx = submitted.get(context)![0];
+  expect(tx.receiver.toBech32()).toBe(contract);
+  expect(tx.sender.toBech32()).toBe(sender);
+  expect(tx.value).toBe(0n);
+  expect(tx.gasLimit).toBe(6000000n);
+  expect(Buffer.from(tx.data).toString()).toBe(
+    'proposeAddBoardMember@' + Address.newFromBech32(proposed).toHex()
+  );
+  expect(
+    await UserVerifier.fromAddress(tx.sender).verify(
+      new TransactionComputer().computeBytesForVerifying(tx),
+      tx.signature
+    )
+  ).toBe(true);
+});

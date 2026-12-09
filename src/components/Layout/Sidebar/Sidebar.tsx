@@ -12,6 +12,7 @@ import {
   faShieldHalved,
   faSignature,
   faStamp,
+  faUsers,
   faWandMagicSparkles
 } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
@@ -111,6 +112,11 @@ const groups: SidebarGroup[] = [
         isToolModal: true
       },
       {
+        label: 'MultiSig',
+        to: RouteNamesEnum.multisig,
+        icon: faUsers
+      },
+      {
         label: 'New token',
         to: RouteNamesEnum.issueToken,
         icon: faStamp,
@@ -203,11 +209,11 @@ export const Sidebar = () => {
           );
         })}
       </nav>
-      <aside className='sticky top-0 hidden max-h-screen w-sidebar-nav-width shrink-0 self-start flex-col gap-6 overflow-y-auto border-r border-canopy-line bg-canopy-bg2 px-3.5 py-5 font-canopySans min-[960px]:flex'>
+      <aside className='sticky top-0 hidden max-h-screen w-sidebar-nav-width shrink-0 self-start flex-col gap-4 overflow-y-auto border-r border-canopy-line bg-canopy-bg2 px-3.5 py-5 font-canopySans min-[960px]:flex'>
         {groups.map((group, groupIndex) => (
           <div
             key={group.label ?? `group-${groupIndex}`}
-            className='flex flex-col gap-0.5'
+            className='flex shrink-0 flex-col gap-0.5'
           >
             {group.label && (
               <span className='mb-1.5 px-3 font-canopyMono text-[11px] uppercase tracking-[0.1em] text-canopy-offDim'>
@@ -299,7 +305,7 @@ export const Sidebar = () => {
             still said "Mainnet Build" on LDevnet. mt-auto pins it to the
             bottom of the sidebar's own flex column, always visible without
             competing with page content. */}
-        <div className='mt-auto flex flex-col border-t border-canopy-line px-3 pt-3.5 font-canopyMono text-[11px] leading-[1.7] text-canopy-offDim'>
+        <div className='mt-auto flex shrink-0 flex-col border-t border-canopy-line px-3 pt-3.5 font-canopyMono text-[11px] leading-[1.7] text-canopy-offDim'>
           <span>
             {networkName} build {version}
             {walletVersion && `-${walletVersion}`}
