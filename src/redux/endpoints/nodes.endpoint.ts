@@ -19,9 +19,79 @@ export interface NodeType {
   rating: number;
 }
 
+export interface ValidatorKeyPosition {
+  blsKey: string;
+  status: string;
+  remainingUnBondPeriod?: number | string;
+  queueIndex?: number;
+  queueSize?: number;
+}
+
+export interface ValidatorStakeSnapshot {
+  totalStaked: string;
+  unstakedTokens?: Array<{ amount: string; expires?: number }>;
+}
+
+interface ValidatorAccountQuery {
+  address: string;
+  apiAddress: string;
+}
+
 const nodesEndpoints = RootApi.injectEndpoints({
   overrideExisting: true,
   endpoints: (builder) => ({
+    getValidatorKeys: builder.query<
+      ValidatorKeyPosition[],
+      ValidatorAccountQuery
+    >({
+      keepUnusedDataFor: API_CACHE_DURATION_SECONDS,
+      query: ({ address, apiAddress }) => ({
+        baseURL: apiAddress,
+        url: `/accounts/${address}/keys`,
+        method: 'GET',
+        params: { size: MAX_API_SIZE }
+      }),
+      transformResponse: (response: ValidatorKeyPosition[]) => {
+        if (
+          !Array.isArray(response) ||
+          response.some(
+            (key) =>
+              typeof key.blsKey !== 'string' || typeof key.status !== 'string'
+          )
+        )
+          throw new Error('Invalid validator key response.');
+        return response;
+      }
+    }),
+    getValidatorStake: builder.query<
+      ValidatorStakeSnapshot,
+      ValidatorAccountQuery
+    >({
+      keepUnusedDataFor: API_CACHE_DURATION_SECONDS,
+      query: ({ address, apiAddress }) => ({
+        baseURL: apiAddress,
+        url: `/accounts/${address}/stake`,
+        method: 'GET'
+      }),
+      transformResponse: (response: ValidatorStakeSnapshot) => {
+        if (
+          !response ||
+          typeof response.totalStaked !== 'string' ||
+          !/^\d+$/.test(response.totalStaked) ||
+          (response.unstakedTokens !== undefined &&
+            (!Array.isArray(response.unstakedTokens) ||
+              response.unstakedTokens.some(
+                (entry) =>
+                  typeof entry.amount !== 'string' ||
+                  !/^\d+$/.test(entry.amount) ||
+                  (entry.expires !== undefined &&
+                    (!Number.isSafeInteger(entry.expires) || entry.expires < 0))
+              )))
+        )
+          throw new Error('Invalid validator stake response.');
+        return response;
+      }
+    }),
     getNodesByOwner: builder.query<NodeType[], string>({
       keepUnusedDataFor: API_CACHE_DURATION_SECONDS,
       query: (owner) => ({
@@ -60,6 +130,8 @@ const nodesEndpoints = RootApi.injectEndpoints({
 });
 
 export const {
+  useGetValidatorKeysQuery,
+  useGetValidatorStakeQuery,
   useGetNodesByOwnerQuery,
   useGetNodesCountQuery,
   useGetNetworkStakedTotalQuery

@@ -9,11 +9,7 @@ import BigNumber from 'bignumber.js';
 import classNames from 'classnames';
 import { Link, useNavigate } from 'react-router-dom';
 import { useEpochCountdown, useSendTransactions } from 'hooks';
-import {
-  Address,
-  TransactionsFactoryConfig,
-  ValidatorPublicKey
-} from 'lib/sdkCore';
+import { Address, TransactionsFactoryConfig } from 'lib/sdkCore';
 import { ValidatorsTransactionsFactory } from 'lib/sdkCoreValidators';
 import {
   addressIsValid,
@@ -33,6 +29,7 @@ import { isExtremeApr } from 'utils';
 import { AuthRedirectWrapper } from 'wrappers';
 import { ActionCard } from './components/ActionCard';
 import { AddNodesModal } from './components/AddNodesModal';
+import { ValidatorKeyManagement } from './components/ValidatorKeyManagement';
 
 // Real, protocol-level constant (stakePerNode), not a guess -- confirmed
 // against mx-api-service's own network.service.ts, the same source this
@@ -52,13 +49,7 @@ const DELEGATION_MANAGER_SC_BECH32_ADDRESS = Address.newFromHex(
   'erd'
 ).toBech32();
 
-type OpenPanel =
-  | null
-  | 'addNodes'
-  | 'topUp'
-  | 'removeStake'
-  | 'changeRewards'
-  | 'convert';
+type OpenPanel = null | 'addNodes' | 'topUp' | 'changeRewards' | 'convert';
 
 const truncateBls = (bls: string) => `${bls.slice(0, 10)}...${bls.slice(-6)}`;
 
@@ -66,7 +57,7 @@ export const ValidatorDashboard = () => {
   const navigate = useNavigate();
   const { address, account } = useGetAccountInfo();
   const {
-    network: { chainId, egldLabel, decimals, name: networkName }
+    network: { chainId, egldLabel, decimals, name: networkName, apiAddress }
   } = useGetNetworkConfig();
   const numDecimals = decimals ? Number(decimals) : 18;
   const { sendTransactions, transactionStatus } = useSendTransactions();
@@ -132,7 +123,6 @@ export const ValidatorDashboard = () => {
 
   const [formError, setFormError] = useState('');
   const [topUpAmount, setTopUpAmount] = useState('');
-  const [selectedBlsKeys, setSelectedBlsKeys] = useState<string[]>([]);
   const [changeRewardsAddress, setChangeRewardsAddress] = useState('');
   const [maxCap, setMaxCap] = useState('');
   const [serviceFee, setServiceFee] = useState('');
@@ -180,7 +170,6 @@ export const ValidatorDashboard = () => {
   const resetForms = () => {
     setFormError('');
     setTopUpAmount('');
-    setSelectedBlsKeys([]);
     setChangeRewardsAddress('');
     setMaxCap('');
     setServiceFee('');
@@ -190,7 +179,7 @@ export const ValidatorDashboard = () => {
   const handleTopUp = async () => {
     try {
       const amount = BigInt(parseAmount(topUpAmount || '0', numDecimals));
-      // Same "insufficient gas limit" pattern as handleRemoveStake below --
+      // System-contract gas headroom --
       // confirmed live, a real stake (top up) tx with the default-derived
       // 5,057,500 gas limit failed on-chain with "insufficient gas limit"
       // (hash 7f0b793d...81d03e).
@@ -212,44 +201,6 @@ export const ValidatorDashboard = () => {
     }
   };
 
-  // Node-based unStake only (deactivates the selected BLS keys and their
-  // full backing stake) -- NOT the only real unstaking path. mx-chain-go's
-  // validator.go also exposes unStakeTokens(amount) (SDK:
-  // createTransactionForUnstakingTokens), a genuinely separate mechanism
-  // that withdraws excess stake sitting above what backs your currently-
-  // active nodes, without touching any node (verified against
-  // validator.go:1609-1651; it explicitly refuses to drop an active node
-  // below the 2500 minimum, so it's additive to this flow, not a
-  // replacement for it). Not built here -- flagged, not silently omitted.
-  const handleRemoveStake = async () => {
-    try {
-      const publicKeys = selectedBlsKeys.map(
-        (hex) => new ValidatorPublicKey(Buffer.from(hex, 'hex'))
-      );
-      // Same class of bug as Guardian.tsx's handleRemove: the SDK's default
-      // gasLimitForUnstaking (5,000,000/key) isn't enough on this network --
-      // confirmed live, a real unStake tx with the default-derived 10,639,500
-      // total gas limit (1 key) failed on-chain with "insufficient gas
-      // limit" (hash f7fb4d9a...c1cafe). Doubling for real headroom, same
-      // fix shape as the guardian removal case.
-      const config = new TransactionsFactoryConfig({ chainID: chainId });
-      config.gasLimitForUnstaking = config.gasLimitForUnstaking * 2n;
-      const unstakeFactory = new ValidatorsTransactionsFactory({ config });
-      const transaction = await unstakeFactory.createTransactionForUnstaking(
-        new Address(address),
-        { publicKeys }
-      );
-      await sendTransactions([transaction]);
-      resetForms();
-    } catch (error) {
-      setFormError(
-        error instanceof Error
-          ? error.message
-          : 'Could not build this transaction.'
-      );
-    }
-  };
-
   const handleChangeRewardsAddress = async () => {
     if (!addressIsValid(changeRewardsAddress)) {
       setFormError('Rewards address is invalid');
@@ -257,7 +208,7 @@ export const ValidatorDashboard = () => {
     }
     try {
       // Not yet independently confirmed to fail like handleTopUp/
-      // handleRemoveStake above, but every system-smart-contract call
+      // earlier staking regression, but every system-smart-contract call
       // checked so far on this network has needed doubled gas (3 for 3) --
       // applying the same headroom preemptively rather than waiting for a
       // 4th real failed transaction to prove the same point.
@@ -326,13 +277,6 @@ export const ValidatorDashboard = () => {
       );
     }
   };
-
-  const toggleBlsKey = (bls: string) =>
-    setSelectedBlsKeys((current) =>
-      current.includes(bls)
-        ? current.filter((key) => key !== bls)
-        : [...current, bls]
-    );
 
   return (
     <AuthRedirectWrapper>
@@ -599,43 +543,17 @@ export const ValidatorDashboard = () => {
                 : 'Confirm conversion'}
             </button>
           </ActionCard>
-
-          <ActionCard
-            title='Remove stake'
-            description='Below 2,500 per node, that node is demoted to an observer. Withdrawing only the excess stake above a node without taking it offline is a separate, real chain feature this wallet does not expose yet.'
-            isOpen={openPanel === 'removeStake'}
-            onToggle={() => togglePanel('removeStake')}
-            actionLabel='Remove'
-            disabled={nodeCount === 0}
-            disabledReason='Add a validator node first'
-            variant='destructive'
-          >
-            {nodes?.map((node) => (
-              <label
-                key={node.bls}
-                className='flex items-center gap-2 text-sm text-canopy-off'
-              >
-                <input
-                  type='checkbox'
-                  checked={selectedBlsKeys.includes(node.bls)}
-                  onChange={() => toggleBlsKey(node.bls)}
-                  className='accent-brand'
-                />
-                {node.name || truncateBls(node.bls)}
-              </label>
-            ))}
-            <button
-              type='button'
-              onClick={handleRemoveStake}
-              disabled={
-                selectedBlsKeys.length === 0 || transactionStatus === 'pending'
-              }
-              className='rounded-[8px] border border-danger-600/40 bg-transparent px-4 py-[11px] text-sm font-medium text-danger-400 hover:bg-danger-950 disabled:cursor-not-allowed disabled:opacity-50'
-            >
-              {transactionStatus === 'pending' ? 'Sending…' : 'Confirm removal'}
-            </button>
-          </ActionCard>
         </div>
+
+        <ValidatorKeyManagement
+          key={JSON.stringify([address, apiAddress, chainId])}
+          address={address}
+          apiAddress={apiAddress}
+          chainId={chainId}
+          currency={egldLabel}
+          decimals={numDecimals}
+          otherPending={transactionStatus === 'pending'}
+        />
 
         <div className='mt-5 rounded-[14px] border border-canopy-line bg-canopy-bg2'>
           <div className='flex items-center justify-between px-5 pb-3.5 pt-[18px]'>

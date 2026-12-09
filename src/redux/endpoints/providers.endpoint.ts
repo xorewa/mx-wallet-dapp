@@ -37,6 +37,39 @@ export interface NetworkDelegationType {
 const providersEndpoints = RootApi.injectEndpoints({
   overrideExisting: true,
   endpoints: (builder) => ({
+    getOwnedProviders: builder.query<
+      StakingProviderType[],
+      { address: string; apiAddress: string }
+    >({
+      keepUnusedDataFor: API_CACHE_DURATION_SECONDS,
+      query: ({ address, apiAddress }) => ({
+        baseURL: apiAddress,
+        url: '/providers',
+        method: 'GET',
+        params: {
+          owner: address,
+          withIdentityInfo: true,
+          withLatestInfo: true,
+          size: MAX_API_SIZE
+        }
+      }),
+      transformResponse: (response: StakingProviderType[]) => {
+        if (
+          !Array.isArray(response) ||
+          response.some(
+            (provider) =>
+              typeof provider.provider !== 'string' ||
+              typeof provider.owner !== 'string' ||
+              typeof provider.locked !== 'string' ||
+              !/^\d+$/.test(provider.locked) ||
+              typeof provider.delegationCap !== 'string' ||
+              !/^\d+$/.test(provider.delegationCap)
+          )
+        )
+          throw new Error('Invalid owned provider response.');
+        return response;
+      }
+    }),
     getProviders: builder.query<StakingProviderType[], void>({
       keepUnusedDataFor: API_CACHE_DURATION_SECONDS,
       query: () => ({
@@ -89,6 +122,7 @@ const providersEndpoints = RootApi.injectEndpoints({
 });
 
 export const {
+  useGetOwnedProvidersQuery,
   useGetProvidersQuery,
   useGetIdentitiesQuery,
   useGetNetworkDelegationQuery,

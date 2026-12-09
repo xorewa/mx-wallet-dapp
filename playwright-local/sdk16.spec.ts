@@ -164,6 +164,10 @@ async function isolateNetwork(context: BrowserContext) {
         timestamp: 0,
         developerReward: '0'
       };
+    } else if (/^\/accounts\/erd1[a-z0-9]+\/keys$/.test(endpoint)) {
+      data = [];
+    } else if (/^\/accounts\/erd1[a-z0-9]+\/stake$/.test(endpoint)) {
+      data = { totalStaked: '0', unstakedTokens: [] };
     } else if (endpoint === '/accounts') {
       data = [];
     } else if (endpoint === '/faucet/settings') {

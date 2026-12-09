@@ -32,7 +32,9 @@ import {
 import { formatAmount, parseAmount } from 'lib/sdkDappUtils';
 import { DataTestIdsEnum } from 'localConstants';
 import { RouteNamesEnum } from 'localConstants/routes';
+import { useGetOwnedProvidersQuery } from 'redux/endpoints';
 import { networkSelector } from 'redux/selectors';
+import { ProviderManagement } from './components/ProviderManagement';
 import { getDeployedContractAddress } from './helpers/getDeployedContractAddress';
 
 // The minimum initial stake to deploy a delegation contract is a genesis
@@ -53,6 +55,10 @@ export const StakingProvider = () => {
   } = useGetNetworkConfig();
   const { activeNetwork } = useSelector(networkSelector);
   const numDecimals = decimals ? Number(decimals) : 18;
+  const ownedProviders = useGetOwnedProvidersQuery(
+    { address, apiAddress },
+    { skip: !address }
+  );
 
   // Two independent useSendTransactions instances, deliberately not shared --
   // deploy and metadata are two independent transactions, potentially sent
@@ -414,6 +420,52 @@ export const StakingProvider = () => {
             </Button>
           )}
         </div>
+      </FeaturePageLayout>
+    );
+  }
+
+  if (
+    ownedProviders.isLoading ||
+    (ownedProviders.isFetching && !ownedProviders.currentData)
+  ) {
+    return (
+      <FeaturePageLayout title='Staking provider'>
+        <p>Loading owned provider…</p>
+      </FeaturePageLayout>
+    );
+  }
+  if (ownedProviders.isError || !ownedProviders.currentData) {
+    return (
+      <FeaturePageLayout title='Staking provider'>
+        <p role='alert'>Could not verify provider ownership.</p>
+        <Button onClick={() => void ownedProviders.refetch()} type='button'>
+          Retry
+        </Button>
+      </FeaturePageLayout>
+    );
+  }
+  const owned = ownedProviders.currentData.filter(
+    (item) => item.owner === address
+  );
+  if (owned.length > 0) {
+    return (
+      <FeaturePageLayout title='Manage staking provider'>
+        {owned.map((provider) => (
+          <ProviderManagement
+            key={JSON.stringify([
+              address,
+              apiAddress,
+              chainId,
+              provider.provider
+            ])}
+            address={address}
+            apiAddress={apiAddress}
+            chainId={chainId}
+            decimals={numDecimals}
+            currency={egldLabel}
+            provider={provider}
+          />
+        ))}
       </FeaturePageLayout>
     );
   }

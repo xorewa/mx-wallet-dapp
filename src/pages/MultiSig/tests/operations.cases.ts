@@ -1,3 +1,4 @@
+import { CodeMetadata, Token, TokenTransfer } from '@multiversx/sdk-core';
 import {
   Address,
   ApiNetworkProvider,
@@ -150,6 +151,67 @@ describe('MultiSig authorization and review', () => {
       )
     ).toEqual([]);
     expect(serializeReview({ amount: 1n })).toContain('"1"');
+  });
+
+  it('reviews typed ESDT, async and contract-source proposals without hiding payload bytes', () => {
+    const args = [new Uint8Array([0x00, 0xff])];
+    const call = { receiver: another, functionName: 'call', arguments: args };
+    const source = {
+      sourceContract: Address.newFromBech32(contract),
+      amount: 1n,
+      codeMetadata: new CodeMetadata(true, true),
+      arguments: args
+    };
+    const candidates = [
+      {
+        type: MultisigActionEnum.SendTransferExecuteEsdt,
+        ...call,
+        tokens: [
+          new TokenTransfer({
+            token: new Token({ identifier: 'TOK-abcdef' }),
+            amount: 1n
+          })
+        ]
+      },
+      { type: MultisigActionEnum.SendAsyncCall, ...call, amount: 1n },
+      { type: MultisigActionEnum.SCDeployFromSource, ...source },
+      {
+        type: MultisigActionEnum.SCUpgradeFromSource,
+        ...source,
+        destinationContract: Address.newFromHex(
+          '00000000000000000500' + '02'.repeat(22)
+        )
+      }
+    ];
+    for (const actionData of candidates) {
+      expect(availableActions(board, { ...action, actionData }, user)).toEqual([
+        'unsign',
+        'perform'
+      ]);
+      expect(
+        availableActions(
+          board,
+          { ...action, actionData: { type: actionData.type } },
+          user
+        )
+      ).toEqual([]);
+    }
+    expect(
+      JSON.parse(
+        serializeReview({ account: another, bytes: args[0], amount: 1n })
+      )
+    ).toEqual({
+      account: { bech32: another.toBech32(), pubkey: another.toHex() },
+      bytes: '0x00ff',
+      amount: '1'
+    });
+    expect(
+      availableActions(
+        board,
+        { ...action, actionData: { type: MultisigActionEnum.Nothing } },
+        user
+      )
+    ).toEqual([]);
   });
 
   it('checks the role and actual membership', () => {

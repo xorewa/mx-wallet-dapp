@@ -17,6 +17,7 @@ import {
   MultisigController,
   UserRoleEnum
 } from 'lib/sdkCore';
+import { refreshNativeAuthTokenLogin } from 'lib/sdkDapp';
 import { mockBoard } from './mockBoard';
 import type { Board } from '../board';
 import { createDeploymentTransaction, loadBytecode } from '../deployment';
@@ -39,6 +40,7 @@ jest.mock('axios', () => ({
 }));
 let networkApi = 'http://localhost:3000';
 let networkHrp: string | undefined;
+let networkToolsApi: string | undefined;
 
 jest.mock('hooks', () => ({
   useSendTransactions: () => ({
@@ -60,7 +62,11 @@ jest.mock('components/NetworkSwitcher/hooks/useSignMessage', () => ({
 }));
 jest.mock('react-redux', () => ({
   useSelector: () => ({
-    activeNetwork: { apiAddress: networkApi, hrp: networkHrp }
+    activeNetwork: {
+      apiAddress: networkApi,
+      hrp: networkHrp,
+      toolsApi: networkToolsApi
+    }
   })
 }));
 jest.mock('redux/selectors', () => ({ networkSelector: jest.fn() }));
@@ -112,6 +118,7 @@ beforeEach(() => {
   transactionSessions = {};
   networkApi = context.apiAddress;
   networkHrp = undefined;
+  networkToolsApi = undefined;
 });
 
 afterEach(() => jest.restoreAllMocks());
@@ -476,4 +483,26 @@ it('allows a nonmember to deposit native assets but never to propose or sign', a
     fireEvent.click(screen.getByText('Confirm and sign'));
   });
   expect(sendTransactions.mock.calls[0][0][0].value).toBe(25n);
+});
+
+it('authenticates saved-board access using the active network Tools endpoint', async () => {
+  networkToolsApi = 'https://tools.example.test';
+  jest.mocked(refreshNativeAuthTokenLogin).mockResolvedValue('synthetic-token');
+  registryGet.mockResolvedValue({ data: [{ id: 1, address: user, contract }] });
+  render(<MultiSig />);
+  await act(async () => {
+    fireEvent.click(screen.getByText('Load saved boards'));
+  });
+  expect(refreshNativeAuthTokenLogin).toHaveBeenCalledWith({
+    signMessageCallback: expect.any(Function),
+    nativeAuthClientConfig: {
+      apiAddress: networkApi,
+      origin: window.location.origin
+    }
+  });
+  expect(registryGet).toHaveBeenCalledWith('/multisig/contract', {
+    baseURL: networkToolsApi,
+    headers: { Authorization: 'Bearer synthetic-token' }
+  });
+  expect(screen.getByText(contract)).toBeTruthy();
 });

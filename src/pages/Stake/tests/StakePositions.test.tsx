@@ -247,6 +247,9 @@ describe('Staking position review', () => {
   it('shows the existing stake and pending withdrawal and confirms a claim only after refresh', async () => {
     render(<StakePositions {...props} />);
     expect(screen.getByText('Your staking positions')).toBeTruthy();
+    fireEvent.click(screen.getByText('Refresh'));
+    expect(refetchPositions).toHaveBeenCalledTimes(1);
+    refetchPositions.mockClear();
     expect(screen.getByText(/Ready to finalize/)).toBeTruthy();
     fireEvent.click(screen.getByText('Claim rewards'));
     expect(screen.getByText('Review: Claim rewards')).toBeTruthy();

@@ -14,6 +14,10 @@ module.exports = {
     'src/pages/MultiSig/**/*.{ts,tsx}',
     'src/pages/Stake/stakePosition.ts',
     'src/pages/Stake/StakePositions.tsx',
+    'src/pages/ValidatorDashboard/helpers/validatorKeyActions.ts',
+    'src/pages/ValidatorDashboard/components/ValidatorKeyManagement.tsx',
+    'src/pages/StakingProvider/helpers/providerActions.ts',
+    'src/pages/StakingProvider/components/ProviderManagement.tsx',
     '!**/tests/**',
     '!**/*.test.ts',
     '!**/*.spec.ts'
