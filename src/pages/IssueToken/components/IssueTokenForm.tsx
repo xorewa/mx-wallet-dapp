@@ -114,6 +114,9 @@ export const IssueTokenForm = () => {
           }}
         >
           <div className='flex flex-col gap-[18px]'>
+            <p className='text-sm text-canopy-offDim'>
+              This form issues standard ESDT tokens only.
+            </p>
             <div className='flex gap-3'>
               <div className='flex-[2]'>
                 <label

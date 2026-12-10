@@ -17,9 +17,11 @@ import {
 } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import classNames from 'classnames';
+import { useSelector } from 'react-redux';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useGetAccountInfo, useGetNetworkConfig } from 'lib/sdkDapp';
 import { RouteNamesEnum } from 'localConstants/routes';
+import { networkSelector } from 'redux/selectors';
 import { version } from '../../../../package.json';
 import { MxLink } from '../../MxLink/MxLink';
 
@@ -159,6 +161,7 @@ export const Sidebar = () => {
   const { pathname } = location;
   const navigate = useNavigate();
   const { account } = useGetAccountInfo();
+  const { activeNetwork } = useSelector(networkSelector);
   const {
     network: { name: networkName }
   } = useGetNetworkConfig();
@@ -221,6 +224,9 @@ export const Sidebar = () => {
               </span>
             )}
             {group.items.map((item) => {
+              if (item.to === RouteNamesEnum.faucet && !activeNetwork.faucet) {
+                return null;
+              }
               const isActive =
                 item.matchActive !== false && pathname === item.to;
               // Active bg is canopy-forest at 16% opacity (not the solid

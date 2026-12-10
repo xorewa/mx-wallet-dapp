@@ -200,3 +200,13 @@ Passkey registration and authentication use the selected network's
 configured Tools API. Mainnet keeps the upstream availability gate.
 The CI browser regression uses a virtual WebAuthn PRF authenticator and
 an intercepted verification fixture; it never contacts public networks.
+
+### Asset scope
+
+The wallet displays existing ordinary and regulated assets returned by the
+selected network, including NFTv2 holdings. Its issuance forms use only
+standard MultiversX token, collection and NFT issuance flows. An explicitly
+regulated collection is excluded from the creation picker and rechecked
+before minting or granting creation roles. Regulated registration and supply
+authorization belong to the originating platform and native protocol, not
+this wallet.

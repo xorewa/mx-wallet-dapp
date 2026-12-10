@@ -5,9 +5,9 @@ name: CI
 # NewArc and the dedicated development branches; never main.
 on:
   push:
-    branches: [NewArc, drwa/sp2/multiversx-latest-upgrade, drwa/sp2/wallet-feature-parity]
+    branches: [NewArc, drwa/sp2/multiversx-latest-upgrade, drwa/sp2/wallet-feature-parity, drwa/sp2/wallet-upstream-only]
   pull_request:
-    branches: [NewArc, drwa/sp2/multiversx-latest-upgrade, drwa/sp2/wallet-feature-parity]
+    branches: [NewArc, drwa/sp2/multiversx-latest-upgrade, drwa/sp2/wallet-feature-parity, drwa/sp2/wallet-upstream-only]
 
 jobs:
   verify:

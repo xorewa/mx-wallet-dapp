@@ -11,6 +11,7 @@ import { CreateItemFields } from './CreateItemFields';
 import { GrantRoleStep } from './GrantRoleStep';
 import { WizardStepHeader } from './WizardStepHeader';
 import { useIssueNftForm } from '../hooks';
+import { isRegulatedCollection } from '../helpers/collectionIssuance';
 
 // Once a collection is resolved (chosen or newly issued), this owns the
 // item-creation phase: grant the required role first if missing, then
@@ -27,6 +28,7 @@ const ItemPhase = ({
   const closeToolModal = useCloseToolModal();
   const {
     formik,
+    creationError,
     isLoading,
     selectedCollection,
     hasRequiredRoles,
@@ -57,6 +59,17 @@ const ItemPhase = ({
     );
   }
 
+  if (selectedCollection && isRegulatedCollection(selectedCollection)) {
+    return (
+      <>
+        <p role='alert'>Regulated assets cannot be created in this wallet.</p>
+        <button type='button' className='text-brand' onClick={onBack}>
+          Back
+        </button>
+      </>
+    );
+  }
+
   const resolvedTotalSteps = totalSteps ?? (hasRequiredRoles ? 2 : 3);
 
   if (!hasRequiredRoles) {
@@ -67,6 +80,7 @@ const ItemPhase = ({
           total={resolvedTotalSteps}
           title='Grant the required role'
         />
+        {creationError && <p role='alert'>{creationError}</p>}
         <GrantRoleStep
           collectionLabel={collection.label}
           isGrantingRole={isGrantingRole}
@@ -90,6 +104,7 @@ const ItemPhase = ({
         total={resolvedTotalSteps}
         title={`Create your item in ${collection.label}`}
       />
+      {creationError && <p role='alert'>{creationError}</p>}
       <CreateItemFields
         formik={formik}
         selectedCollection={selectedCollection}

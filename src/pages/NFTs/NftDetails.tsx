@@ -119,7 +119,9 @@ export const NftDetails = ({
             label='Balance'
             value={
               nft.balance ??
-              (nft.type === 'NonFungibleESDT' ? '1' : 'Unavailable')
+              (['NonFungibleESDT', 'NonFungibleESDTv2'].includes(nft.type)
+                ? '1'
+                : 'Unavailable')
             }
           />
           <AttributeRow label='Supply' value={nft.supply} />

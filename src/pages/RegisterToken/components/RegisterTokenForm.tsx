@@ -57,8 +57,8 @@ export const RegisterTokenForm = () => {
         <div className='flex flex-col gap-[18px]'>
           <p className='text-[13.5px] leading-[1.6] text-canopy-offDim'>
             Registers an asset that already exists on another chain so it can
-            move here. Registration isn't creation — tokens are created on
-            RWAplatform or MRVplatform using this wallet's address.
+            move here. Registration isn't issuance and does not create regulated
+            assets.
           </p>
           <div>
             <label

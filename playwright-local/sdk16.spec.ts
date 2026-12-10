@@ -430,6 +430,72 @@ test('globally paused DRWA token remains blocked in the send form', async ({
   expect(submitted.get(context)).toHaveLength(0);
 });
 
+test('owned regulated fungible and NFTv2 assets are visible, but regulated collections are absent from issuance', async ({
+  page,
+  context
+}) => {
+  await loginPem(page);
+  await context.route('**/accounts/*/nfts**', (route) =>
+    route.fulfill({
+      json: [
+        {
+          identifier: 'RWA-abcdef-01',
+          collection: 'RWA-abcdef',
+          nonce: 1,
+          type: 'NonFungibleESDTv2',
+          name: 'Regulated NFT fixture',
+          ticker: 'RWA',
+          balance: '1',
+          uris: [],
+          media: [],
+          drwa: { regulated: true, globalPause: false }
+        }
+      ],
+      headers: { 'access-control-allow-origin': '*' }
+    })
+  );
+  await context.route('**/roles/collections**', (route) =>
+    route.fulfill({
+      json: [
+        {
+          collection: 'ART-abcdef',
+          name: 'Ordinary collection',
+          type: 'NonFungibleESDT'
+        },
+        {
+          collection: 'RWA-abcdef',
+          name: 'Regulated collection',
+          type: 'NonFungibleESDTv2',
+          drwa: { regulated: true, globalPause: false }
+        }
+      ],
+      headers: { 'access-control-allow-origin': '*' }
+    })
+  );
+  await page.locator('a[href="/tokens"]:visible').first().click();
+  await expect(page.getByRole('button', { name: /DRWA/ })).toBeVisible();
+  await page.getByRole('button', { name: /DRWA/ }).click();
+  await expect(page.getByText('PAUSED', { exact: true })).toBeVisible();
+  await page.locator('a[href="/nfts"]:visible').first().click();
+  await page.getByRole('button', { name: 'NFT', exact: true }).click();
+  await page
+    .getByRole('button', { name: 'View details for RWA-abcdef-01' })
+    .click();
+  await expect(
+    page.getByRole('dialog').getByText('Regulated NFT fixture')
+  ).toBeVisible();
+  await page.getByRole('button', { name: 'Close NFT details' }).click();
+  await page.getByTestId('issueNftBtn').click();
+  await page.getByRole('combobox').click();
+  await expect(
+    page.getByText('Ordinary collection', { exact: true })
+  ).toBeVisible();
+  await expect(
+    page.getByText('Regulated collection', { exact: true })
+  ).toHaveCount(0);
+  expect(submitted.get(context)).toHaveLength(0);
+});
+
 test('faucet uses an authentic signed Native Auth request and displays cooldown', async ({
   page,
   context

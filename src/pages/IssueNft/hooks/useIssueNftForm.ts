@@ -9,15 +9,19 @@ import {
   TransactionsFactoryConfig
 } from 'lib/sdkCore';
 import { NftEnumType, useGetAccount, useGetNetworkConfig } from 'lib/sdkDapp';
-import { CollectionType } from 'lib/sdkDapp';
 import { useGetCollectionsQuery } from 'redux/endpoints';
+import {
+  CollectionForIssuance,
+  findMintableCollection,
+  isRegulatedCollection
+} from '../helpers/collectionIssuance';
 import { getGrantCreateRoleTransaction } from '../helpers/getGrantCreateRoleTransaction';
 import { IssueNftFieldsEnum } from '../types';
 
 // The API includes per-collection role info (role.canCreate etc.) that the SDK's
 // CollectionType doesn't declare yet — extend it locally rather than widen the
 // vendored type or the endpoint's declared return type.
-type CollectionWithRole = CollectionType & {
+type CollectionWithRole = CollectionForIssuance & {
   role?: {
     canCreate?: boolean;
     canAddQuantity?: boolean;
@@ -52,12 +56,31 @@ export const useIssueNftForm = (options?: UseIssueNftFormOptions) => {
     useState<CollectionWithRole>();
   const [isGrantingRole, setIsGrantingRole] = useState(false);
   const [awaitingRoleRefresh, setAwaitingRoleRefresh] = useState(false);
+  const [creationError, setCreationError] = useState('');
+
+  const verifyMintableCollection = async (identifier: string) => {
+    setCreationError('');
+    try {
+      const { data: current, isError } = await refetch();
+      const collection =
+        !isError && findMintableCollection(current, identifier);
+      if (collection) return collection;
+    } catch {
+      // Never sign an issuance request when current collection eligibility cannot be checked.
+    }
+    setCreationError(
+      'Choose an available standard collection. Regulated assets cannot be created in this wallet.'
+    );
+    return undefined;
+  };
 
   const collections =
-    data?.map((collection) => ({
-      label: collection.name,
-      value: collection.collection
-    })) || [];
+    data
+      ?.filter((collection) => !isRegulatedCollection(collection))
+      .map((collection) => ({
+        label: collection.name,
+        value: collection.collection
+      })) || [];
 
   const factory = new TokenManagementTransactionsFactory({
     config: new TransactionsFactoryConfig({ chainID: chainId })
@@ -97,6 +120,7 @@ export const useIssueNftForm = (options?: UseIssueNftFormOptions) => {
         )
     }),
     onSubmit: async (values) => {
+      if (!(await verifyMintableCollection(values.collection.value))) return;
       const transaction = await factory.createTransactionForCreatingNFT(
         new Address(address),
         {
@@ -179,11 +203,15 @@ export const useIssueNftForm = (options?: UseIssueNftFormOptions) => {
     setIsGrantingRole(true);
 
     try {
+      const collection = await verifyMintableCollection(
+        selectedCollection.collection
+      );
+      if (!collection) return;
       const owner = new Address(address);
       const roleTransaction = await getGrantCreateRoleTransaction({
         factory,
         owner,
-        collection: selectedCollection
+        collection
       });
 
       await sendRoleTransaction([roleTransaction]);
@@ -195,6 +223,7 @@ export const useIssueNftForm = (options?: UseIssueNftFormOptions) => {
 
   return {
     formik,
+    creationError,
     isLoading,
     collections,
     selectedCollection,

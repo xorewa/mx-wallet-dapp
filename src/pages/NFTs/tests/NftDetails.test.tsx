@@ -113,4 +113,14 @@ it('handles minimal NFT metadata and safe thumbnail without requiring optional A
     </MemoryRouter>
   );
   expect(screen.getByText('Unavailable')).toBeTruthy();
+  rerender(
+    <MemoryRouter>
+      <NftDetails
+        nft={{ ...simple, type: 'NonFungibleESDTv2' } as unknown as NftApiRow}
+        explorerAddress=''
+        onClose={onClose}
+      />
+    </MemoryRouter>
+  );
+  expect(screen.getByText('1')).toBeTruthy();
 });

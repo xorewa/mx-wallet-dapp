@@ -7,6 +7,10 @@ import { DataTestIdsEnum } from 'localConstants';
 import { IssueCollectionFields } from 'pages/IssueCollection/components';
 import { useIssueCollectionForm } from 'pages/IssueCollection/hooks';
 import { useGetCollectionsQuery } from 'redux/endpoints';
+import {
+  findMintableCollection,
+  isRegulatedCollection
+} from '../helpers/collectionIssuance';
 
 export interface ResolvedCollection {
   label: string;
@@ -33,10 +37,12 @@ export const ChooseCollectionStep = ({
     useIssueCollectionForm();
 
   const collections =
-    data?.map((collection) => ({
-      label: collection.name,
-      value: collection.collection
-    })) ?? [];
+    data
+      ?.filter((collection) => !isRegulatedCollection(collection))
+      .map((collection) => ({
+        label: collection.name,
+        value: collection.collection
+      })) ?? [];
 
   // Once the issue-collection transaction confirms, wait for the next block
   // and try to find the freshly issued collection by name so the wizard can
@@ -54,7 +60,9 @@ export const ChooseCollectionStep = ({
 
     refetch().then(({ data: refetched }) => {
       const issuedName = formik.values.tokenName;
-      const match = refetched?.find((col) => col.name === issuedName);
+      const match = refetched?.find(
+        (col) => col.name === issuedName && !isRegulatedCollection(col)
+      );
 
       setAwaitingNewCollection(false);
 
@@ -121,7 +129,7 @@ export const ChooseCollectionStep = ({
     <div className='flex flex-col gap-4'>
       <div className='flex flex-col'>
         <label className='mb-2 block text-sm font-bold text-neutral-300'>
-          Choose an existing collection
+          Choose an existing standard collection
         </label>
         <Select
           className='w-full text-sm'
@@ -157,6 +165,10 @@ export const ChooseCollectionStep = ({
         />
       </div>
 
+      <p className='text-sm text-canopy-offDim'>
+        Regulated assets can be viewed in your wallet, but cannot be created
+        here.
+      </p>
       <div className='flex items-center gap-3 text-xs text-neutral-500'>
         <div className='h-px flex-1 bg-neutral-800' />
         or
@@ -175,8 +187,11 @@ export const ChooseCollectionStep = ({
         <Button
           className='w-full rounded-low bg-brand py-2.5 text-sm font-semibold text-neutral-900 disabled:cursor-not-allowed disabled:opacity-50'
           data-testid={DataTestIdsEnum.issueNftBtn}
-          disabled={!selected}
-          onClick={() => selected && onResolved(selected)}
+          disabled={!selected || !findMintableCollection(data, selected.value)}
+          onClick={() => {
+            if (selected && findMintableCollection(data, selected.value))
+              onResolved(selected);
+          }}
           type='button'
         >
           Continue
